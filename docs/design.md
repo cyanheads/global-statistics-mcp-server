@@ -73,7 +73,7 @@ Canonical form: lowercase slug, view parameters sorted by name, none of the upst
 | Display parameters from a pasted link (`tab`, `country`, `time`, `focus`, `region`, `stackMode`, `mapSelect`, `csvType` and the rest of the upstream's documented list) and `utm_*` tags | Drop. If `country` or `time` was among them, a notice says they were not applied |
 | Parameters the site puts in links without documenting them (`year`, `showSelectionOnlyInTable`, `peerCountries`, `peerCount`, `hideControls`) | Drop; `year` counts as `time` |
 | A parameter with a blank value | Counts as unset |
-| Any other host, an `/explorers/` link, free text, or one dimension given two different choices | `invalid_dataset` |
+| Any other host, an `/explorers/` link, free text, a slug over 255 characters (the upstream answers a very long one with a 500), or one dimension given two different choices | `invalid_dataset` |
 
 **Loading a chart**
 
@@ -141,7 +141,7 @@ Inputs `from`, `to`, `time` and `change_from` are strings in any of these spelli
 ```
 
 - A coarser value covers the whole period: `to: "2020"` on a daily dataset runs through 2020-12-31. A week belongs to the ISO year that holds its Thursday.
-- A finer value than the dataset has (`2020-03` on yearly data), an impossible date, or `from` after `to` is `invalid_time`, and the message shows how the dataset writes a time.
+- A finer value than the dataset has (`2020-03` on yearly data), an impossible date, or `from` after `to` is `invalid_time`, and the message shows how the dataset writes a time. Text in no accepted spelling, such as `latest`, is refused by the input schema with the spellings. Spaces around a time are dropped.
 - In a decade dataset a year is not too fine, since decades are spelled as years. `1990` selects that decade and `1995` selects none.
 - Nothing snaps. A year with no value returns no row, and the result names the nearest times that have one.
 
@@ -167,9 +167,9 @@ OWID gives one code to one name, so charts of US states carry the state of Georg
 
 1. Name, ignoring case, accents, repeated spaces and whether an apostrophe is curly or straight. A name written exactly as the dataset has it wins over one that only matches this way.
 2. Code, ignoring case: the CSV's own, or the table's code for that name.
-3. ISO alpha-2, the table's short name, or a short alias list (`UK`, `EU`, `UAE`, `Czech Republic`, `Swaziland`, `Macedonia`, `Burma`, `Ivory Coast`, `Cape Verde`), through the table to a name the dataset has.
+3. ISO alpha-2, the table's short name, or an alias, through the table to a name the dataset has. The aliases are the names the UN, ISO 3166 and the World Bank use where they differ (`Russian Federation`, `Congo, Dem. Rep.`), earlier names (`Swaziland`, `Burma`) and common short forms (`UK`, `DRC`, `Soviet Union`). In this step "&" reads as "and", "St." as "Saint" and "U.S." as "US", and hyphens, commas and a "the" at either end don't count.
 
-Nothing is fuzzy-matched. A name that a country and an aggregate both use with a qualifier (`Micronesia`, against `Micronesia (country)` and `Micronesia (UN M49)`) misses, and both are suggested. An input that misses goes to `unmatched[]` as `{ input, reason, suggestions }`. `reason` is `not_in_dataset` when the table knows the place and `unknown` otherwise. `suggestions` holds up to five of the dataset's names that are within two edits of the input, closest first, or share a word with it, rarest shared word first: "Republic of Korea" suggests the Koreas ahead of the other republics. If nothing matched, the call fails as `no_entities_matched`. Duplicates resolve once. An input that fits several of the dataset's entities equally misses as `unknown`, with those as its suggestions.
+Nothing is fuzzy-matched. A name that a country and an aggregate both use with a qualifier (`Micronesia`, against `Micronesia (country)` and `Micronesia (UN M49)`) misses, and both are suggested. An input that misses goes to `unmatched[]` as `{ input, reason, suggestions }`. `reason` is `not_in_dataset` when the table knows the place and `unknown` otherwise. `suggestions` holds up to five of the dataset's names that are within two edits of the input, closest first, or share a word with it, rarest shared word first, going by the table's name for a place it knows: "Korea" suggests the two Koreas. If nothing matched, the call fails as `no_entities_matched`. Duplicates resolve once. An input that fits several of the dataset's entities equally misses as `unknown`, with those as its suggestions.
 
 **A region's countries.** World lists continents, and the high-income group lists the Channel Islands, so nested regions are opened down to countries. Members of kind `other`, such as Somaliland in Africa, are left out.
 
@@ -214,6 +214,7 @@ Output shape: `{ columns[], text, entities?[], from?, to? }`. An annotation with
 |:-----|:---------|:----------------|
 | Ordinary numeric | end − start, in the column's unit | (end − start) ÷ start × 100 |
 | Unit begins with `%` or `percent`, or the short unit is `%` | `changeUnit: "percentage points"` | Omitted: `percentage_unit` |
+| Unit is a rate such as "deaths per 100 live births", even with the short unit `%` | As for an ordinary numeric | Given |
 | Start is 0 | Given | Omitted: `zero_base` |
 | Start is negative | Given | Omitted: `negative_base` |
 | Text values | Omitted; both labels are shown | Omitted: `not_numeric` |
@@ -235,7 +236,7 @@ A projection is never measured against an observed column. A [pinned column](#th
 | `rank_entities` | 20 | 5000 | Same row size |
 | `dataframe_query` | 100 | 5000 | Same row size |
 
-Entity lists have a hard `maxItems`: 100 on `get_data`, 50 on `rank_entities` and the search country filter (the upstream's own maximum). A blank optional string is unset, mapped by `blankAsUnset()` before validation so the advertised pattern is unchanged. Cross-field rules are checked in the handler; no input root uses `anyOf`, `oneOf` or `allOf`.
+Entity lists have a hard `maxItems`: 100 on `get_data`, 50 on `rank_entities` and the search country filter (the upstream's own maximum). `columns` takes 100. Every text input of the search and dataset tools has a `maxLength`, checked before its form and far above the longest value found upstream: 4,000 characters for `dataset`, where a pasted link can select every country by name, 500 for a column name or a `query`, 200 for a place name or a `topic`, and 50 for a time. A longer text is refused with that number, or for a time with the ways to write one. A blank optional string is unset, mapped by `blankAsUnset()` before validation so the advertised pattern is unchanged. Cross-field rules are checked in the handler; no input root uses `anyOf`, `oneOf` or `allOf`.
 
 ### Errors
 
@@ -275,7 +276,7 @@ Messages carry what the recovery refers to (column names, suggestions, URLs, uns
 | `limit` | integer ≥1, default 20 | `hitsPerPage` | |
 | `page` | integer 0–999, default 0 | `page` | Zero-based |
 
-**Output.** `charts[]`: `dataset`, `title?`, `variant?`, `parentTitle?` (of a multi-view chart), `subtitle?`, `sources?`, `type` (`chart` or `view`), `url`, `entityCount?`, `matchedCountries?`, `updatedAt?`. The upstream's full entity list per hit is not returned; `matchedCountries` says which requested ones the hit covers. A third hit type, `explorerView`, is documented and was in none of 499 distinct hits. No `dataset` value can name one, so it is left out and a notice counts it. A view's `dataset` is the hit's slug and `queryParams`: all 111 view hits checked, over six charts, set the same parameters as every other hit for that chart, and matched the dimension list on the two charts compared with it.
+**Output.** `charts[]`: `dataset`, `title?`, `variant?`, `parentTitle?` (of a multi-view chart), `subtitle?`, `sources?`, `type` (`chart` or `view`), `url`, `entityCount?`, `matchedCountries?`, `updatedAt?`. The upstream's full entity list per hit is not returned; `matchedCountries` says which requested ones the hit covers, as the upstream's index has it. That index misses some (the poverty chart's view of comparable surveys lists neither Ethiopia nor India), so the `countries` and `entityCount` descriptions say where their figures come from. A third hit type, `explorerView`, is documented and was in none of 499 distinct hits. No `dataset` value can name one, so it is left out and a notice counts it. A view's `dataset` is the hit's slug and `queryParams`: all 111 view hits checked, over six charts, set the same parameters as every other hit for that chart, and matched the dimension list on the two charts compared with it.
 
 **Enrichment.** `totalCount`, `totalIsEstimate` (when `exhaustiveNbHits` is false: the total is then a lower bound), `nextPage?` while the upstream's `nbPages` allows another (keep the same `limit`), `effectiveCountries?`, `notice?`. Upstream `warnings` go to the log: they would mean this server sent a parameter the upstream doesn't know.
 
@@ -354,7 +355,7 @@ It reads chart metadata, the dimension lookup, and one indicator record per colu
 | `entities` | string[], ≤100, optional | Omit for all. Naming them adds `changes[]`, on the first page and without `latest_only` |
 | `from`, `to` | time string, optional | Inclusive |
 | `latest_only` | boolean, default false | One row per entity: its last observed value in the period, with its own time. An entity with no observed value there gives its last projection, so the latest population is this decade's and not the one projected for 2100 |
-| `columns` | string[], optional | Omit for all but labels. Naming a projection also measures its change |
+| `columns` | string[], ≤100, optional | Omit for all but labels, and with `entities` also all but those in which none of them ever has a value. Naming a projection also measures its change |
 | `limit` | integer ≥1, default 100 | |
 | `offset` | integer ≥0, default 0 | If `retrievedAt` differs from the previous page's, the data was reloaded in between: start again at 0 |
 | `stage` | boolean, default false | Also load every matching row, not just this page, into a table for SQL. Absent from the schema when the canvas is off |
@@ -375,13 +376,15 @@ It reads chart metadata, the dimension lookup, and one indicator record per colu
 - More rows than the page, canvas off: "N rows match. Continue with offset 100."
 - `stage` with no matching row: "No row matched, so no table was staged."
 - Staged: "All N rows are in table T. Call globalstats_dataframe_describe for its columns, then globalstats_dataframe_query."
-- Starts or ends differ between entities or columns: "Start and end times differ. Pass from 1990 and to 2024 to measure every change over the same period." When they share no time, it says so and names the entity or column whose coverage doesn't overlap. When they share only one, it says that no common period exists. When no row has a value in more than one column, as in the poverty chart's comparable surveys, it says so and suggests naming one column.
+- Starts or ends differ between entities or columns: "Start and end times differ. Pass from 1990 and to 2024 to measure every change over the same period." When they share no time, it says so and names the entity or column whose coverage doesn't overlap. When they share only one, it says that no common period exists. When no row has a value in more than one column, as in the poverty chart's comparable surveys, it says so, and suggests naming one column if one has values for two of the entities.
+- Columns left out because none of the named entities ever has a value in them: names up to three, and counts more.
 - No rows and no entities named: gives the first and last time with a value, and the nearest on both sides of a gap.
 - No rows for any named entity: points to `withoutRows`.
 - Only labels in `columns`: names the columns that have values.
 - A pinned column: its values can be from another time than their row, and the `__original_<period>` column says which.
 - A projection without a change: name it in `columns` to get one.
 - `latest_only` rows that hold only projections, because nothing was observed in the period.
+- `latest_only` rows with projections after them in the period: how far those run, and how to read them.
 - `offset` past the end: gives the row count.
 
 **Errors.** The rows marked `G`, `rate_limited`, and when the canvas is on:
@@ -410,7 +413,7 @@ It reads chart metadata, the dimension lookup, and one indicator record per colu
 | `include_missing` | boolean, default false | Name the countries left unranked, including those the dataset doesn't cover |
 | `limit`, `offset` | integers, default 20 and 0 | A `limit` of 300 holds every country |
 
-**Which time.** The latest time at which at least half of the group's entities (those that ever have a value in this column) have one. Newest years are often thin: solar's share of electricity had 91 of 214 countries for 2025 and 196 for 2024, so the default is 2024, and a notice says "2025 has values for 91 of the 214 countries that ever have one, so 2024 was used; pass time 2025 to rank it anyway." A given `time` of the dataset's own kind is used exactly. A coarser one is a window, and the same rule applies inside it. If no time reaches half, the best-covered one is used and the notice says so. `change_from` is read the same way, among times before `time`, and must be earlier than it, or the call fails as `invalid_time`. A country with a value at `time` but none at `change_from` keeps its rank by value and has no `change`.
+**Which time.** The latest time at which at least half of the group's entities (those that ever have a value in this column) have one. Newest years are often thin: solar's share of electricity had 91 of 214 countries for 2025 and 196 for 2024, so the default is 2024, and a notice says "2025 has values for 91 of the 214 countries that ever have one, so 2024 was used; pass time 2025 to rank it anyway. A higher max_age_years counts older values too, which can make a later time the one used." A given `time` of the dataset's own kind is used exactly. A coarser one is a window, and the same rule applies inside it. If no time reaches half, the best-covered one is used and the notice says so. `change_from` is read the same way, among times before `time`, and must be earlier than it, or the call fails as `invalid_time`. A country with a value at `time` but none at `change_from` keeps its rank by value and has no `change`.
 
 With `max_age_years`, an older value that may still be used counts toward half, but a time is only chosen when some entity has a value of its own then. Without this, surveys would never be recent: no year of the poverty chart covers half of the countries after 2018, while 116 of 171 have a value from 2020 to 2025. A chart of AI models has one value per model, at its release date, so its best-covered time is a day with four of 552; the notice then points to `max_age_years`.
 
@@ -438,7 +441,7 @@ When any of the three counts is above zero and `include_missing` is false, the n
 | Reason | Code | When | Recovery |
 |:-------|:-----|:-----|:---------|
 | `column_required` | ValidationError | Several numeric columns and none chosen | Pass one of the column names in this message as column. |
-| `column_not_numeric` | ValidationError | The column holds text categories | Read the categories with globalstats_get_data, or choose a numeric column. |
+| `column_not_numeric` | ValidationError | The column holds text categories | Choose a numeric column, or read the categories with globalstats_get_data. A category that only labels each entity, such as its region, needs a column with values beside it in columns. |
 | `change_from_required` | ValidationError | `rank_by` is a change and `change_from` is not set | Pass change_from with the earlier time to measure from, or set rank_by to value. |
 | `unknown_region` | NotFound | `within` names no region with members | Use a region name suggested in this message, such as Africa, European Union (27) or High-income countries. |
 
@@ -450,19 +453,19 @@ Unmatched `entities` don't fail a ranking; they are in `unmatched[]`.
 
 > List the SQL columns, source dataset, credit and expiry of a table staged with globalstats_get_data. For what an Our World in Data dataset measures, use globalstats_describe_dataset.
 
-It takes an optional `table` and returns `tables[]`: `name`, `dataset`, `title`, `note?`, `url`, `filters` (the `get_data` arguments), `rowCount`, `createdAt`, `expiresAt`, `columns[]` of `{ column, type, name?, title?, unit?, isProjection? }`, `annotations[]`, and `credit`. Without `table` it lists all of the caller's tables, except over HTTP with auth off, where every caller shares one canvas and the call fails as `table_required`.
+It takes an optional `table` (up to 200 characters) and returns `tables[]`: `name`, `dataset`, `title`, `note?`, `url`, `filters` (the `get_data` arguments), `rowCount`, `createdAt`, `expiresAt`, `columns[]` of `{ column, type, name?, title?, unit?, isProjection? }`, `annotations[]`, and `credit`. Without `table` it lists all of the caller's tables, except over HTTP with auth off, where every caller shares one canvas and the call fails as `table_required`.
 
 **`globalstats_dataframe_query`**
 
 > Run one read-only SQL SELECT (DuckDB) over tables staged with globalstats_get_data, to join datasets or aggregate rows. Table names come from a globalstats_get_data result with `stage` set to true.
 
-It takes `sql` (1–10,000 characters) and `limit`. It returns `columns[]`, `rows[]`, `rowCount`, and `sources[]` of `{ table, dataset, title, url, credit }` for each staged table the SQL names, so a derived number still carries its credit. Enrichment: `truncated`, `shown`, `cap`, `notice?`. When more rows matched, the notice says: "More rows matched. Raise limit, or read on with ORDER BY, LIMIT and OFFSET in the SQL." `BIGINT` and larger results are strings. A repeated column name gets `:1`, `:2` and so on, as in `year` and `year:1`.
+It takes `sql` (1–10,000 characters) and `limit`. It returns `columns[]`, `rows[]`, `rowCount`, and `sources[]` of `{ table, dataset, title, url, credit }` for each staged table the SQL names, so a derived number still carries its credit. Enrichment: `truncated`, `shown`, `cap`, `notice?`. When more rows matched, the notice says: "More rows matched. Raise limit, or read on with ORDER BY, LIMIT and OFFSET in the SQL." `BIGINT` and larger results are strings. A repeated column name gets `:1`, `:2` and so on, as in `year` and `year:1`. A result over 32 MB or 1,000 columns fails as `result_too_large` and is never cut to fit; [Canvas](#canvas) says how it is counted.
 
 **`globalstats_dataframe_drop`**
 
 > Drop one staged table and free its space before it expires.
 
-It takes `table` and returns `table` and `dropped`. It is registered with `disabledTool()` unless `GLOBALSTATS_DATAFRAME_DROP_ENABLED=true`.
+It takes `table` (1–200 characters) and returns `table` and `dropped`. It is registered with `disabledTool()` unless `GLOBALSTATS_DATAFRAME_DROP_ENABLED=true`.
 
 | Reason | Code | Tools | When | Recovery |
 |:-------|:-----|:------|:-----|:---------|
@@ -471,22 +474,26 @@ It takes `table` and returns `table` and `dropped`. It is registered with `disab
 | `sql_not_allowed` | ValidationError | query | Not one plain `SELECT` over staged tables: a write, several statements, a file, a system catalog, or a blocked function | Send one read-only SELECT that names only tables returned by globalstats_get_data. |
 | `invalid_sql` | ValidationError | query | The `SELECT` doesn't parse, or names a column or function that doesn't exist | Fix the part this message names; globalstats_dataframe_describe lists each table's columns. |
 | `sql_execution_error` | ValidationError | query | A cast or calculation failed on the data | Use TRY_CAST, or filter out the rows that cannot be converted. |
-| `query_timeout` | Timeout | query | The query passed 30 seconds | Filter or aggregate before joining, and avoid joins without a key. |
+| `query_timeout` | Timeout | query | The query passed 30 seconds, its wait included. Any failure after that is reported as this | Filter or aggregate before joining, and avoid joins without a key. |
+| `sql_busy` | RateLimited, retryable | query | Other queries were running, and this one spent most of its 30 seconds waiting, or too many were waiting already | Repeat the same call in a few seconds. |
+| `result_too_large` | ValidationError | query | The result would take more than 32 MB of memory, or has more than 1,000 columns | Select fewer or shorter columns, aggregate the rows, or lower limit. |
 | `query_out_of_memory` | DatabaseError | query | The query passed the engine's memory limit | Filter or aggregate before joining, and avoid joins without a key. |
 
 ## Canvas
 
-DuckDB (`@duckdb/node-api` `^2.0.1-r.1`) through the framework's DataCanvas. The framework's default is `none`, so `src/index.ts` sets `CANVAS_PROVIDER_TYPE` to `duckdb` when the switch accessor under [Config](#config) read it as unset; `manifest.json` sets it to `none`.
+DuckDB (`@duckdb/node-api` `^2.0.1-r.2`) through the framework's DataCanvas. The framework's default is `none`, so `src/index.ts` sets `CANVAS_PROVIDER_TYPE` to `duckdb` when the switch accessor under [Config](#config) read it as unset; `manifest.json` sets it to `none`.
 
 - **One canvas per tenant**, through `acquireShared(ctx, { onReplace })`. `onReplace` clears the table records of a canvas that expired. Describe, query and drop pass `create: false`. With no live canvas a named table is `missing_table` for describe and query, and drop returns `dropped: false`.
 - **Table names** are `df_XXXXX_XXXXX`, random. Provenance (canonical `dataset`, filters, column titles and units, note, annotations, credit) is kept in `ctx.state` under `df-meta/<name>`. It is written once the table exists, with the canvas's seven-day cap as its TTL, since the table's own expiry slides and a stored TTL doesn't. If the write fails, the table is dropped, so no table lacks its credit. Every call that lists, queries or stages first drops the tables that have expired and deletes the records of those that are gone, because the framework's own timer runs once a minute and knows nothing of the records.
 - **Table shape.** `entity`, `code`, `kind`, `time` (text, as published), `year` (integer), `period_start` (`DATE`, only for periods shorter than a year), then the value columns as `DOUBLE` or `VARCHAR`. `year` and `code` are the join keys across datasets.
-- **Column names.** A short name is used when it fits the canvas identifier rule (letters, digits, underscores, 63 characters, not reserved, no clash with the fixed columns). Otherwise other characters become `_`, and a long name keeps its last 60 characters, with a leading `_` if they start with a digit and a numeric suffix on a clash. "Reserved" is every word DuckDB can't read as a column without quotes, not only those the framework refuses. The end is the part that differs: the poverty chart's 17 survey columns have names up to 132 characters long that share their first 60, while their last 60 are all distinct and still say `income` or `consumption`.
+- **Column names.** A name is used as it is when it fits the canvas identifier rule (letters, digits, underscores, 63 characters, not reserved, no clash with the fixed columns). Otherwise other characters become `_`, and a longer name is cut between its `__` parts, or between words when it has none. The parts that tell it from the other long names stay first, then those they share, from the front. The poverty chart shows why: its eight poverty lines differ only in the third of six parts (`headcount_ratio__ppp_version_2021__poverty_line_300`), and its survey columns only at the end (`table_income_with_spells__survey_comparability_0`). A clash gets a number, and a leading digit gets `_`. "Reserved" is every word DuckDB can't read as a column without quotes, not only those the framework refuses.
 - **Schema is explicit.** Types come from the table model, never from sampling rows.
 - **Budget.** 2,500,000 staged rows per tenant, four times the largest dataset measured. Before refusing, the bridge drops tables unused for 10 minutes, longest unused first, as many as it needs. It drops none when all of them together would not make enough room. On a shared deployment this stops one caller from blocking staging for everyone, without removing a table in use. A table's last use is its `expiresAt` from `describe()` less the expiry below, because the framework moves it on every query.
 - **Two callers at once.** The budget check runs one call at a time per tenant. It counts the staged rows plus the rows other calls have reserved, reserves its own, then lets the next call in while the table loads. A table that is loaded and still reserved counts once. The reservation ends when the load finishes or fails. Without it, two calls could each see room for one table and load both.
 - **Expiry.** One hour after a table was last read (`ttlMs` on `registerTable`).
-- **Query guard.** The SQL is parsed by the engine's own `json_serialize_sql` and that tree is read first. It must be one `SELECT`, every table in it must be a staged one with a record (or a common table expression), and the only table functions are `range`, `generate_series` and `unnest`. `SHOW`, `DESCRIBE` and `SUMMARIZE` are refused: the framework's gate lets them through, and `SHOW TABLES` would name every caller's tables. The same tree gives the tables for `sources[]`. The framework's read-only gate with `denySystemCatalogs: true` runs after it, plus a 30-second limit joined to the caller's cancellation. The framework reports both as a `Timeout` with reason `cancelled`, so the bridge checks which signal fired before calling it `query_timeout`.
+- **Query guard.** The SQL is parsed by the engine's own `json_serialize_sql` and that tree is read first. It must be one `SELECT`, every table in it must be a staged one with a record (or a common table expression), and the only table functions are `range`, `generate_series` and `unnest`. `SHOW`, `DESCRIBE` and `SUMMARIZE` are refused, since a caller sees only the tables it names. So are the functions that write, take SQL as text, read the engine's settings, sessions or catalogs, or only wait; `sql-statement.ts` lists them by name. The same tree gives the tables for `sources[]`. The framework's read-only gate with `denySystemCatalogs: true` runs after it, plus a 30-second limit joined to the caller's cancellation. The framework reports both as a `Timeout` with reason `cancelled`, so the bridge checks which signal fired before calling it `query_timeout`.
+- **Result size.** 32 MB and 1,000 columns. The size is counted in the engine while the query runs, so a result over the limit fails before any of it is read. A cell counts 48 bytes, its column's name, and 8 bytes for each byte of its value's text, or 24 when the value is a list, a struct or another that holds values. The factors follow from what each kind added to the process: a result just under the limit added at most 440 MB under Node and 363 MB under Bun, copies and rendering included. 5,000 rows of the widest dataset seen, 22 columns with names of up to 63 characters, count about 15 MB. Columns have a limit of their own because the engine takes about 130 KB for each, however few the rows. `result-size.ts` first asks the engine for the columns' names and types, then runs the query once inside one that adds up its rows. That adds 5–10 ms to a query and leaves its rows, order and column names alone.
+- **Turns.** Two queries run at once and 20 can wait, in the order they came. Each running query holds one of Node's four worker threads, which staging, describing and DNS need too. The 30 seconds include the wait. A query stopped after spending more than half of them waiting is `sql_busy`, which says to try again, because its own work isn't what took the time.
 - **No engine text.** The bridge rebuilds every canvas error with its own message. It may quote a table, column or token from the caller's own SQL, pulled out of the engine's message, and lists the table's columns for an unknown one. The original error goes only to `cause`, for the log. `binderMessage` is dropped.
 
 With the canvas off, `get_data` has no `stage` parameter, all three dataframe tools are registered with `disabledTool()` whatever the drop switch says, and no notice, recovery or instruction mentions them. `offset` and `limit` reach every row.
@@ -505,10 +512,11 @@ With the canvas off, `get_data` has no `stage` parameter, all three dataframe to
 | `src/services/owid/dataset-description.ts` | Joins a dataset's columns with their indicators' records: coverage, producers, projections, names. No I/O | Describe |
 | `src/services/owid/dataset-service.ts` | Reads a `dataset` input and returns its table; owns the dataset cache and the load limit | Data tools; describe, for the input |
 | `src/services/owid/request-group.ts`, `upstream-schema.ts` | Requests that end together; Zod pieces for fields that can be missing, null or blank | The services |
-| `src/services/owid/csv-table.ts`, `data-table.ts`, `row-selection.ts`, `periods.ts`, `regions.ts`, `entity-resolver.ts`, `credit.ts`, `annotations.ts`, `change.ts`, `ranking.ts` | Pure logic, no I/O | Services and tools |
+| `src/services/owid/csv-table.ts`, `chart-columns.ts`, `data-table.ts`, `row-selection.ts`, `periods.ts`, `regions.ts`, `entity-resolver.ts`, `credit.ts`, `annotations.ts`, `change.ts`, `ranking.ts` | Pure logic, no I/O | Services and tools |
 | `src/services/canvas/canvas-bridge.ts` | Staging, describing, querying and dropping tables | `get_data`, dataframe tools |
 | `src/services/canvas/staged-rows.ts`, `column-names.ts` | A table's columns, their SQL names, and its rows as the canvas reads them | The bridge |
 | `src/services/canvas/table-records.ts`, `row-budget.ts` | Provenance in tenant state; the rows each tenant may stage | The bridge |
+| `src/services/canvas/result-size.ts` | The SQL that measures a result as it is made | The bridge |
 | `src/services/canvas/sql-statement.ts`, `sql-failure.ts`, `sql-problems.ts`, `canvas-errors.ts` | Which tables a statement reads; the engine's errors in this server's words; one factory for each reason | The bridge and tools |
 
 **HTTP**
@@ -538,8 +546,8 @@ Measured on an Apple M2 Max with Node 26.15 and Bun 1.4.5, streaming gzip from l
 
 The 22.9 MB chart is `daily-covid-cases-deaths-7-day-ra`. The largest chart seen is `q2-gdp-growth-vs-confirmed-deaths-due-to-covid-19-per-million-people`, at 29.1 MB and 627,192 rows. A larger one may exist.
 
-- **Dataset cache: 64 MB**, least recently used out first. That is three of the largest datasets, or several hundred typical ones (median CSV about 58 KB). Size is the arrays' byte length plus two bytes per character of stored text.
-- **Records: 16 MB**, kept as the parsed fields the tools use. `chart-service.ts` has 8 MB for metadata, dimensions and redirects, and `indicator-service.ts` 8 MB for indicator records. Values are never joined to a record more than five minutes old, the age the upstream's own edge serves, so that a unit can't describe a later release.
+- **Dataset cache: 64 MB**, least recently used out first. That is three of the largest datasets, or several hundred typical ones (median CSV about 58 KB). Size is the arrays' byte length plus two bytes per character of stored text and of the entry's key.
+- **Records: 16 MB**, kept as the parsed fields the tools use and sized with their keys. `chart-service.ts` has 8 MB for metadata, dimensions and redirects, and `indicator-service.ts` 8 MB for indicator records. Values are never joined to a record more than five minutes old, the age the upstream's own edge serves, so that a unit can't describe a later release.
 - Entries in both last one hour.
 - **Four dataset loads at once.** Together they add under 300 MB, so with a full cache the process stays under about 400 MB before the canvas. Others queue against their own deadline.
 - **64 MB decoded is the most one download may be**, more than twice the largest seen. Past it the stream is cancelled and the call fails as `dataset_too_large`.
@@ -558,7 +566,7 @@ The cache size, staging budget and table expiry are constants in code.
 
 Booleans use `z.stringbool()`. All three variables shape the tool list, so they are read by one accessor, `toolSwitches()` in `src/config/server-config.ts`, before `createApp()`. It uses `parseEnvConfig` with a `.catch()` on each field. That loads `./.env` first, which a plain `process.env` read under Node would miss: setting `CANVAS_PROVIDER_TYPE` before that load would override a `none` in the file. It also reads a blank value and an unsubstituted `${…}` as unset. An invalid value takes the default there and stops startup later: the framework's own parse reports `CANVAS_PROVIDER_TYPE`, and the full parse in `setup()` the other two. Every variable goes in `.env.example`, `server.json` and `manifest.json`, which fixes the drop switch at `false` because the bundle has no canvas.
 
-Each `*.tool.ts` file exports a built definition, `export const getData = buildGetData(toolSwitches())`, because `lint:mcp` imports those files and checks what they export; a file that exported only the builder would pass unchecked. That lint sees the default switches. A test passes the other combinations (canvas off, clamp off, drop on) to `validateDefinitions` from the framework's `/linter`.
+Each `*.tool.ts` file exports a built definition, such as `getDataTool`, because `lint:mcp` imports those files and checks what they export; a file that exported only a builder would pass unchecked. That lint sees the default switches. A test passes the other combinations (canvas off, clamp off, drop on) to `validateDefinitions` from the framework's `/linter`.
 
 ```ts
 await createApp({
@@ -568,7 +576,7 @@ await createApp({
   sessionMode: 'stateless',
   skills: 'skills',
   instructions: buildInstructions(toolSwitches()),
-  tools: toolDefinitions,
+  tools: [/* the eight definitions */],
   setup(core) { /* full config parse, services, canvas bridge */ },
 });
 ```
@@ -691,66 +699,3 @@ Docs: [Chart API](https://docs.owid.io/projects/etl/api/chart-api/), [Search API
 | Semantic search `limit` over 100 | 422 |
 
 `chart.originalChartUrl` repeats whatever parameters were sent, so build links from the canonical `dataset` instead.
-
-## Implementation Order
-
-Each wave ends with its tests passing. Fixtures are small excerpts of real response shapes.
-
-**Wave 1: load a dataset.** No tools yet. It ends with one function that turns a `dataset` string into a table, tested without a server.
-
-1. `server-config.ts` with `toolSwitches()`, and the shared limit clamp. The scaffold's sample definitions stay until wave 2 has tools to replace them.
-2. `scripts/build-regions.ts` and `regions.json`, then `regions.ts` and `entity-resolver.ts`.
-3. The rest of the pure logic: `dataset-ref.ts`, `periods.ts`, `credit.ts`, `annotations.ts` and `csv-table.ts`.
-4. `owid-client.ts`.
-5. `chart-service.ts` (metadata, dimension lookup, config check, view checks, CSV) and `indicator-service.ts` (record and values).
-6. `dataset-service.ts` with its caches, shared downloads and load limit.
-
-Tests that matter most:
-
-- a view given, missing, misspelled, unpublished and reached by redirect, and an unset dimension that the upstream answers with a 404
-- the lookup answering 404 for a multi-view chart, with and without a view
-- each period kind, negative years and ISO week edges
-- quoted names, a missing `code` column, and a row whose only value is a region label
-- an indicator and its chart yielding the same rows
-- a shared download when one caller cancels, and when all do
-- a 403 on each path
-- an annotation at a range's edge, at a change's start, and with no `entities` or no `time`
-- `CANVAS_PROVIDER_TYPE=none` in `.env` taking effect under Node
-
-**Wave 2: find, describe and read**
-
-1. `search-service.ts`: chart and indicator search.
-2. `search_charts` and `search_indicators`.
-3. `describe_dataset`.
-4. `change.ts`, then `get_data` with paging, `latest_only`, `withoutRows`, `changes[]` with `sharedPeriod`, and scoped annotations, without `stage`.
-5. `src/index.ts` with the tools so far, and the scaffold's sample definitions and their tests removed.
-
-Tests that matter most:
-
-- every row read by paging, each once
-- the 1,000-match reach of search: no `nextPage` past it, and the notice
-- ISO codes turned into names before a search, and an unknown topic
-- an over-cap `limit` served with a notice, and rejected with `GLOBALSTATS_CLAMP_LIMITS=false`
-- `describe_dataset` on a bare multi-view slug, on data that can't be re-shared, and with one indicator record failing
-- `latest_only` on a chart with a region label column
-- a view with no title, and columns that share one
-- a definition, unit and source for every column in a `get_data` result, with no request beyond the load
-- `changes[]` with every row of the change table, entities and columns with different periods, no shared time, and its absence from later pages
-- `content[]` holding every value that `structuredContent` does, blanks included
-
-**Wave 3: rank and query**
-
-1. `rank_entities`.
-2. `bun add @duckdb/node-api`, `canvas-bridge.ts`, the `stage` parameter, and the dataframe tools.
-3. Instructions in both forms, checked at under 2,048 characters.
-4. The published skill, written after the tools work so each statement in it can be checked against them.
-
-Tests that matter most:
-
-- `rank_entities` default time, ties, `within`, positions, `change_from` with a missing start, former states, a chart of US states, a dataset with no countries, and `missing[]` naming a country the dataset never mentions
-- no mention of a dataframe tool in any output, error or instruction with the canvas off
-- no engine message or path in any SQL error, and a caller's cancellation not reported as `query_timeout`
-- the budget refusing, reclaiming idle tables, and holding when two calls stage at once
-- SQL column names distinct when long names share a beginning
-- credit on SQL results
-- every combination of the three switches passing the definition linter

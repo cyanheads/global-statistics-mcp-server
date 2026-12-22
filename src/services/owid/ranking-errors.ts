@@ -13,7 +13,8 @@ import { lookUpPlace, normalizeName, type Region, regionGroups } from './regions
 export const RANKING_RECOVERY = {
   change_from_required:
     'Pass change_from with the earlier time to measure from, or set rank_by to value.',
-  column_not_numeric: 'Read the categories with globalstats_get_data, or choose a numeric column.',
+  column_not_numeric:
+    'Choose a numeric column, or read the categories with globalstats_get_data. A category that only labels each entity, such as its region, needs a column with values beside it in columns.',
   column_required: 'Pass one of the column names in this message as column.',
   unknown_region:
     'Use a region name suggested in this message, such as Africa, European Union (27) or High-income countries.',

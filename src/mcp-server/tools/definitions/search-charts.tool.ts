@@ -20,6 +20,7 @@ import { blankAsUnset } from '../blank-as-unset.js';
 import { countInput } from '../count-input.js';
 import { code, codeList, labeled } from '../markdown-fields.js';
 import { noticeTrailer, setNotice } from '../notice.js';
+import { placeText, searchText, topicText } from '../text-input.js';
 
 const TOOL = 'globalstats_search_charts';
 
@@ -34,24 +35,21 @@ export const searchChartsTool = tool(TOOL, {
     'Search Our World in Data charts by keyword. A hit is a chart or one view of a multi-view chart, and its dataset value goes to the other globalstats tools as is. Filter to charts that cover given countries or belong to a topic. Omit query to browse. To search by meaning, or to find a data series that no chart shows, use globalstats_search_indicators.',
   annotations: { readOnlyHint: true, openWorldHint: true, idempotentHint: true },
   input: z.object({
-    query: blankAsUnset(z.string().optional()).describe(
+    query: blankAsUnset(searchText.optional()).describe(
       'Words to look for, such as "child mortality". Omit it to browse.',
     ),
     countries: z
-      .array(
-        z
-          .string()
-          .max(200)
-          .describe('A country or region: its English name, ISO code, or OWID_ code.'),
-      )
-      .max(50)
+      .array(placeText.describe('A country or region: its English name, ISO code, or OWID_ code.'))
+      .max(50, 'Expected at most 50 countries')
       .optional()
-      .describe('Keep charts that cover at least one of these countries or regions.'),
+      .describe(
+        "Keep charts that cover at least one of these countries or regions. Our World in Data's search index misses some, so search without it when a chart you expect is absent.",
+      ),
     require_all_countries: z
       .boolean()
       .default(false)
       .describe('Keep only charts that cover every one of countries.'),
-    topic: blankAsUnset(z.string().optional()).describe(
+    topic: blankAsUnset(topicText.optional()).describe(
       'Keep charts in one Our World in Data topic, such as Energy or Child Labor. An unknown topic fails with the full list.',
     ),
     limit: limitInput.schema,
@@ -92,11 +90,11 @@ export const searchChartsTool = tool(TOOL, {
             entityCount: z
               .number()
               .optional()
-              .describe('Countries, regions and other entities the chart has data for.'),
+              .describe('Countries, regions and other entities the search index lists for it.'),
             matchedCountries: z
               .array(z.string().describe('A country or region, spelled as in the chart.'))
               .optional()
-              .describe('Which of effectiveCountries the chart covers.'),
+              .describe('Which of effectiveCountries the search index lists for it.'),
             updatedAt: z.string().optional().describe('When the chart was last updated.'),
           })
           .describe('A chart or chart view.'),

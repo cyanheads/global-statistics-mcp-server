@@ -16,13 +16,12 @@ import type { ColumnSpec, TableEntity } from '@/services/owid/data-table.js';
 import type { DatasetLoad } from '@/services/owid/dataset-service.js';
 import type { EntityMiss } from '@/services/owid/entity-resolver.js';
 import { code, codeList, escapeOneLine, labeled } from './markdown-fields.js';
+import { datasetText } from './text-input.js';
 
 /** The `dataset` input of the tools that read values. */
-export const datasetInput = z
-  .string()
-  .describe(
-    'The dataset value of a search hit: a chart (life-expectancy), a chart with its view (electricity-mix?frequency=annual&metric=share_of_generation&source=solar) or an indicator (indicator:1118466). A chart URL works too. A multi-view chart needs every dimension: its slug alone is refused, with the choices.',
-  );
+export const datasetInput = datasetText.describe(
+  'The dataset value of a search hit: a chart (life-expectancy), a chart with its view (electricity-mix?frequency=annual&metric=share_of_generation&source=solar) or an indicator (indicator:1118466). A chart URL works too. A multi-view chart needs every dimension: its slug alone is refused, with the choices.',
+);
 
 /** Which dataset was served, for every tool that takes one. */
 export const headingFields = {

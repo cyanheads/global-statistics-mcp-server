@@ -197,6 +197,18 @@ describe('misses', () => {
   });
 });
 
+it('suggests by the name of a place it knows, not by the letters of its code', () => {
+  const entities = [{ code: 'PER', name: 'Peru' }, { name: 'European Union (28)' }];
+  expect(resolveEntities(['EU'], entities).misses).toEqual([
+    {
+      input: 'EU',
+      kind: 'miss',
+      reason: 'not_in_dataset',
+      suggestions: ['European Union (28)'],
+    },
+  ]);
+});
+
 describe('suggestNames', () => {
   it('puts the closest spelling first', () => {
     expect(suggestNames('Irann', ['Iraq', 'Iran', 'France'])).toEqual(['Iran', 'Iraq']);

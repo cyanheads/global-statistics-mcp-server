@@ -3,6 +3,7 @@
  * @module services/owid/change
  */
 
+import { originalTimePrefix } from './chart-columns.js';
 import { type DataTable, readCell, type TableColumn } from './data-table.js';
 import {
   firstRowWithValue,
@@ -115,7 +116,7 @@ export function originalTimeColumn(
   column: TableColumn,
   columns: readonly TableColumn[],
 ): TableColumn | undefined {
-  const prefix = `${column.name}__original_`;
+  const prefix = originalTimePrefix(column.name);
   return columns.find(({ name, role }) => role === 'label' && name.startsWith(prefix));
 }
 
@@ -265,9 +266,13 @@ function readTimedValue(table: DataTable, column: TableColumn, row: number): Tim
   };
 }
 
-/** Some percentages leave `unit` blank, or describe themselves there, and mark only the short unit. */
-function isPercentage({ shortUnit, unit }: Pick<TableColumn, 'shortUnit' | 'unit'>): boolean {
-  return shortUnit?.trim() === '%' || /^\s*(%|percent)/i.test(unit ?? '');
+/**
+ * Some percentages leave `unit` blank, or describe themselves there, and mark only the short unit. A
+ * rate such as "deaths per 100 live births" can have the same short unit and is no percentage.
+ */
+function isPercentage({ shortUnit, unit = '' }: Pick<TableColumn, 'shortUnit' | 'unit'>): boolean {
+  if (/\bper 1[\d,]*0\b/i.test(unit)) return false;
+  return shortUnit?.trim() === '%' || /^\s*(%|percent)/i.test(unit);
 }
 
 /**

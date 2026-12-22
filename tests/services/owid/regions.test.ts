@@ -110,8 +110,55 @@ describe('lookUpPlace', () => {
     expect(lookUpPlace(text)?.name).toBe(name);
   });
 
-  it('does not guess at a name two entities share with a qualifier', () => {
-    expect(lookUpPlace('Micronesia')).toBeUndefined();
+  // As the UN, ISO 3166 and the World Bank write them, with the short forms people use.
+  it.each([
+    [
+      'COD',
+      'Democratic Republic of the Congo; Congo, Dem. Rep.; DRC; Congo (Democratic Republic of the)',
+    ],
+    ['COG', 'Republic of the Congo; Congo, Rep.; Congo-Brazzaville'],
+    ['CIV', "Ivory Coast; Côte d'Ivoire"],
+    ['CPV', 'Cabo Verde'],
+    ['EGY', 'Egypt, Arab Rep.'],
+    ['FSM', 'Micronesia (Federated States of); Micronesia, Fed. Sts.'],
+    ['GBR', 'United Kingdom of Great Britain and Northern Ireland; Great Britain; U.K.'],
+    ['GMB', 'The Gambia; Gambia, The'],
+    ['HKG', 'China, Hong Kong SAR; Hong Kong SAR, China'],
+    ['IRN', 'Iran (Islamic Republic of); Iran, Islamic Rep.'],
+    ['KOR', 'Republic of Korea; Korea, Rep.'],
+    ['LAO', "Lao People's Democratic Republic; Lao PDR"],
+    ['LCA', 'St. Lucia; St Lucia'],
+    ['MDA', 'Republic of Moldova'],
+    ['NLD', 'The Netherlands; Netherlands (Kingdom of the)'],
+    ['OWID_KOS', 'XKX; XK'],
+    ['OWID_USS', 'Soviet Union'],
+    ['PRK', "Democratic People's Republic of Korea; Korea, Dem. People's Rep.; DPRK"],
+    ['PSE', 'State of Palestine; West Bank and Gaza'],
+    ['RUS', 'Russian Federation'],
+    ['SVK', 'Slovak Republic'],
+    ['SYR', 'Syrian Arab Republic'],
+    ['TLS', 'Timor-Leste; Timor Leste'],
+    ['TTO', 'Trinidad & Tobago'],
+    ['TUR', 'Türkiye; Turkiye'],
+    ['TZA', 'United Republic of Tanzania'],
+    ['USA', 'United States of America; U.S.; U.S.A.; The United States'],
+    ['VEN', 'Venezuela (Bolivarian Republic of); Venezuela, RB'],
+    ['VIR', 'Virgin Islands (U.S.); US Virgin Islands'],
+    ['VNM', 'Viet Nam'],
+    ['OWID_EU27', 'European Union; EU-27'],
+  ])('knows %s by its official names and short forms: %s', (code, names) => {
+    for (const name of names.split('; ')) expect(lookUpPlace(name)?.code, name).toBe(code);
+  });
+
+  it.each(['Micronesia', 'Korea', 'Virgin Islands', 'America', 'Union', 'The', '.'])(
+    'does not guess at a name that several places could have: %s',
+    (name) => {
+      expect(lookUpPlace(name)).toBeUndefined();
+    },
+  );
+
+  it('reads "St" as the ISO code it is, not as the start of a "Saint"', () => {
+    expect(lookUpPlace('St')?.code).toBe('STP');
   });
 });
 

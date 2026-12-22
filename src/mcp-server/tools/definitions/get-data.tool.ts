@@ -31,26 +31,28 @@ import {
   indexesInWindow,
   type Period,
   readTimeRange,
-  TIME_PATTERN,
 } from '@/services/owid/periods.js';
 import {
   firstRowWithValue,
   hasValue,
+  lastRowWithValue,
   pageRows,
   type RowSelection,
   rowsInRange,
   type TimeRange,
+  timeLabel,
   type ValueTimes,
   valueTimes,
 } from '@/services/owid/row-selection.js';
-import { blankAsUnset } from '../blank-as-unset.js';
 import { countInput } from '../count-input.js';
 import {
+  describeEmptyColumns,
   describeLatestProjections,
   describeNoRows,
   describePaging,
   describePeriodComparison,
   describePinned,
+  describeProjectionsAhead,
   describeStaging,
   describeUnmeasured,
   type NoRows,
@@ -59,6 +61,8 @@ import {
 import { datasetInput, describeData } from '../dataset-fields.js';
 import { describeChanges, describeRow, getDataOutput, renderGetData } from '../get-data-output.js';
 import { noticeTrailer, setNotice } from '../notice.js';
+import { columnText, placeText } from '../text-input.js';
+import { timeInput } from '../time-input.js';
 
 const TOOL = 'globalstats_get_data';
 
@@ -87,20 +91,19 @@ export const getDataTool = tool(TOOL, {
     dataset: datasetInput,
     entities: z
       .array(
-        z
-          .string()
-          .max(200)
-          .describe('A country, region or other entity: its English name, ISO code or OWID_ code.'),
+        placeText.describe(
+          'A country, region or other entity: its English name, ISO code or OWID_ code.',
+        ),
       )
-      .max(100)
+      .max(100, 'Expected at most 100 entities')
       .optional()
       .describe(
         'Entities to read. Naming them adds changes, on the first page and without latest_only. Omit for all of them.',
       ),
-    from: blankAsUnset(z.string().regex(TIME_PATTERN).optional()).describe(
+    from: timeInput(
       'First time to include, such as 1990, 2019-01, 2014-Q2, 2009-W40 or 2020-01-09. Years before 1 CE are negative. A time finer than the data, such as 2019-01 for yearly data, is refused. Omit to start at the first one.',
     ),
-    to: blankAsUnset(z.string().regex(TIME_PATTERN).optional()).describe(
+    to: timeInput(
       'Last time to include, written like from. A year covers all of it, so 2020 ends on 2020-12-31 in daily data. Omit to end at the last one.',
     ),
     latest_only: z
@@ -111,15 +114,14 @@ export const getDataTool = tool(TOOL, {
       ),
     columns: z
       .array(
-        z
-          .string()
-          .describe(
-            'A column name, as columns in a result of this tool or of globalstats_describe_dataset gives it.',
-          ),
+        columnText.describe(
+          'A column name, as columns in a result of this tool or of globalstats_describe_dataset gives it.',
+        ),
       )
+      .max(100, 'Expected at most 100 columns')
       .optional()
       .describe(
-        'Columns to read. Omit for all of them except labels, such as the world region of each entity. Name a projection to get its change too.',
+        'Columns to read. Omit for all of them except labels, such as the world region of each entity, and columns with no value for any named entity. Name a projection to get its change too.',
       ),
     limit: limitInput.schema,
     offset: z
@@ -244,8 +246,12 @@ export const getDataTool = tool(TOOL, {
     const served = limitInput.clamp(input.limit, ctx);
     const load = await getDatasetService().load(input.dataset, openCall(ctx));
     const { table } = load.dataset;
-    const columns = chooseColumns(load.dataset, input.columns);
     const named = findNamedEntities(load.dataset, input.entities);
+    const chosen = chooseColumns(load.dataset, input.columns);
+    const { columns, empty } =
+      named && !input.columns?.length
+        ? withoutEmpty(table, chosen, named.entities)
+        : { columns: chosen, empty: [] };
     const selection: RowSelection = {
       // Labels are shown beside the values. They never decide which rows there are.
       columns: columns.filter(({ role }) => role !== 'label'),
@@ -300,12 +306,15 @@ export const getDataTool = tool(TOOL, {
       }),
       input.stage ? describeStaging(staged) : undefined,
       total === 0 ? describeNoRows(explainNoRows(table, selection, withoutRows)) : undefined,
+      describeEmptyColumns(empty, chosen.length),
       describePinned(
         pinned,
         columns.map(({ name }) => name),
       ),
       describeUnmeasured(measured?.leftOut ?? []),
-      input.latest_only ? describeProjectedRows(selection, rows) : undefined,
+      ...(input.latest_only
+        ? [describeProjectedRows(selection, rows), describeLaterProjections(table, selection, rows)]
+        : []),
       measured && comparison && describePeriodComparison(comparison, measured.changes),
     ]);
 
@@ -339,6 +348,27 @@ function chooseColumns(
   const unknown = names.filter((name) => !known.includes(name));
   if (unknown.length > 0) throw unknownColumn(dataset, unknown, known);
   return table.columns.filter(({ name }) => names.includes(name));
+}
+
+/**
+ * Drops the columns in which none of the entities ever has a value. A chart that gives each survey
+ * its own column would otherwise document a dozen that say nothing about them. All stay when none of
+ * them has a value, since the result is then about that.
+ */
+function withoutEmpty(
+  table: DataTable,
+  columns: readonly TableColumn[],
+  entities: readonly number[],
+): { readonly columns: readonly TableColumn[]; readonly empty: readonly string[] } {
+  const isFilled = (column: TableColumn): boolean =>
+    entities.some((entity) => {
+      const [start, end] = [table.entityRows[entity], table.entityRows[entity + 1]];
+      return firstRowWithValue([column], start as number, end as number) !== undefined;
+    });
+  const filled = columns.filter(isFilled);
+  if (filled.length === 0) return { columns, empty: [] };
+  const empty = columns.filter((column) => !filled.includes(column)).map(({ name }) => name);
+  return { columns: filled, empty };
 }
 
 /** The named entities in table order, or `undefined` when none was named. */
@@ -432,6 +462,27 @@ function describeProjectedRows(
   const isProjected = (row: number): boolean => !observed.some((column) => hasValue(column, row));
   if (observed.length === 0 || !rows.some(isProjected)) return;
   return describeLatestProjections();
+}
+
+/** Says that the period goes on after these observed values, in projections. */
+function describeLaterProjections(
+  table: DataTable,
+  { columns, times }: RowSelection,
+  rows: readonly number[],
+): string | undefined {
+  const projections = columns.filter(({ role }) => role === 'projection');
+  const later = rows.flatMap((row) => {
+    const { end } = rowsInRange(table, table.rowEntity[row] as number, times);
+    const last = lastRowWithValue(projections, row + 1, end);
+    return last === undefined ? [] : [table.rowTime[last] as number];
+  });
+  if (later.length === 0) return;
+  return describeProjectionsAhead(
+    timeLabel(
+      table,
+      later.reduce((a, b) => Math.max(a, b)),
+    ),
+  );
 }
 
 /** The times the result shows for each entity: those of its rows, and the two of each change. */

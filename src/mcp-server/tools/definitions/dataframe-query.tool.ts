@@ -6,13 +6,13 @@
 import { disabledTool, tool, z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { markdown, markdownLink } from '@cyanheads/mcp-ts-core/utils';
-import { toolSwitches } from '@/config/server-config.js';
+import { SQL_OFF, toolSwitches } from '@/config/server-config.js';
 import { getCanvasBridge } from '@/services/canvas/canvas-bridge.js';
 import { CANVAS_RECOVERY } from '@/services/canvas/canvas-errors.js';
 import { valueCell } from '../change-fields.js';
 import { countInput } from '../count-input.js';
 import { creditField, describeCredit, renderCredit } from '../dataset-fields.js';
-import { code, codeCell, escapeOneLine, labeled } from '../markdown-fields.js';
+import { code, codeCell, codeList, escapeOneLine, labeled } from '../markdown-fields.js';
 import { noticeTrailer, setNotice } from '../notice.js';
 
 const TOOL = 'globalstats_dataframe_query';
@@ -115,8 +115,23 @@ const queryTool = tool(TOOL, {
     {
       reason: 'query_timeout',
       code: JsonRpcErrorCode.Timeout,
-      when: 'The query ran for more than 30 seconds.',
+      when: 'The query took more than 30 seconds, its wait for other queries included.',
       recovery: CANVAS_RECOVERY.query_timeout,
+      thrownBy: 'service',
+    },
+    {
+      reason: 'sql_busy',
+      code: JsonRpcErrorCode.RateLimited,
+      when: 'Other queries were running, and this one spent most of its 30 seconds waiting, or too many were waiting already.',
+      recovery: CANVAS_RECOVERY.sql_busy,
+      retryable: true,
+      thrownBy: 'service',
+    },
+    {
+      reason: 'result_too_large',
+      code: JsonRpcErrorCode.ValidationError,
+      when: 'The result would take more than 32 MB of memory, or has more than 1,000 columns.',
+      recovery: CANVAS_RECOVERY.result_too_large,
       thrownBy: 'service',
     },
     {
@@ -159,7 +174,7 @@ const queryTool = tool(TOOL, {
   format: ({ columns, rowCount, rows, sources }) => {
     const text = markdown().list(labeled('Rows', rowCount));
     if (rows.length === 0) {
-      text.paragraph(`No rows. Columns: ${columns.map(code).join(', ')}`);
+      text.paragraph(`No rows. Columns: ${codeList(columns)}`);
     } else {
       text.paragraph("A blank cell is null, and `''` is an empty text.").table(
         columns.map(codeCell),
@@ -183,10 +198,7 @@ const queryTool = tool(TOOL, {
 /** This tool, or a disabled one where the operator turned SQL off. */
 export const dataframeQueryTool = toolSwitches().canvas
   ? queryTool
-  : disabledTool(queryTool, {
-      reason: 'SQL is turned off in this deployment.',
-      hint: 'CANVAS_PROVIDER_TYPE=duckdb',
-    });
+  : disabledTool(queryTool, SQL_OFF);
 
 /** A table cell for anything SQL can return. A list or a struct is shown as JSON. */
 function sqlCell(value: unknown): string {

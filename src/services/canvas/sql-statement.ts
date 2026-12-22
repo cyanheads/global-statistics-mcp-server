@@ -3,9 +3,9 @@
  * refuses anything but one plain `SELECT`.
  * @module services/canvas/sql-statement
  *
- * The canvas has its own read-only gate, which runs after this. It lets through some statements that
- * would show one caller another's tables, such as `SHOW TABLES`, and it doesn't say which tables a
- * statement reads, which the credit depends on.
+ * The canvas has its own read-only gate, which runs after this. This one is about what a caller here
+ * may see, which is the tables it names and nothing else, and it finds out which those are, since the
+ * credit depends on them.
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
@@ -16,8 +16,36 @@ import { describeParserError } from './sql-problems.js';
 /** Table functions that make rows out of their arguments alone. */
 const PURE_TABLE_FUNCTIONS: ReadonlySet<string> = new Set(['generate_series', 'range', 'unnest']);
 
-/** Functions that change something in the engine, though a `SELECT` can call them. */
-const WRITING_FUNCTIONS: ReadonlySet<string> = new Set(['nextval', 'setval', 'write_log']);
+/**
+ * Functions a `SELECT` can call that do something other than work on its values, by what they do.
+ * Taken from the names `duckdb_functions()` lists in DuckDB 2.0.1; go through them again when the
+ * engine is upgraded.
+ */
+const REFUSED_FUNCTIONS: ReadonlySet<string> = new Set(
+  [
+    // Change something in the engine.
+    'nextval setval write_log',
+    // Take SQL as text.
+    'duckdb_format_sql json_deserialize_sql json_serialize_plan json_serialize_sql',
+    // Read its settings, variables, sessions and internals.
+    `current_connection_id current_query current_query_id current_role current_setting
+     current_transaction_id current_user currval get_block_size getvariable index_key
+     inet_client_addr inet_client_port inet_server_addr inet_server_port pg_conf_load_time
+     pg_postmaster_start_time session_user stats txid_current user vector_type version`,
+    // Read its catalogs.
+    `col_description current_catalog current_database current_schema current_schemas
+     has_any_column_privilege has_column_privilege has_database_privilege
+     has_foreign_data_wrapper_privilege has_function_privilege has_language_privilege
+     has_schema_privilege has_sequence_privilege has_server_privilege has_table_privilege
+     has_tablespace_privilege in_search_path obj_description pg_collation_is_visible
+     pg_conversion_is_visible pg_function_is_visible pg_get_constraintdef pg_get_viewdef pg_has_role
+     pg_is_other_temp_schema pg_my_temp_schema pg_opclass_is_visible pg_operator_is_visible
+     pg_opfamily_is_visible pg_table_is_visible pg_ts_config_is_visible pg_ts_dict_is_visible
+     pg_ts_parser_is_visible pg_ts_template_is_visible pg_type_is_visible shobj_description`,
+    // Wait.
+    'pg_sleep sleep_ms',
+  ].flatMap((names) => names.split(/\s+/)),
+);
 
 /** The kinds of query a `SELECT` is made of. A `WITH` can also hold a `DELETE` or an `INSERT`. */
 const SELECTING_NODES: ReadonlySet<string> = new Set([
@@ -66,7 +94,11 @@ export function readTableNames(parsed: string, sql: string): readonly string[] {
   const result = parsedSqlSchema.parse(JSON.parse(parsed));
   if (result.error) {
     // The serializer takes a `SELECT` only, and reports anything else that parses this way.
-    if (result.error_type !== 'parser') throw sqlNotAllowed({ kind: 'not_select' }, result);
+    if (result.error_type !== 'parser') {
+      // A `PIVOT` without its values is one of these: the engine makes several statements of it.
+      const kind = /\bpivot\b/i.test(sql) ? 'pivot' : 'not_select';
+      throw sqlNotAllowed({ kind }, result);
+    }
     throw invalidSql(describeParserError(result.error_message, sql), result);
   }
   const [statement] = result.statements;
@@ -148,7 +180,7 @@ function checkFunction(node: ParseNode): void {
   const name = called.function_name;
   const isRefused =
     called === node
-      ? WRITING_FUNCTIONS.has(name.toLowerCase())
+      ? REFUSED_FUNCTIONS.has(name.toLowerCase())
       : !PURE_TABLE_FUNCTIONS.has(name.toLowerCase());
   if (isRefused) throw sqlNotAllowed({ kind: 'function', name });
 }

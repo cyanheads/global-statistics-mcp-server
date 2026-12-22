@@ -11,11 +11,13 @@ import {
   readAnnotations,
 } from './annotations.js';
 import { approximateByteSize, ByteLruCache, CACHE_TTL_MS } from './byte-lru-cache.js';
+import { PROJECTED_SUFFIX } from './chart-columns.js';
 import { citationFromIndicator } from './credit.js';
 import { readNumber } from './csv-table.js';
 import {
   type ColumnDocumentation,
   type ColumnSpec,
+  compareNames,
   type DataTable,
   identifyEntity,
   TableBuilder,
@@ -373,7 +375,7 @@ function describeColumn(
 ): ColumnSpec {
   const { display, presentation } = raw;
   const isProjection = display?.isProjection === true;
-  const name = `${raw.shortName ?? `indicator_${id}`}${isProjection ? '__projected' : ''}`;
+  const name = `${raw.shortName ?? `indicator_${id}`}${isProjection ? PROJECTED_SUFFIX : ''}`;
   const title = presentation?.titlePublic ?? display?.name ?? raw.name ?? name;
   const citation = citationFromIndicator({
     attribution: presentation?.attribution,
@@ -534,7 +536,7 @@ function commonKind(kinds: readonly TimeKind[]): TimeKind | undefined {
 
 /** In the order a table lists them. */
 function inNameOrder(entities: Iterable<TableEntity>): readonly TableEntity[] {
-  return [...entities].sort((a, b) => (a.name < b.name ? -1 : 1));
+  return [...entities].sort(compareNames);
 }
 
 function inTimeOrder(periods: Iterable<Period>): readonly Period[] {

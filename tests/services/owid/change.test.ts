@@ -83,6 +83,8 @@ describe('measureChange', () => {
 
   it.each([
     [{ unit: 'deaths per 100,000 live births' }],
+    [{ shortUnit: '%', unit: 'deaths per 100 live births' }],
+    [{ shortUnit: '%', unit: 'subscriptions per 100 people' }],
     [{ unit: 'index (100% = 2015)' }],
     [{ shortUnit: '$', unit: 'international-$ in 2011 prices' }],
     [{}],

@@ -6,12 +6,12 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { type ChartColumnMetadata, describeColumns } from '@/services/owid/chart-columns.js';
 import {
-  type ChartColumnMetadata,
   type CsvProblem,
   CsvTableParser,
   type CsvTableResult,
-  describeColumns,
+  readNumber,
 } from '@/services/owid/csv-table.js';
 import type { DataTable, TableColumn } from '@/services/owid/data-table.js';
 import { type ChartFixture, chartColumns, readFixture } from '../../helpers/owid-fixtures.js';
@@ -413,6 +413,23 @@ describe('cells', () => {
       fc.property(fc.double({ noDefaultInfinity: true, noNaN: true }), (number) => {
         expect(value(String(number))).toBe(number + 0);
       }),
+    );
+  });
+
+  it('takes exactly what one pattern describes, as the runtime reads it', () => {
+    const DECIMAL = /^\s*[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?\s*$/i;
+    const parts = ['0', '7', '12', '123456789012345678', '.', '+', '-', 'e', 'E', ' ', '\t', 'x'];
+    fc.assert(
+      fc.property(fc.array(fc.constantFrom(...parts), { maxLength: 8 }), (chosen) => {
+        const text = chosen.join('');
+        const number = DECIMAL.test(text) ? Number(text) : Number.NaN;
+        expect(readNumber(text, 0, text.length)).toBe(Number.isFinite(number) ? number : undefined);
+        // The same between two positions of a longer text.
+        expect(readNumber(`9${text}9`, 1, text.length + 1)).toBe(
+          Number.isFinite(number) ? number : undefined,
+        );
+      }),
+      { numRuns: 20_000 },
     );
   });
 

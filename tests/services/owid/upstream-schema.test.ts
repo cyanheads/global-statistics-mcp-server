@@ -3,6 +3,7 @@
  * @module tests/services/owid/upstream-schema.test
  */
 
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   annotationRecords,
@@ -27,6 +28,44 @@ describe('text', () => {
     const plain = 'Share of total energy supply and GDP, from [Ember](https://ember-energy.org).';
     expect(optionalText.parse(text)).toBe(plain);
     expect(optionalMarkdown.parse(text)).toBe(plain);
+  });
+
+  it.each([
+    // The link's text runs from the first bracket that no other closes.
+    ['a [b [GDP](#dod:gdp) c', 'a b [GDP c'],
+    ['[](#dod:gdp)', '[](#dod:gdp)'],
+    ['[][GDP](#dod:gdp)', '[]GDP'],
+    ['[a] [GDP](#dod:gdp)', '[a] GDP'],
+    ['[GDP](#dod:)', 'GDP'],
+    ['[GDP](#dod:gdp and [CPI](#dod:cpi)', 'GDP'],
+    ['[GDP](#dod:gdp', '[GDP](#dod:gdp'],
+    ['[GDP', '[GDP'],
+  ])('reads %j as %j', (text, plain) => {
+    expect(optionalText.parse(text)).toBe(plain);
+  });
+
+  it('loses exactly what one pattern describes, however brackets and links are mixed', () => {
+    const LINK = /\[([^\]]+)\]\(#dod:[^)]*\)/g;
+    const parts = [
+      '[',
+      ']',
+      '(',
+      ')',
+      '(#dod:',
+      '](#dod:',
+      '[GDP](#dod:gdp)',
+      'a',
+      '$1',
+      ' ',
+      '\n',
+    ];
+    fc.assert(
+      fc.property(fc.array(fc.constantFrom(...parts), { maxLength: 16 }), (chosen) => {
+        const text = chosen.join('');
+        expect(optionalText.parse(text)).toBe(text.trim().replace(LINK, '$1') || undefined);
+      }),
+      { numRuns: 20_000 },
+    );
   });
 
   it.each([[7], [true], [{}]])('refuses %j', (value) => {

@@ -9,7 +9,8 @@
 import { z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode, type McpError } from '@cyanheads/mcp-ts-core/errors';
 import { approximateByteSize, ByteLruCache, CACHE_TTL_MS } from './byte-lru-cache.js';
-import { type CsvProblem, CsvTableParser, describeColumns } from './csv-table.js';
+import { describeColumns } from './chart-columns.js';
+import { type CsvProblem, CsvTableParser } from './csv-table.js';
 import type { ColumnDocumentation, DataTable } from './data-table.js';
 import {
   type DimensionChoices,

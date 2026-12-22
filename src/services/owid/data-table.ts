@@ -24,6 +24,11 @@ export function identifyEntity(name: string, code?: string): TableEntity {
   return { ...(knownCode && { code: knownCode }), kind: kindOf(region), name };
 }
 
+/** The order a table lists entities in: by name, by character code. */
+export function compareNames(a: { readonly name: string }, b: { readonly name: string }): number {
+  return a.name < b.name ? -1 : 1;
+}
+
 /** What a column is, apart from its values. */
 export interface ColumnDetails {
   readonly annotations: readonly ColumnAnnotation[];
@@ -266,7 +271,7 @@ export class TableBuilder {
   /** Order the rows and give up the storage. The builder can't be used afterwards. */
   finish(): TableResult {
     const rowCount = this.#rowCount;
-    const entityOrder = sortedIndexes(this.#entities, (a, b) => (a.name < b.name ? -1 : 1));
+    const entityOrder = sortedIndexes(this.#entities, compareNames);
     const timeOrder = sortedIndexes(this.#periods, (a, b) => a.anchorDay - b.anchorDay);
     let rowEntity = new Uint32Array(moveBuffer(this.#rowEntity, rowCount));
     let rowTime = new Uint32Array(moveBuffer(this.#rowTime, rowCount));

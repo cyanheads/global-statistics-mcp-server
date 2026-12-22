@@ -41,7 +41,7 @@ const DECLARED = {
   ],
   column_not_numeric: [
     JsonRpcErrorCode.ValidationError,
-    'Read the categories with globalstats_get_data, or choose a numeric column.',
+    'Choose a numeric column, or read the categories with globalstats_get_data. A category that only labels each entity, such as its region, needs a column with values beside it in columns.',
   ],
   column_required: [
     JsonRpcErrorCode.ValidationError,

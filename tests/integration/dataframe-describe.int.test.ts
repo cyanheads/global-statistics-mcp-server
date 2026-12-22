@@ -305,6 +305,14 @@ describe('an error', () => {
     expect(seen[0]).toBe(seen[1]);
   });
 
+  it('is of the input for a name over 200 characters', async () => {
+    const caller = openCanvas().caller();
+    const failWith = async (length: number) =>
+      (await caller.refusal(dataframeDescribeTool, { table: 'x'.repeat(length) })).error.code;
+    expect(await failWith(200)).toBe(JsonRpcErrorCode.NotFound);
+    expect(await failWith(201)).toBe(JsonRpcErrorCode.InvalidParams);
+  });
+
   it('is declared for these reasons and no other', () => {
     expect(dataframeDescribeTool.errors?.map(({ reason }) => reason)).toEqual([
       'missing_table',

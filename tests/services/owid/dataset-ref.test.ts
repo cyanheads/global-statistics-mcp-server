@@ -163,6 +163,42 @@ describe('indicator spellings', () => {
   );
 });
 
+describe('the endings of a file name', () => {
+  /** What is taken off a name: every part from its end that begins with a letter and has no digit. */
+  const ENDINGS = /(\.[a-z][a-z-]*)+$/i;
+  const names = fc
+    .array(fc.constantFrom('a', 'B', '1', '-', '_', '.', '.csv', '.metadata.json'), {
+      maxLength: 14,
+    })
+    .map((parts) => `x${parts.join('')}`);
+
+  it('are taken off a chart’s, and nothing else is', () => {
+    fc.assert(
+      fc.property(names, (name) => {
+        const slug = name.replace(ENDINGS, '').toLowerCase();
+        expect(parseDatasetRef(name)).toEqual(
+          /^[a-z0-9_-]+$/.test(slug)
+            ? { dropped: [], ok: true, ref: { kind: 'chart', slug, view: new Map() } }
+            : { ok: false, problem: { kind: 'invalid_slug', text: name } },
+        );
+      }),
+      { numRuns: 5000 },
+    );
+  });
+
+  it('are taken off an indicator’s, and nothing else is', () => {
+    fc.assert(
+      fc.property(names, (name) => {
+        expect(problem(`https://api.ourworldindata.org/v1/indicators/${name}`)).toEqual({
+          kind: 'invalid_indicator_id',
+          text: name.replace(ENDINGS, ''),
+        });
+      }),
+      { numRuns: 5000 },
+    );
+  });
+});
+
 describe('what is not a dataset', () => {
   it.each([
     ['', { kind: 'empty' }],
@@ -186,6 +222,8 @@ describe('what is not a dataset', () => {
     ['https://api.ourworldindata.org/v1/charts/5', { kind: 'other_page', path: '/v1/charts/5' }],
     ['life expectancy in France', { kind: 'invalid_slug', text: 'life expectancy in France' }],
     ['../etc/passwd', { kind: 'invalid_slug', text: '../etc/passwd' }],
+    // The upstream answers 500 to a very long one, as if a retry could help.
+    ['z'.repeat(256), { kind: 'invalid_slug', text: 'z'.repeat(256) }],
   ])('explains %j', (input, expected) => {
     expect(problem(input)).toEqual(expected);
   });

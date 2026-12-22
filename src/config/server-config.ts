@@ -35,6 +35,12 @@ const ToolSwitchSchema = z.object({
   dataframeDrop: ServerConfigSchema.shape.dataframeDrop.catch(DEFAULTS.dataframeDrop),
 });
 
+/** Why a tool that needs SQL is disabled when SQL is off. */
+export const SQL_OFF = {
+  reason: 'SQL is turned off in this deployment.',
+  hint: 'CANVAS_PROVIDER_TYPE=duckdb',
+} as const;
+
 /** This server's own settings, fully validated. */
 export type ServerConfig = z.infer<typeof ServerConfigSchema>;
 

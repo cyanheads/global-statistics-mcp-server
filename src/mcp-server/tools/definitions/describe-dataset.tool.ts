@@ -34,6 +34,7 @@ import {
   renderDocumentation,
 } from '../documentation-fields.js';
 import { noticeTrailer, setNotice } from '../notice.js';
+import { datasetText } from '../text-input.js';
 
 export const describeDatasetTool = tool('globalstats_describe_dataset', {
   title: 'Describe a dataset',
@@ -41,11 +42,9 @@ export const describeDatasetTool = tool('globalstats_describe_dataset', {
     "Read a dataset's documentation, without its values. Not needed before an ordinary read: globalstats_get_data already returns each column's definition, unit, period and source. Use it to list a multi-view chart's choices (pass the slug alone), to see every entity, to describe data that can't be re-shared, or for the producers' own records and licences. Set detail to full for which source covers which years and every noted break in method.",
   annotations: { readOnlyHint: true, openWorldHint: true, idempotentHint: true },
   input: z.object({
-    dataset: z
-      .string()
-      .describe(
-        'The dataset value of a search hit: a chart slug, slug?dimension=choice for one view of a multi-view chart, or indicator:<id>. A chart URL works too. A multi-view slug alone, or with only some dimensions, returns the choices.',
-      ),
+    dataset: datasetText.describe(
+      'The dataset value of a search hit: a chart slug, slug?dimension=choice for one view of a multi-view chart, or indicator:<id>. A chart URL works too. A multi-view slug alone, or with only some dimensions, returns the choices.',
+    ),
     detail: z
       .enum(detailLevels)
       .default('summary')

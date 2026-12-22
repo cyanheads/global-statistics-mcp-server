@@ -340,8 +340,25 @@ describe('a query that is stopped', () => {
       ...rest
     ) {
       const begun = await startStream.call(this, sql, ...rest);
-      if (sql.startsWith('SELECT count(*)')) setImmediate(callback);
+      // Not when it is only parsed or described.
+      if (/(?:^|query\(')SELECT count\(\*\)/.test(sql)) setImmediate(callback);
       return begun;
+    });
+  }
+
+  /** Fails the engine's planning of a query that calls `repeat`, after calling back. */
+  function failPlanning(callback: () => void = () => {}): void {
+    const { runAndReadAll } = DuckDBConnection.prototype;
+    vi.spyOn(DuckDBConnection.prototype, 'runAndReadAll').mockImplementation(async function (
+      this: DuckDBConnection,
+      sql,
+      ...rest
+    ) {
+      // The server's own queries that parse and describe the SQL are planned before it.
+      const isPlanned = /^EXPLAIN \(FORMAT JSON\) SELECT (?!json_).*\brepeat\(/s.test(sql);
+      if (!isPlanned) return await runAndReadAll.call(this, sql, ...rest);
+      callback();
+      throw new Error('Out of Memory Error: failed to allocate data of size 1.8 GiB');
     });
   }
 
@@ -383,6 +400,26 @@ describe('a query that is stopped', () => {
     expect(await caller.rows(`SELECT count(*) n FROM ${name}`)).toEqual([{ n: '2' }]);
   });
 
+  it('by the time limit while it is planned has timed out too', async () => {
+    const caller = openCanvas().caller();
+    const { name } = await caller.stage(smallTable());
+    const { pass } = holdDeadline();
+    failPlanning(pass);
+    const error = await failureOf(caller.query(`SELECT repeat('x', 9) FROM ${name}`));
+    expect(error.data).toMatchObject({ reason: 'query_timeout' });
+    expectOwnSqlError(error);
+  });
+
+  it('by a failure to plan it is not told that it is no SELECT', async () => {
+    const caller = openCanvas().caller();
+    const { name } = await caller.stage(smallTable());
+    failPlanning();
+    const error = await failureOf(caller.query(`SELECT repeat('x', 9) FROM ${name}`));
+    expect(error.data).toMatchObject({ reason: 'invalid_sql' });
+    expect(error.message).toBe('DuckDB could not plan this SELECT. Send a simpler one.');
+    expectOwnSqlError(error);
+  });
+
   it('by both is cancelled', async () => {
     const caller = openCanvas().caller();
     const { name } = await caller.stage(smallTable());
@@ -418,6 +455,251 @@ describe('a query that is stopped', () => {
     const error = await failureOf(caller.query(`FROM ${name}`, { signal }));
     expect(error.code).toBe(JsonRpcErrorCode.RequestCancelled);
     expect(begin).not.toHaveBeenCalled();
+  });
+
+  describe('while others run', () => {
+    /** A caller whose endless queries hold every place there is, until `finish` ends them. */
+    async function holdPlaces(limits: Partial<Record<keyof typeof CANVAS_LIMITS, number>>) {
+      const caller = openCanvas({ limits }).caller();
+      const { name } = await caller.stage(smallTable());
+      const controller = new AbortController();
+      const places = limits.concurrentQueries ?? CANVAS_LIMITS.concurrentQueries;
+      const allBegun = Promise.withResolvers<void>();
+      let begun = 0;
+      whenBegun(() => {
+        begun += 1;
+        if (begun === places) allBegun.resolve();
+      });
+      const held = Array.from({ length: places }, () =>
+        failureOf(caller.query(endless(name), { signal: controller.signal })),
+      );
+      await allBegun.promise;
+      const finish = async () => {
+        controller.abort();
+        await Promise.all(held);
+      };
+      return { caller, finish, name };
+    }
+
+    it('waits for one of two places, and then runs', async () => {
+      expect(CANVAS_LIMITS.concurrentQueries).toBe(2);
+      const { caller, finish, name } = await holdPlaces({});
+      const { calls } = vi.mocked(DuckDBConnection.prototype.startStream).mock;
+      const sent = calls.length;
+      const waiting = caller.rows(`SELECT sum(life) total FROM ${name}`);
+      // Everything but SQL goes on meanwhile.
+      const other = await caller.stage(smallTable());
+      expect(await caller.describe(name)).toMatchObject([{ table: name }]);
+      expect(await caller.drop(other.name)).toBe(true);
+      expect(calls).toHaveLength(sent);
+      await finish();
+      expect(await waiting).toEqual([{ total: 131 }]);
+    });
+
+    it('is told so at once when no more can wait', async () => {
+      const { caller, finish, name } = await holdPlaces({ concurrentQueries: 1, queuedQueries: 1 });
+      const waiting = caller.rows(`SELECT count(*) n FROM ${name}`);
+      const error = await failureOf(caller.query(`FROM ${name}`));
+      expect(error.code).toBe(JsonRpcErrorCode.RateLimited);
+      expect(error.message).toBe(
+        'Other queries are running, and this one did not get its turn in time.',
+      );
+      expect(error.data).toEqual({
+        reason: 'sql_busy',
+        recovery: { hint: CANVAS_RECOVERY.sql_busy },
+        retryable: true,
+      });
+      expectOwnSqlError(error);
+      await finish();
+      expect(await waiting).toEqual([{ n: '2' }]);
+    });
+
+    it('is told so when its time runs out before it starts', async () => {
+      const { caller, finish, name } = await holdPlaces({ concurrentQueries: 1 });
+      const { pass } = holdDeadline();
+      const waiting = failureOf(caller.query(`FROM ${name}`));
+      pass();
+      const error = await waiting;
+      expect(error.code).toBe(JsonRpcErrorCode.RateLimited);
+      expect(error.data).toMatchObject({ reason: 'sql_busy', retryable: true });
+      expectOwnSqlError(error);
+      await finish();
+      expect(await caller.rows(`SELECT count(*) n FROM ${name}`)).toEqual([{ n: '2' }]);
+    });
+
+    it('is told so too when it starts with most of its time gone', async () => {
+      const { caller, finish, name } = await holdPlaces({ concurrentQueries: 1 });
+      const { pass } = holdDeadline();
+      const waiting = failureOf(caller.query(endless(name)));
+      // Of the 30 seconds it has, 24.
+      setMinute(0.4);
+      await finish();
+      pass();
+      expect((await waiting).data).toMatchObject({ reason: 'sql_busy', retryable: true });
+    });
+
+    it('leaves the queue as soon as its caller cancels', async () => {
+      const { caller, finish, name } = await holdPlaces({ concurrentQueries: 1, queuedQueries: 1 });
+      const controller = new AbortController();
+      const cancelled = failureOf(caller.query(`FROM ${name}`, { signal: controller.signal }));
+      controller.abort();
+      const error = await cancelled;
+      expect(error.code).toBe(JsonRpcErrorCode.RequestCancelled);
+      expect(error.data?.reason).toBeUndefined();
+      // Its place in the queue is free again, for a call that then gets to run.
+      const next = caller.rows(`SELECT count(*) n FROM ${name}`);
+      await finish();
+      expect(await next).toEqual([{ n: '2' }]);
+    });
+  });
+});
+
+describe('the size of a result', () => {
+  /**
+   * What each of these counts: 48 a cell, its column's name in quotes, and 8 for each byte of its
+   * text, or 24 when it holds other values.
+   */
+  const SIZES: [what: string, sql: string, bytes: number][] = [
+    ['text', "SELECT 'abc' AS x", 51 + 8 * 3],
+    ['text beyond ASCII, in UTF-8', "SELECT 'é漢' AS x", 51 + 8 * 5],
+    ['a number, as it is written', 'SELECT 12.5::DOUBLE AS x', 51 + 8 * 4],
+    ['a longer name', "SELECT 'abc' AS population", 60 + 8 * 3],
+    ['a missing value, by its cell', 'SELECT NULL AS x', 51],
+    ['every column', "SELECT 'abc' AS x, NULL AS x, 1 AS yy", 75 + 51 + 52 + 8],
+    ['every row', "SELECT 'abc' AS x FROM range(3)", 3 * 75],
+    ['a list, as [1, 2]', 'SELECT [1, 2] AS x', 51 + 24 * 6],
+    ['a list of fixed length', 'SELECT array_value(1, 2) AS x', 51 + 24 * 6],
+    ["a struct, as {'k': v}", "SELECT {'k': 'v'} AS x", 51 + 24 * 8],
+    ['a list in a struct in a list', "SELECT [{'k': [1, 2]}] AS x", 51 + 24 * 15],
+    ['a map, as {1=2}', 'SELECT MAP {1: 2} AS x', 51 + 24 * 5],
+    ['a union, as 1 and {"tag":1}', 'SELECT union_value(tag := 1) AS x', 51 + 24 * (1 + 9)],
+    ['a union in a list', 'SELECT [union_value(tag := 1)] AS x', 51 + 24 * (3 + 11)],
+    ['a variant', "SELECT {'k': [1]}::VARIANT AS x", 51 + 24 * 10],
+    ['JSON, as it was written', "SELECT '[1,  2]'::JSON AS x", 51 + 8 * 7],
+    ['JSON in a list', "SELECT ['[1,  2]'::JSON] AS x", 51 + 24 * 9],
+    ['no rows', "SELECT 'abc' AS x WHERE false", 0],
+  ];
+
+  it.each(SIZES)('counts %s: %s', async (_, sql, bytes) => {
+    const limits = (resultBytes: number) => ({ limits: { resultBytes } });
+    const fits = openCanvas(limits(bytes)).caller();
+    await fits.stage(smallTable());
+    expect((await fits.query(sql)).columns).not.toEqual([]);
+    if (bytes === 0) return;
+    const tooSmall = openCanvas(limits(bytes - 1)).caller();
+    await tooSmall.stage(smallTable());
+    expect((await failureOf(tooSmall.query(sql))).data).toMatchObject({
+      reason: 'result_too_large',
+    });
+  });
+
+  it('is at most a limit, past which the query fails and gives no rows', async () => {
+    const caller = openCanvas({ limits: { resultBytes: 100 } }).caller();
+    const { name } = await caller.stage(smallTable());
+    const error = await failureOf(caller.query(`SELECT entity, kind FROM ${name}`));
+    expect(error.code).toBe(JsonRpcErrorCode.ValidationError);
+    expect(error.message).toBe(
+      'The result would take more than 0.0001 MB of memory, the most one result may take. Every cell counts, long text and nested values most.',
+    );
+    expect(error.data).toEqual({
+      limitBytes: 100,
+      reason: 'result_too_large',
+      recovery: { hint: CANVAS_RECOVERY.result_too_large },
+    });
+    expectOwnSqlError(error);
+    expect(await caller.rows(`SELECT count(*) n FROM ${name}`)).toEqual([{ n: '2' }]);
+  });
+
+  it('leaves out the rows past the limit, but for the one that shows there are more', async () => {
+    const caller = openCanvas({ limits: { resultBytes: 3 * 75 } }).caller();
+    await caller.stage(smallTable());
+    const sql = "SELECT 'abc' AS x FROM range(5000)";
+    expect(await caller.query(sql, { limit: 2 })).toMatchObject({
+      isTruncated: true,
+      rows: [{ x: 'abc' }, { x: 'abc' }],
+    });
+    expect((await failureOf(caller.query(sql, { limit: 3 }))).data).toMatchObject({
+      reason: 'result_too_large',
+    });
+  });
+
+  it('is not affected by how large the rows past the limit are', async () => {
+    const caller = openCanvas({ limits: { resultBytes: 1000 } }).caller();
+    await caller.stage(smallTable());
+    const sql =
+      "SELECT CASE WHEN range < 3 THEN 'abc' ELSE repeat('abc', 1000) END AS x FROM range(9)";
+    expect(await caller.query(sql, { limit: 2 })).toMatchObject({
+      isTruncated: true,
+      rows: [{ x: 'abc' }, { x: 'abc' }],
+    });
+  });
+
+  it('includes how many columns it has', async () => {
+    const caller = openCanvas({ limits: { resultColumns: 3 } }).caller();
+    await caller.stage(smallTable());
+    expect((await caller.query('SELECT 1, 2, 3')).columns).toHaveLength(3);
+    const error = await failureOf(caller.query('SELECT 1, 2, 3, 4'));
+    expect(error.message).toBe('The result has more than 3 columns, the most one may have.');
+    expect(error.data).toEqual({
+      limitColumns: 3,
+      reason: 'result_too_large',
+      recovery: { hint: CANVAS_RECOVERY.result_too_large },
+    });
+    expectOwnSqlError(error);
+  });
+
+  it('is more than enough for every row of a wide table', async () => {
+    const names = Array.from(
+      { length: 20 },
+      (_, index) => `${'long_column_name_'.repeat(3)}${index}`,
+    );
+    const table = buildTable(
+      names.map((name) => numberColumn(name)),
+      Array.from({ length: 5000 }, (_, row) => [
+        'Bosnia and Herzegovina',
+        String(row - 2500),
+        ...names.map((_, column) => 1234.56789 + row + column),
+      ]),
+    );
+    const caller = openCanvas().caller();
+    const { name } = await caller.stage(table);
+    const { rows } = await caller.query(`FROM ${name}`, { limit: 5000 });
+    expect(rows).toHaveLength(5000);
+  });
+
+  it.each([
+    'SELECT * FROM {t} ORDER BY kind',
+    'SELECT * FROM {t} ORDER BY life DESC, year',
+    'SELECT a.year, b.year, a.life FROM {t} a JOIN {t} b USING (code) ORDER BY ALL',
+    'SELECT kind, count(*), sum(life), list(year ORDER BY year) FROM {t} GROUP BY ALL ORDER BY ALL',
+    'FROM {t} SELECT entity, row_number() OVER (ORDER BY life) AS place',
+    'WITH x AS (FROM {t}) SELECT * FROM x UNION ALL SELECT * FROM x',
+    '(SELECT entity FROM {t}) EXCEPT (SELECT entity FROM {t} WHERE year = 2000) -- no more',
+    'SELECT entity, year FROM {t} LIMIT 3 OFFSET 1;',
+    'SELECT * FROM {t} WHERE false; -- nothing',
+    'VALUES (1, NULL), (2, $$it\'s; "so"$$)',
+    'TABLE {t}',
+    'SELECT * FROM range(300)',
+    "SELECT count(*), 1 + 1, 'it''s', [1, NULL], {'k': [1.5, 2]}, MAP {'a': 1}, NULL",
+    'SELECT 1 AS a, 2 AS a, 3 AS A, 4 AS a_1, 5 AS "b c", 6 AS c0, 7 AS n, 8 AS total, 9 AS "é"',
+    "SELECT DATE '2020-01-02', TIME '10:00', INTERVAL '1' DAY, 1::HUGEINT, 1.50::DECIMAL(9, 2), '\\x00'::BLOB, true",
+  ])('changes nothing else about it: %s', async (sql) => {
+    const { bridge, caller: callerOf, canvas } = openCanvas();
+    const caller = callerOf();
+    const table = buildTable(
+      [numberColumn('life')],
+      ['France', 'Kenya', 'World', 'Peru'].flatMap((entity, index) =>
+        ['2000', '2001', '2002'].map((year) => [entity, year, 50 + (index % 2)] as const),
+      ),
+    );
+    const { name } = await caller.stage(table);
+    const instance = await canvas.acquireShared(caller.context(), { create: false });
+    const text = sql.replaceAll('{t}', name);
+    const straight = await instance?.query(text, { rowLimit: 5 });
+    const answer = await bridge.query(text, 5, caller.context());
+    expect(answer.rows).toStrictEqual(straight?.rows);
+    expect(answer.isTruncated).toBe(straight?.truncated ?? false);
+    expect(answer.columns.map((column) => column.replace(/:\d+$/, ''))).toEqual(straight?.columns);
   });
 });
 

@@ -20,7 +20,7 @@ import {
 import { getDatasetService, type LoadedDataset } from '@/services/owid/dataset-service.js';
 import { resolveEntities } from '@/services/owid/entity-resolver.js';
 import { openCall } from '@/services/owid/owid-client.js';
-import { exampleTime, type Period, TIME_PATTERN } from '@/services/owid/periods.js';
+import { exampleTime, type Period } from '@/services/owid/periods.js';
 import {
   type AskedTime,
   atOwnTimes,
@@ -29,7 +29,7 @@ import {
   hasAnyValue,
   measureStanding,
   type RankedColumn,
-  type Ranking,
+  type RankingGroup,
   type RankingRequest,
   rankEntities,
   readAskedTime,
@@ -66,6 +66,8 @@ import {
   describeTimeChoice,
   type RankingWords,
 } from '../ranking-notices.js';
+import { columnText, placeText } from '../text-input.js';
+import { timeInput } from '../time-input.js';
 
 const TOOL = 'globalstats_rank_entities';
 
@@ -87,13 +89,13 @@ export const rankEntitiesTool = tool(TOOL, {
   annotations: { readOnlyHint: true, openWorldHint: true, idempotentHint: true },
   input: z.object({
     dataset: datasetInput,
-    column: blankAsUnset(z.string().optional()).describe(
+    column: blankAsUnset(columnText.optional()).describe(
       'Name of the column to rank by. Needed when the dataset has several numeric columns of observations; the error then lists them. Name a projection to rank it.',
     ),
-    time: blankAsUnset(z.string().regex(TIME_PATTERN).optional()).describe(
+    time: timeInput(
       'Time to rank at, such as 2023, 2019-01, 2014-Q2, 2009-W40 or 2020-01-09. Years before 1 CE are negative. A time finer than the data is refused. A longer one, such as a year for daily data, stands for the latest time in it at which at least half of the ranked entities have a value. Omit for the latest such time in the dataset.',
     ),
-    change_from: blankAsUnset(z.string().regex(TIME_PATTERN).optional()).describe(
+    change_from: timeInput(
       "Earlier time to measure change from, written like time. Adds each entity's value then and its change since.",
     ),
     rank_by: z
@@ -121,17 +123,16 @@ export const rankEntitiesTool = tool(TOOL, {
       .describe(
         'What to rank: countries and territories, aggregates (World, continents, income groups and other regions), or all entities together. Not used with within, which ranks countries.',
       ),
-    within: blankAsUnset(z.string().max(200).optional()).describe(
+    within: blankAsUnset(placeText.optional()).describe(
       'A region whose countries to rank, by name or code: Africa, European Union (27), High-income countries, Africa (WHO). Its current members are used for every time.',
     ),
     entities: z
       .array(
-        z
-          .string()
-          .max(200)
-          .describe('A country, region or other entity: its English name, ISO code or OWID_ code.'),
+        placeText.describe(
+          'A country, region or other entity: its English name, ISO code or OWID_ code.',
+        ),
       )
-      .max(50)
+      .max(50, 'Expected at most 50 entities')
       .optional()
       .describe('Entities whose place to report, wherever in the ranking they fall.'),
     include_missing: z
@@ -440,19 +441,13 @@ function describeGaps(
   return [describe('time', time), describe('change_from', changeFrom)];
 }
 
-function describeWithin({
-  memberCount,
-  region,
-}: NonNullable<ReturnType<typeof chooseGroup>['within']>) {
+function describeWithin({ memberCount, region }: NonNullable<RankingGroup['within']>) {
   const { code, definedBy, name } = region;
   return { name, code, definedBy, memberCount };
 }
 
 /** The times a result shows for each entity: its value, and its start when change is measured. */
-function spansOf(
-  { table }: RankedColumn,
-  standings: readonly (Ranking['ranked'][number] | Standing)[],
-): readonly EntitySpan[] {
+function spansOf({ table }: RankedColumn, standings: readonly Standing[]): readonly EntitySpan[] {
   const { periods } = table.timeAxis;
   return standings.flatMap(({ entity, start, value }) => {
     const first = start ?? value;

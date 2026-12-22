@@ -6,7 +6,7 @@
 import { disabledTool, tool, z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { type MarkdownBuilder, markdown, markdownLink } from '@cyanheads/mcp-ts-core/utils';
-import { toolSwitches } from '@/config/server-config.js';
+import { SQL_OFF, toolSwitches } from '@/config/server-config.js';
 import { getCanvasBridge, type TableDescription } from '@/services/canvas/canvas-bridge.js';
 import { CANVAS_RECOVERY } from '@/services/canvas/canvas-errors.js';
 import { blankAsUnset } from '../blank-as-unset.js';
@@ -90,7 +90,7 @@ const describeTool = tool('globalstats_dataframe_describe', {
     'List the SQL columns, source dataset, credit and expiry of a table staged with globalstats_get_data. For what an Our World in Data dataset measures, use globalstats_describe_dataset.',
   annotations: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
   input: z.object({
-    table: blankAsUnset(z.string().optional()).describe(
+    table: blankAsUnset(z.string().max(200).optional()).describe(
       'Name of the table, as globalstats_get_data returned it. Omit it for every table you have staged, which works only where callers do not share one space.',
     ),
   }),
@@ -141,10 +141,7 @@ const describeTool = tool('globalstats_dataframe_describe', {
 /** This tool, or a disabled one where the operator turned SQL off. */
 export const dataframeDescribeTool = toolSwitches().canvas
   ? describeTool
-  : disabledTool(describeTool, {
-      reason: 'SQL is turned off in this deployment.',
-      hint: 'CANVAS_PROVIDER_TYPE=duckdb',
-    });
+  : disabledTool(describeTool, SQL_OFF);
 
 type Table = z.infer<typeof tableSchema>;
 

@@ -223,8 +223,12 @@ describe.each([
     }
     // Some clients show only the text, where a value has to survive being copied.
     const { text } = await errorResult(error);
-    for (const value of ['fossil', 'by_source_per_capita', 'monthly']) {
-      expect(text).toContain(`\`${value}\``);
+    for (const value of [
+      'fossil (Fossil fuels)',
+      '`by_source_per_capita` (',
+      'monthly (Monthly)',
+    ]) {
+      expect(text).toContain(value);
     }
   });
 

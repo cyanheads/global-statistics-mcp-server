@@ -86,13 +86,17 @@ describe('the time', () => {
     expect(ranking.time).toBe('2020');
     expect(valuesOf(ranking)).toEqual(['1 Fiji 4 (2020)', '2 Chad 2 (2020)']);
     expect(ranking.notice).toContain(
-      '2021 has values for 1 of the 4 countries that ever have one, so 2020 was used; pass time 2021 to rank it anyway.',
+      '2021 has values for 1 of the 4 countries that ever have one, so 2020 was used; pass time 2021 to rank it anyway. A higher max_age_years counts older values too, which can make a later time the one used.',
     );
 
     // Following the notice does what it says.
     const newest = await rankCows({ time: '2021' });
     expect(valuesOf(newest)).toEqual(['1 Peru 7 (2021)']);
     expect(newest.notice).not.toContain('was used');
+    const older = await rankCows({ max_age_years: 2 });
+    expect(valuesOf(older)).toEqual([
+      ...['1 Peru 7 (2021)', '2 Mali 5 (2019)', '3 Fiji 4 (2020)', '4 Chad 2 (2020)'],
+    ]);
   });
 
   it('goes further back when just under half have a value', async () => {

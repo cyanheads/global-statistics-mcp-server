@@ -84,7 +84,8 @@ export function resolveEntities(
           names.length > 0
             ? names.slice(0, MAX_SUGGESTIONS)
             : suggestNames(
-                input,
+                // The letters of a code are like other names by chance alone.
+                place?.name ?? input,
                 entities.map((entity) => entity.name),
               ),
       });

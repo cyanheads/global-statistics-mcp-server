@@ -5,7 +5,7 @@
 
 import { disabledTool, tool, z } from '@cyanheads/mcp-ts-core';
 import { markdown } from '@cyanheads/mcp-ts-core/utils';
-import { toolSwitches } from '@/config/server-config.js';
+import { SQL_OFF, toolSwitches } from '@/config/server-config.js';
 import { getCanvasBridge } from '@/services/canvas/canvas-bridge.js';
 import { code, labeled } from '../markdown-fields.js';
 
@@ -19,7 +19,11 @@ const dropTool = tool('globalstats_dataframe_drop', {
     openWorldHint: false,
   },
   input: z.object({
-    table: z.string().min(1).describe('Name of the table, as globalstats_get_data returned it.'),
+    table: z
+      .string()
+      .min(1)
+      .max(200)
+      .describe('Name of the table, as globalstats_get_data returned it.'),
   }),
   output: z.object({
     table: z.string().describe('The name that was given.'),
@@ -48,9 +52,12 @@ const { canvas, dataframeDrop } = toolSwitches();
 export const dataframeDropTool =
   canvas && dataframeDrop
     ? dropTool
-    : disabledTool(dropTool, {
-        reason: canvas
-          ? 'Dropping tables is turned off in this deployment.'
-          : 'SQL is turned off in this deployment.',
-        hint: canvas ? 'GLOBALSTATS_DATAFRAME_DROP_ENABLED=true' : 'CANVAS_PROVIDER_TYPE=duckdb',
-      });
+    : disabledTool(
+        dropTool,
+        canvas
+          ? {
+              reason: 'Dropping tables is turned off in this deployment.',
+              hint: 'GLOBALSTATS_DATAFRAME_DROP_ENABLED=true',
+            }
+          : SQL_OFF,
+      );

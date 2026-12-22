@@ -120,8 +120,10 @@ describe('values a caller sends back', () => {
     const { error, text } = await errorResult(
       viewRequired('electricity-mix', [POVERTY_LINE, source]),
     );
-    for (const value of ['electricity-mix', 'poverty_line', '_300', 'relative_50_median', 'solar'])
+    for (const value of ['poverty_line', '_300', 'relative_50_median'])
       expect(text).toContain(`\`${value}\``);
+    expect(text).toContain('electricity-mix');
+    expect(text).toContain('solar');
     expect(text).toContain('Poverty line');
     expect(text).toContain('$3 a day');
     expect(error.data).toMatchObject({
@@ -139,11 +141,25 @@ describe('values a caller sends back', () => {
   it('keeps a value whole when it is part of another one', async () => {
     const { text } = await errorResult(
       viewRequired('electricity_mix', [
-        { choices: [{ value: 'mix' }, { value: 'mix_all' }], dimension: 'electricity' },
+        { choices: [{ value: '_mix' }, { value: '_mix_all' }], dimension: 'electricity' },
       ]),
     );
-    for (const value of ['electricity_mix', 'electricity', 'mix', 'mix_all'])
+    for (const value of ['electricity_mix', '_mix', '_mix_all'])
       expect(text).toContain(`\`${value}\``);
+  });
+
+  it('leaves the titles beside the choices as they are', async () => {
+    const choices = [
+      { title: 'Wind', value: 'wind' },
+      { title: 'Solar and wind', value: 'solar_wind' },
+    ];
+    const { text } = await errorResult(
+      viewRequired('electricity-mix', [
+        { choices, dimension: 'source', title: 'Electricity by source' },
+      ]),
+    );
+    expect(text).toContain('source (Electricity by source), one of wind (Wind), ');
+    expect(text).toContain('`solar_wind` (Solar and wind)');
   });
 
   it('reports every problem with a view, each with the valid values', async () => {
@@ -161,10 +177,11 @@ describe('values a caller sends back', () => {
       ]),
     );
     for (const value of [
-      ...['poverty', 'povertyline', 'poverty_line', '_301', '_300', 'relative_50_median'],
+      ...['poverty_line', '_301', '_300', 'relative_50_median'],
       ...['poverty_line=_300&table=income_only', 'no_such'],
     ])
       expect(text).toContain(`\`${value}\``);
+    expect(text).toContain('The chart poverty has no dimension povertyline.');
     expect(error.data?.problems).toHaveLength(4);
   });
 

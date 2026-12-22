@@ -5,7 +5,7 @@
  */
 
 import { type ColumnAnnotation, readAnnotations } from './annotations.js';
-import { spellAsCsv } from './csv-table.js';
+import { PROJECTED_SUFFIX, spellAsCsv } from './chart-columns.js';
 import type { ColumnDocumentation, ColumnSpec } from './data-table.js';
 import {
   type Coverage,
@@ -14,8 +14,6 @@ import {
   type ProducerRecord,
 } from './indicator-service.js';
 import { isYearly, type TimeKind } from './periods.js';
-
-const PROJECTED = '__projected';
 
 /** A column with what its indicator's record adds. */
 export interface DescribedColumn extends ColumnDocumentation {
@@ -107,7 +105,7 @@ function nameColumn(
   record: IndicatorRecord | undefined,
 ): { readonly isNameCertain: boolean; readonly name: string } {
   const isProjection = record?.column.role === 'projection';
-  const suffix = isProjection && !name.endsWith(PROJECTED) ? PROJECTED : '';
+  const suffix = isProjection && !name.endsWith(PROJECTED_SUFFIX) ? PROJECTED_SUFFIX : '';
   // A record's column is named by the short name, so the two agree whenever there is one.
   if (role === 'label' || record?.column.name === `${name}${suffix}`) {
     return { isNameCertain: true, name: `${name}${suffix}` };

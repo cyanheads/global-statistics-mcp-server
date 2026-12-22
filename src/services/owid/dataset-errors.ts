@@ -4,7 +4,9 @@
  * values as fields. The original failure goes in `cause`, which stays in the log.
  *
  * Values a caller sends back (slugs, choices, columns, names, URLs) are passed as `literals`.
- * Without that, `content[]` escapes their underscores and the copied value no longer matches.
+ * Without that, `content[]` escapes their underscores and the copied value no longer matches. Every
+ * occurrence of a literal is shown as code, so where titles stand beside the values, a plain word
+ * such as `wind` is left out: it needs no marks, and would get them inside "Solar and wind" too.
  * @module services/owid/dataset-errors
  */
 
@@ -131,10 +133,10 @@ export function viewRequired(slug: string, unset: readonly DimensionChoices[]): 
     `The chart ${slug} holds several datasets, one for each view. ${missing}`,
     declared('view_required', { dataset: slug, unset }),
     {
-      literals: [
+      literals: withoutPlainWords([
         slug,
         ...unset.flatMap(({ dimension, choices }) => [dimension, ...choices.map((c) => c.value)]),
-      ],
+      ]),
     },
   );
 }
@@ -145,7 +147,7 @@ export function unknownView(slug: string, problems: readonly ViewProblem[]): Mcp
   return notFound(
     described.map(({ sentence }) => sentence).join(' '),
     declared('unknown_view', { dataset: slug, problems }),
-    { literals: [slug, ...described.flatMap(({ literals }) => literals)] },
+    { literals: withoutPlainWords([slug, ...described.flatMap(({ literals }) => literals)]) },
   );
 }
 
@@ -319,6 +321,11 @@ const SOURCE_FAILURES: ReadonlySet<JsonRpcErrorCode> = new Set([
  */
 export function isSourceFailure(error: unknown): error is McpError {
   return error instanceof McpError && SOURCE_FAILURES.has(error.code);
+}
+
+/** Drops the values that Markdown leaves as they are. */
+function withoutPlainWords(values: readonly string[]): readonly string[] {
+  return values.filter((value) => !/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(value));
 }
 
 function declared(reason: DatasetErrorReason, fields: Record<string, unknown>) {

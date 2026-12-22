@@ -55,7 +55,12 @@ export function describeTimeChoice(
   const advice = newer && `pass ${input} ${newer.label} to ${purpose} anyway`;
   if (isHalf) {
     if (!newer) return;
-    return `${newer.label} has ${values} for ${newer.count} of the ${members}, so ${time.label} was used; ${advice}.`;
+    // Inside a longer period, older values would reach back past its start.
+    const older =
+      period === undefined
+        ? ' A higher max_age_years counts older values too, which can make a later time the one used.'
+        : '';
+    return `${newer.label} has ${values} for ${newer.count} of the ${members}, so ${time.label} was used; ${advice}.${older}`;
   }
   const scope = period === undefined ? 'No time' : `No time in ${period}`;
   const best = `${scope} has ${values} for half of the ${members}. ${time.label} has the most, ${count}, and was used.`;

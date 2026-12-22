@@ -328,6 +328,18 @@ describe('an error', () => {
       setup: { limits: { queryTimeoutMs: 1 } },
       sql: ENDLESS,
     },
+    result_too_large: {
+      code: JsonRpcErrorCode.ValidationError,
+      message: /more than 0\.0005 MB of memory/,
+      setup: { limits: { resultBytes: 500 } },
+      sql: 'SELECT entity, kind, life FROM {life}',
+    },
+    sql_busy: {
+      code: JsonRpcErrorCode.RateLimited,
+      message: /Other queries are running/,
+      setup: { limits: { concurrentQueries: 0, queuedQueries: 0 } },
+      sql: 'SELECT entity FROM {life}',
+    },
     query_out_of_memory: {
       code: JsonRpcErrorCode.DatabaseError,
       message: /more memory/,

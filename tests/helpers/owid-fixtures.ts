@@ -4,7 +4,7 @@
  */
 
 import { readFileSync } from 'node:fs';
-import type { ChartColumnMetadata } from '@/services/owid/csv-table.js';
+import type { ChartColumnMetadata } from '@/services/owid/chart-columns.js';
 
 /** Charts with both a `.csv` and a `.metadata.json` excerpt. */
 export type ChartFixture =

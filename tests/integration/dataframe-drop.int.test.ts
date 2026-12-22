@@ -53,6 +53,13 @@ it('makes room for another table', async () => {
   await expect(caller.stage(table())).resolves.toMatchObject({ rowCount: 1 });
 });
 
+it('takes a name of up to 200 characters', async () => {
+  const caller = openCanvas().caller();
+  expect(await drop(caller, 'x'.repeat(200))).toBe(false);
+  const { error } = await caller.refusal(dataframeDropTool, { table: 'x'.repeat(201) });
+  expect(error.code).toBe(JsonRpcErrorCode.InvalidParams);
+});
+
 it.each([{}, { table: '' }])('needs a name: %j', async (input) => {
   const { error } = await openCanvas().caller().refusal(dataframeDropTool, input);
   expect(error.code).toBe(JsonRpcErrorCode.InvalidParams);

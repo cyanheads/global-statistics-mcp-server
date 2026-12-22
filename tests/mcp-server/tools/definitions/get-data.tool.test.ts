@@ -436,7 +436,9 @@ describe('the columns', () => {
     expect(new Set(page.columns.map(({ title }) => title))).toEqual(
       new Set(['Share of population in poverty ($3 a day)']),
     );
-    const [, , , ...names] = csvCells('poverty-comparable-surveys.csv')[0] ?? [];
+    // The last column has the consumption surveys, and Chile has none.
+    const names = csvCells('poverty-comparable-surveys.csv')[0]?.slice(3, -1) ?? [];
+    expect(names).toHaveLength(3);
     expect(show(page)).toEqual([...names].sort());
     expect(page.rows.map(({ time, values }) => [time, values])).toEqual([
       ['1998', { [`${names[0]}`]: 7.396566867828369 }],
@@ -545,6 +547,19 @@ describe('the latest value', () => {
       ['Less developed regions, excluding China', '2023', { [ESTIMATES]: 5353175688 }],
       ['World', '2023', { [ESTIMATES]: 8091734933 }],
     ]);
+    expect(page.notice).toBe(
+      'These are the last observed values, and projections continue to 2025. To read them, set from and to to later times.',
+    );
+
+    // Following the notice does what it says.
+    const later = await readData({ dataset: POPULATION, from: '2025', to: '2025' });
+    expect(rowNames(later)[0]).toBe('France 2025');
+  });
+
+  it('says nothing of projections after the period', async () => {
+    serveChart(upstream(), POPULATION);
+    const page = await readData({ dataset: POPULATION, latest_only: true, to: '2023' });
+    expect(rowNames(page)[0]).toBe('France 2023');
     expect(page.notice).toBeUndefined();
   });
 

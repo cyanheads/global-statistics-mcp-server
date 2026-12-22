@@ -8,7 +8,9 @@
  */
 
 import { type Change, measureChange, originalTimeColumn } from './change.js';
+import { originalTimePrefix } from './chart-columns.js';
 import {
+  compareNames,
   type DataTable,
   type NumberColumn,
   readCell,
@@ -193,7 +195,7 @@ export function chooseGroup(table: DataTable, wanted: GroupName, within?: Region
       ...pick((_, index) => codes.has(regions[index]?.code)),
       ...(wanted !== 'countries' && { changedBecause: 'within' }),
       name: 'countries',
-      notInDataset: byName(current.filter(isAbsent)),
+      notInDataset: current.filter(isAbsent).toSorted(compareNames),
       within: { memberCount: current.length, region: within },
     };
   }
@@ -205,7 +207,7 @@ export function chooseGroup(table: DataTable, wanted: GroupName, within?: Region
     table.entities.filter((entity) => entity.kind === kind).length;
   const countryCount = countOf('country');
   const isAboutCountries = countryCount > 0 && countryCount >= countOf('other');
-  const notInDataset = byName(currentCountries.filter(isAbsent));
+  const notInDataset = currentCountries.filter(isAbsent).toSorted(compareNames);
   if (wanted === 'countries' && isAboutCountries) {
     return { ...pick(({ kind }) => kind === 'country'), name: 'countries', notInDataset };
   }
@@ -229,7 +231,7 @@ export function chooseGroup(table: DataTable, wanted: GroupName, within?: Region
 export function atOwnTimes(table: DataTable, column: NumberColumn): RankedColumn | undefined {
   const original = originalTimeColumn(column, table.columns);
   if (!original) return { column, table };
-  const kind = timeKindFromHeader(original.name.slice(`${column.name}__original_`.length));
+  const kind = timeKindFromHeader(original.name.slice(originalTimePrefix(column.name).length));
   if (!kind) return;
 
   const { values, ...spec } = column;
@@ -435,10 +437,6 @@ export function hasAnyValue(
 
 function allTimes({ timeAxis }: DataTable): TimeRange {
   return { end: timeAxis.periods.length, start: 0 };
-}
-
-function byName(regions: readonly Region[]): readonly Region[] {
-  return [...regions].sort((a, b) => (a.name < b.name ? -1 : 1));
 }
 
 function hasNumber(standing: Standing): standing is Standing & { readonly value: DatedNumber } {

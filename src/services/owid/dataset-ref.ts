@@ -74,9 +74,10 @@ const SELECTIONS: ReadonlyMap<string, DroppedSelection> = new Map([
   ['year', 'time'],
 ]);
 
-const SLUG = /^[a-z0-9][a-z0-9_-]*$/;
-/** `.csv`, `.metadata.json` and the site's other formats. */
-const FORMAT_SUFFIX = /(\.[a-z][a-z-]*)+$/i;
+/** The upstream answers a slug of about 1,000 characters with a 500, and one of 300 with a 404. */
+const SLUG = /^[a-z0-9][a-z0-9_-]{0,254}$/;
+/** A part of a file name's ending: `csv`, or the `metadata` and `json` of `.metadata.json`. */
+const FORMAT_PART = /^[a-z][a-z-]*$/i;
 
 /**
  * Read a slug with its view, `indicator:<id>`, a bare indicator ID, or a link to either. Also reads
@@ -135,7 +136,7 @@ function refFromUrl(url: URL): DatasetRefResult {
   if (host === API_HOST) {
     const [file = '', ...deeper] = rest;
     if (section === 'v1' && name === 'indicators' && file && deeper.length === 0) {
-      return indicatorRef(file.replace(FORMAT_SUFFIX, ''));
+      return indicatorRef(withoutFormat(file));
     }
     return failure({ kind: 'other_page', path: url.pathname });
   }
@@ -155,7 +156,7 @@ function indicatorRef(text: string): DatasetRefResult {
 }
 
 function chartRef(path: string, query: URLSearchParams): DatasetRefResult {
-  const slug = path.replace(/\/$/, '').replace(FORMAT_SUFFIX, '').toLowerCase();
+  const slug = withoutFormat(path.replace(/\/$/, '')).toLowerCase();
   if (!SLUG.test(slug)) {
     return failure(
       /^\/?explorers\//i.test(path)
@@ -183,6 +184,13 @@ function chartRef(path: string, query: URLSearchParams): DatasetRefResult {
   }
   const sorted = new Map([...view].sort(([a], [b]) => (a < b ? -1 : 1)));
   return { dropped: [...dropped], ok: true, ref: { kind: 'chart', slug, view: sorted } };
+}
+
+/** Takes `.csv`, `.metadata.json` or another of the site's formats off a file name. */
+function withoutFormat(file: string): string {
+  const parts = file.split('.');
+  const last = parts.findLastIndex((part, index) => index === 0 || !FORMAT_PART.test(part));
+  return parts.slice(0, last + 1).join('.');
 }
 
 function failure(problem: DatasetRefProblem): DatasetRefResult {

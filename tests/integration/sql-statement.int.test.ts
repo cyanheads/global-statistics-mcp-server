@@ -343,6 +343,39 @@ describe('a statement that is refused', () => {
       "SELECT in_search_path('a', 'b')",
       "FROM which_secret('a', 'b')",
     ],
+    'SQL in a text': [
+      "SELECT json_serialize_plan('SELECT 1')",
+      "SELECT json_serialize_sql('SELECT 1')",
+      "SELECT json_deserialize_sql('{}')",
+      "SELECT duckdb_format_sql('SELECT 1')",
+      `SELECT "JSON_Serialize_Plan"('SELECT 1')`,
+      "SELECT main.json_serialize_plan('SELECT 1')",
+      "SELECT ('SELECT 1').json_serialize_plan()",
+      'SELECT json_serialize_plan(entity) FROM {life}',
+      "SELECT 1 FROM {life} WHERE json_valid(json_serialize_plan('SELECT 1'))",
+      "WITH x AS (SELECT json_serialize_plan('SELECT 1')) SELECT 1",
+      "SELECT list_transform(['SELECT 1'], lambda x: json_serialize_plan(x))",
+      "SELECT entity FROM {life} GROUP BY ALL HAVING max(json_serialize_plan('SELECT 1')) > ''",
+      "SELECT row_number() OVER (ORDER BY json_serialize_plan('SELECT 1')) FROM {life}",
+    ],
+    'the engine and its other callers': [
+      "SELECT getvariable('x')",
+      'SELECT version()',
+      'SELECT current_database()',
+      'SELECT current_query()',
+      'SELECT current_query_id()',
+      'SELECT current_connection_id()',
+      'SELECT current_transaction_id()',
+      'SELECT txid_current()',
+      'SELECT current_user()',
+      'SELECT stats(life) FROM {life}',
+      'SELECT vector_type(life) FROM {life}',
+      "SELECT has_table_privilege('x', 'SELECT')",
+      "SELECT pg_table_is_visible('x')",
+      'SELECT pg_postmaster_start_time()',
+      'SELECT inet_server_addr()',
+    ],
+    'a wait': ['SELECT sleep_ms(1)', 'SELECT pg_sleep(0)', 'SELECT sleep_ms(year) FROM {life}'],
     'a table by way of a function': [
       "SELECT * FROM query('SELECT 1')",
       "SELECT * FROM query('SELECT * FROM {life}')",
@@ -402,6 +435,8 @@ describe('a statement that is refused', () => {
     ['The SQL holds 2 statements', 'SELECT 1; SELECT 2'],
     ['The SQL holds no statement', '-- nothing'],
     ['This is not a SELECT', 'DROP TABLE {life}'],
+    ['PIVOT needs its values listed', 'PIVOT {life} ON year USING max(life) GROUP BY entity'],
+    ['such as SELECT * FROM (PIVOT', 'SELECT * FROM (PIVOT {life} ON kind USING count(*))'],
     ['/etc/hosts is not a staged table', "SELECT * FROM '/etc/hosts'"],
     ['other.main.x is not a staged table', 'SELECT * FROM other.main.x'],
     ['globalstats_dataframe_describe lists', 'DESCRIBE {life}'],
@@ -409,6 +444,7 @@ describe('a statement that is refused', () => {
     ['duckdb_tables belongs to', 'SELECT life AS duckdb_tables FROM {life}'],
     ['The function read_csv is not available', "SELECT * FROM read_csv('x')"],
     ['The function current_setting is not available', "SELECT current_setting('threads')"],
+    ['The function sleep_ms is not available', 'SELECT sleep_ms(1)'],
     ['such as range() over a column', 'SELECT * FROM {life} t, range(t.year)'],
   ])('says why: %s', async (words, sql) => {
     expect((await failureOf(caller.query(withNames(sql)))).message).toContain(words);
@@ -419,6 +455,34 @@ describe('a statement that is refused', () => {
       FROM {life} /* information_schema.tables; DELETE */ WHERE life = 52 -- ATTACH 'x.db'`;
     expect(await caller.rows(withNames(sql))).toEqual([
       { a: 'DROP TABLE x; SHOW TABLES', b: "read_csv('/etc/hosts')", c: 52 },
+    ]);
+  });
+
+  it('is not one that names a column after a refused function', async () => {
+    const sql = `SELECT version, sleep_ms AS stats, 'version()' AS "user"
+      FROM (SELECT 1 AS version, life AS sleep_ms FROM {life} WHERE life = 52)`;
+    expect(await caller.rows(withNames(sql))).toEqual([
+      { stats: 52, user: 'version()', version: 1 },
+    ]);
+  });
+
+  it('is not one that works on values, whatever the engine calls the function', async () => {
+    const sql = `SELECT pg_typeof(1) a, typeof(1) b, now() IS NOT NULL c, today() IS NOT NULL d,
+      json_valid('{}') e, json_extract_string('{"k": "v"}', 'k') f, json_object('k', 1)::VARCHAR g,
+      random() < 1 h, uuid() IS NOT NULL i, log(10) j`;
+    expect(await caller.rows(sql)).toEqual([
+      {
+        a: 'integer',
+        b: 'INTEGER',
+        c: true,
+        d: true,
+        e: true,
+        f: 'v',
+        g: '{"k":1}',
+        h: true,
+        i: true,
+        j: 1,
+      },
     ]);
   });
 });

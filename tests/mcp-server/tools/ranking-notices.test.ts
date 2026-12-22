@@ -74,9 +74,9 @@ describe('describeTimeChoice', () => {
 
   it('names the newer time that was passed over', () => {
     expect(describeTimeChoice('time', solar, words())).toBe(
-      '2025 has values for 91 of the 214 countries that ever have one, so 2024 was used; pass time 2025 to rank it anyway.',
+      '2025 has values for 91 of the 214 countries that ever have one, so 2024 was used; pass time 2025 to rank it anyway. A higher max_age_years counts older values too, which can make a later time the one used.',
     );
-    expect(describeTimeChoice('change_from', solar, words('aggregates'))).toBe(
+    expect(describeTimeChoice('change_from', solar, words('aggregates'), '2020s')).toBe(
       '2025 has values for 91 of the 214 aggregates that ever have one, so 2024 was used; pass change_from 2025 to measure from it anyway.',
     );
   });

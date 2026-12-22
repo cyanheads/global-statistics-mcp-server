@@ -27,18 +27,92 @@ const RegionSchema = z.object({
 /** One record of the table. `members` holds codes and is empty for anything but a region. */
 export type Region = Readonly<z.infer<typeof RegionSchema>>;
 
-/** Other common names, by code. ISO codes and the table's own short names need no entry. */
-const ALIASES: readonly (readonly [alias: string, code: string])[] = [
-  ['UK', 'GBR'],
-  ['UAE', 'ARE'],
-  ['Czech Republic', 'CZE'],
-  ['Swaziland', 'SWZ'],
-  ['Macedonia', 'MKD'],
-  ['Burma', 'MMR'],
-  ['EU', 'OWID_EU27'],
-  ['Ivory Coast', 'CIV'],
-  ['Cape Verde', 'CPV'],
-];
+/**
+ * Other names, by code: those of the UN, ISO 3166 and the World Bank where they differ, earlier ones
+ * and common short forms. What {@link looseName} evens out needs no entry, nor do ISO codes and the
+ * table's own names.
+ */
+const ALIASES: Readonly<Record<string, readonly string[]>> = {
+  ARE: ['UAE'],
+  BES: ['Caribbean Netherlands'],
+  BOL: ['Bolivia (Plurinational State of)', 'Plurinational State of Bolivia'],
+  BRN: ['Brunei Darussalam'],
+  CCK: ['Cocos (Keeling) Islands'],
+  CHN: ["People's Republic of China"],
+  CIV: ['Ivory Coast'],
+  COD: [
+    'Congo (Democratic Republic of the)',
+    'Congo, Dem. Rep.',
+    'Congo-Kinshasa',
+    'Democratic Republic of the Congo',
+    'DRC',
+  ],
+  COG: ['Congo, Rep.', 'Congo-Brazzaville', 'Republic of Congo', 'Republic of the Congo'],
+  CPV: ['Cabo Verde'],
+  CZE: ['Czech Republic'],
+  EGY: ['Egypt, Arab Rep.'],
+  FLK: ['Falkland Islands (Malvinas)'],
+  FSM: [
+    'Federated States of Micronesia',
+    'Micronesia (Federated States of)',
+    'Micronesia, Fed. Sts.',
+  ],
+  GBR: ['Britain', 'Great Britain', 'UK', 'United Kingdom of Great Britain and Northern Ireland'],
+  HKG: [
+    'China, Hong Kong SAR',
+    'China, Hong Kong Special Administrative Region',
+    'Hong Kong SAR, China',
+  ],
+  IRN: ['Iran (Islamic Republic of)', 'Iran, Islamic Rep.', 'Islamic Republic of Iran'],
+  KGZ: ['Kyrgyz Republic'],
+  KOR: ['Korea (Republic of)', 'Korea, Rep.', 'Korea, Republic of', 'Republic of Korea'],
+  LAO: ["Lao People's Democratic Republic", 'Lao PDR'],
+  MAC: [
+    'China, Macao SAR',
+    'China, Macao Special Administrative Region',
+    'Macao SAR, China',
+    'Macau',
+  ],
+  MDA: ['Moldova (Republic of)', 'Moldova, Republic of', 'Republic of Moldova'],
+  MKD: ['Macedonia', 'Republic of North Macedonia'],
+  MMR: ['Burma'],
+  NLD: ['Holland', 'Kingdom of the Netherlands', 'Netherlands (Kingdom of the)'],
+  OWID_EU27: ['EU', 'EU27', 'EU-27', 'European Union'],
+  OWID_KOS: ['XK', 'XKX'],
+  OWID_USS: ['Soviet Union', 'Union of Soviet Socialist Republics'],
+  PCN: ['Pitcairn Islands'],
+  PRK: [
+    "Democratic People's Republic of Korea",
+    'DPRK',
+    "Korea (Democratic People's Republic of)",
+    "Korea, Dem. People's Rep.",
+  ],
+  PSE: [
+    'Occupied Palestinian Territory',
+    'Palestine, State of',
+    'Palestinian Territories',
+    'State of Palestine',
+    'West Bank and Gaza',
+  ],
+  RUS: ['Russian Federation'],
+  SHN: ['Saint Helena, Ascension and Tristan da Cunha'],
+  SOM: ['Somalia, Fed. Rep.'],
+  SVK: ['Slovak Republic'],
+  SWZ: ['Swaziland'],
+  SXM: ['Sint Maarten'],
+  SYR: ['Syrian Arab Republic'],
+  TLS: ['Timor-Leste'],
+  TUR: ['Türkiye'],
+  TWN: ['Chinese Taipei', 'Taiwan, China', 'Taiwan, Province of China'],
+  TZA: ['Tanzania, United Republic of', 'United Republic of Tanzania'],
+  USA: ['United States of America'],
+  VAT: ['Holy See', 'Vatican City'],
+  VEN: ['Bolivarian Republic of Venezuela', 'Venezuela (Bolivarian Republic of)', 'Venezuela, RB'],
+  VGB: ['Virgin Islands (British)'],
+  VIR: ['US Virgin Islands', 'Virgin Islands (U.S.)'],
+  VNM: ['Viet Nam'],
+  YEM: ['Yemen, Rep.'],
+};
 
 const regions: readonly Region[] = z.array(RegionSchema).parse(regionsFile.regions);
 
@@ -48,16 +122,21 @@ const byName = new Map(
     [region.name, region.shortName ?? region.name].map((name) => [normalizeName(name), region]),
   ),
 );
-/** Codes and aliases sit apart from names: they identify a caller's input, not a dataset's entity. */
-const byAbbreviation = new Map<string, Region>();
+/**
+ * Every name and code of a place in its loose form. This is for a caller's input only: a dataset's
+ * own entities are told apart by {@link byName}.
+ */
+const byLooseName = new Map<string, Region>();
 for (const region of regions) {
-  byAbbreviation.set(normalizeName(region.code), region);
-  if (region.isoAlpha2) byAbbreviation.set(normalizeName(region.isoAlpha2), region);
-}
-for (const [alias, code] of ALIASES) {
-  const region = byCode.get(code);
-  if (!region) throw new Error(`The regions table has no ${code} for the alias "${alias}".`);
-  byAbbreviation.set(normalizeName(alias), region);
+  const { code, isoAlpha2 = code, name, shortName = name } = region;
+  for (const text of [code, isoAlpha2, name, shortName, ...(ALIASES[code] ?? [])]) {
+    const key = looseName(text);
+    const other = byLooseName.get(key);
+    if (other && other !== region) {
+      throw new Error(`"${text}" would name both ${other.code} and ${code}.`);
+    }
+    byLooseName.set(key, region);
+  }
 }
 
 /** Countries and territories that exist now, in code order. */
@@ -85,6 +164,21 @@ export function normalizeName(name: string): string {
 }
 
 /**
+ * A looser form, for names that a caller writes their own way: "&" is "and", "St." is "Saint",
+ * "U.S." is "US", hyphens and commas don't count, and neither does "the" at either end.
+ */
+function looseName(name: string): string {
+  return normalizeName(name)
+    .replaceAll('&', ' and ')
+    .replaceAll('.', '')
+    .replace(/[-,]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^the | the$/g, '')
+    .replace(/\bst (?=\w)/g, 'saint ');
+}
+
+/**
  * The record behind a dataset's entity, by code and then by name. Our World in Data gives one code
  * to one name, so the US state of Georgia comes back as the country.
  */
@@ -94,8 +188,7 @@ export function findRegion(name: string, code?: string): Region | undefined {
 
 /** The record a caller's text names: a name, short name, code, ISO alpha-2 code or alias. */
 export function lookUpPlace(text: string): Region | undefined {
-  const key = normalizeName(text);
-  return byName.get(key) ?? byAbbreviation.get(key);
+  return byLooseName.get(looseName(text));
 }
 
 /** Kind of a dataset entity. Anything the table doesn't list is `other`. */

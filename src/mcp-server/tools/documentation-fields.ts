@@ -19,6 +19,7 @@ import type { EntityKind } from '@/services/owid/regions.js';
 import {
   annotationsField,
   creditField,
+  dataFields,
   headingFields,
   renderAnnotations,
   renderCredit,
@@ -68,9 +69,7 @@ const viewField = z
 
 const coverageField = z
   .object({
-    timeKind: z
-      .enum(['day', 'decade', 'month', 'quarter', 'week', 'year'])
-      .describe('What one time in this dataset is.'),
+    timeKind: dataFields.timeKind,
     first: z.string().optional().describe('First time with a value.'),
     last: z.string().optional().describe('Last time with a value.'),
     timeCount: z.number().describe('Different times with a value.'),

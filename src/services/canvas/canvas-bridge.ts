@@ -11,7 +11,7 @@
 import type { Context } from '@cyanheads/mcp-ts-core';
 import type { CanvasInstance, DataCanvas, TableInfo } from '@cyanheads/mcp-ts-core/canvas';
 import { McpError } from '@cyanheads/mcp-ts-core/errors';
-import { idGenerator } from '@cyanheads/mcp-ts-core/utils';
+import { createPacer, idGenerator, type Pacer } from '@cyanheads/mcp-ts-core/utils';
 import { scopeAnnotations } from '../owid/annotations.js';
 import { creditFor } from '../owid/credit.js';
 import type { TableColumn } from '../owid/data-table.js';
@@ -24,10 +24,13 @@ import {
   isCanvasError,
   missingTable,
   queryTimedOut,
+  resultTooLarge,
+  sqlBusy,
   stagingFailed,
   type TableColumns,
   tableRequired,
 } from './canvas-errors.js';
+import { columnKey, describingSql, measuringSql, readColumns } from './result-size.js';
 import { RowBudget, type StagedTableSize } from './row-budget.js';
 import { rewriteSqlError } from './sql-failure.js';
 import { parsingSql, readTableNames } from './sql-statement.js';
@@ -50,11 +53,23 @@ import {
 
 const HOUR_MS = 3_600_000;
 
-/** How much may be staged and for how long, and how long a query may take. */
+/** How much may be staged and for how long, and how much a query may take and give. */
 export const CANVAS_LIMITS = {
+  /** Each holds one of the process's worker threads. Node has four, and other work needs some. */
+  concurrentQueries: 2,
   /** How long a table must go unread before it is dropped to make room for another. */
   idleMs: 600_000,
+  /** A query's wait for its turn is part of this. */
   queryTimeoutMs: 30_000,
+  /** How many can wait for a turn. */
+  queuedQueries: 20,
+  /**
+   * What a result may take, as `result-size.ts` counts it. At this size the reply added at most
+   * 440 MB to the process, whatever it held, and 5,000 rows of the widest dataset seen take half.
+   */
+  resultBytes: 32_000_000,
+  /** The engine takes about 130 KB for each, however few the rows. The widest dataset seen has 22. */
+  resultColumns: 1000,
   /** Four times the largest dataset measured, or about 200 MB. */
   rows: 2_500_000,
   /** A table expires this long after it was last read. */
@@ -114,6 +129,8 @@ export class CanvasBridge {
   readonly #canListTables: boolean;
   readonly #limits: NonNullable<CanvasBridgeOptions['limits']>;
   readonly #recordTtlSeconds: number;
+  /** Whose turn it is to run SQL. */
+  readonly #turns: Pacer;
 
   constructor(canvas: DataCanvas, options: CanvasBridgeOptions) {
     this.#canvas = canvas;
@@ -121,6 +138,11 @@ export class CanvasBridge {
     this.#limits = options.limits ?? CANVAS_LIMITS;
     this.#recordTtlSeconds = options.recordTtlSeconds;
     this.#budget = new RowBudget(this.#limits);
+    this.#turns = createPacer({
+      maxConcurrent: this.#limits.concurrentQueries,
+      maxQueueDepth: this.#limits.queuedQueries,
+      name: 'canvas-queries',
+    });
   }
 
   /**
@@ -144,20 +166,35 @@ export class CanvasBridge {
   }
 
   /**
-   * Runs one `SELECT` over the caller's tables, which puts off the expiry of each one it reads.
+   * Runs one `SELECT` over the caller's tables, which puts off the expiry of each one it reads. It
+   * waits its turn when others are running.
    *
    * @param limit - The most rows to return.
    * @throws {McpError} `missing_table`, `sql_not_allowed`, `invalid_sql`, `sql_execution_error`,
-   *   `query_timeout` and `query_out_of_memory`, and the code `RequestCancelled`.
+   *   `query_timeout`, `query_out_of_memory`, `result_too_large` and `sql_busy`, and the code
+   *   `RequestCancelled`.
    */
   query(sql: string, limit: number, ctx: Context): Promise<QueryAnswer> {
     const { queryTimeoutMs } = this.#limits;
     const deadline = AbortSignal.timeout(queryTimeoutMs);
     const signal = AbortSignal.any([ctx.signal, deadline]);
+    const latestStart = Date.now() + queryTimeoutMs / 2;
+    // One that starts with most of its time gone is stopped by the others and not by its own work.
+    let wasHeldUp = true;
+    const run = () => {
+      wasHeldUp = Date.now() > latestStart;
+      return this.#query(sql, { ctx, limit, signal });
+    };
     return withOwnErrors(
       ctx,
-      () => this.#query(sql, { ctx, limit, signal }),
-      (error) => (deadline.aborted ? queryTimedOut(queryTimeoutMs, error) : canvasFailed(error)),
+      () =>
+        this.#turns.run(run, { signal }).catch((error: unknown) => {
+          if (isShed(error)) throw sqlBusy(error);
+          // Past the deadline any failure is the deadline's, whatever the engine calls it.
+          if (!deadline.aborted) throw error;
+          throw wasHeldUp ? sqlBusy(error) : queryTimedOut(queryTimeoutMs, error);
+        }),
+      canvasFailed,
     );
   }
 
@@ -204,14 +241,24 @@ export class CanvasBridge {
     const parsed = await canvas.query(parsingSql(sql), { rowLimit: 1, signal });
     const written = readTableNames(String(parsed.rows[0]?.parsed), sql);
     const sources = await findSources(written, live, ctx);
-    const options = { denySystemCatalogs: true, rowLimit: limit, signal };
-    const result = await canvas.query(keepAlive(sql, sources), options).catch((error: unknown) => {
-      throw rewriteSqlError(error, { sql, tables: sources.map(columnsOf) });
-    });
+    const { resultBytes, resultColumns } = this.#limits;
+    const run = (text: string, rowLimit: number) =>
+      canvas.query(text, { denySystemCatalogs: true, rowLimit, signal }).catch((error: unknown) => {
+        throw rewriteSqlError(error, { resultBytes, sql, tables: sources.map(columnsOf) });
+      });
+    const described = await run(describingSql(sql), resultColumns);
+    if (described.truncated) throw resultTooLarge({ columns: resultColumns });
+    const columns = readColumns(described.rows);
+    // One more row than asked for tells whether there are more, so it is read and counted too.
+    const measuring = measuringSql(sql, columns, { bytes: resultBytes, rows: limit + 1 });
+    const result = await run(keepAlive(measuring, sources), limit);
+    const names = distinctColumns(columns.map(({ name }) => name));
     return {
-      columns: distinctColumns(result.columns),
+      columns: names,
       isTruncated: result.truncated === true,
-      rows: result.rows,
+      rows: result.rows.map((row) =>
+        Object.fromEntries(names.map((name, index) => [name, row[columnKey(index)]])),
+      ),
       sources,
     };
   }
@@ -435,6 +482,11 @@ async function describeTables(
       if (!isMissingTable(error)) throw error;
     }
   }
+}
+
+/** Whether a call was turned away because as many as can wait were waiting. */
+function isShed(error: unknown): boolean {
+  return error instanceof McpError && error.data?.reason === 'pacer_shed';
 }
 
 function isMissingTable(error: unknown): boolean {

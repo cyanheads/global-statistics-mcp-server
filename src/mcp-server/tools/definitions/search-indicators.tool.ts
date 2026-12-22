@@ -13,6 +13,7 @@ import { getSearchService, type IndicatorHit, MAX_HITS } from '@/services/owid/s
 import { countInput } from '../count-input.js';
 import { code, labeled } from '../markdown-fields.js';
 import { noticeTrailer, setNotice } from '../notice.js';
+import { searchText } from '../text-input.js';
 
 const TOOL = 'globalstats_search_indicators';
 
@@ -33,8 +34,7 @@ export const searchIndicatorsTool = tool(TOOL, {
     "Search Our World in Data indicators by meaning. It reaches single data series that no chart shows, along with older versions of current ones. Each hit's dataset value works in the other globalstats tools. To find a published chart, or to filter by country or topic, use globalstats_search_charts.",
   annotations: { readOnlyHint: true, openWorldHint: true, idempotentHint: true },
   input: z.object({
-    query: z
-      .string()
+    query: searchText
       .regex(/\S/, 'Expected some words to look for')
       .describe('What the indicator measures, such as "share of electricity from solar".'),
     limit: limitInput.schema,

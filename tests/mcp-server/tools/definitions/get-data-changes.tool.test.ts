@@ -18,6 +18,7 @@ import {
   metadataPath,
   SOLAR,
 } from '../../../helpers/owid-site.js';
+import { COWS, serveCows } from '../../../helpers/small-chart.js';
 import { failOnUnhandledRejections } from '../../../helpers/virtual-time.js';
 
 const upstream = withOwid();
@@ -176,14 +177,68 @@ describe('the change in each named entity', () => {
     }
   });
 
-  it('is an empty list for a column none of them has a value in', async () => {
+  it('is an empty list for a named column that none of them has a value in', async () => {
     serveChart(upstream(), VS_GDP);
-    const page = await readData({ dataset: VS_GDP, entities: [LESS_DEVELOPED] });
+    const columns = ['life_expectancy_0', 'gdp_per_capita', 'population_historical'];
+    const page = await readData({ columns, dataset: VS_GDP, entities: [LESS_DEVELOPED] });
     expect(page.changes?.map(({ column, results }) => [column, results.length])).toEqual([
       ['life_expectancy_0', 1],
       ['gdp_per_capita', 0],
       ['population_historical', 0],
     ]);
+    expect(page.notice ?? '').not.toContain('left out');
+  });
+});
+
+describe('a column none of the named entities ever has a value in', () => {
+  it('is left out, which the notice says', async () => {
+    serveChart(upstream(), VS_GDP);
+    const input = { dataset: VS_GDP, entities: [LESS_DEVELOPED] };
+    const page = await readData(input);
+    expect(page.columns.map(({ name }) => name)).toEqual(['life_expectancy_0']);
+    expect(page.changes?.map(({ column }) => column)).toEqual(['life_expectancy_0']);
+    expect(page.notice).toBe(
+      'These columns have no value for any of the named entities and were left out: gdp_per_capita, population_historical.',
+    );
+
+    // It stays out on every page and in the latest value, so rows read in parts line up.
+    for (const more of [{ offset: 1 }, { latest_only: true }]) {
+      const other = await readData({ ...input, ...more });
+      expect(other.columns.map(({ name }) => name)).toEqual(['life_expectancy_0']);
+    }
+  });
+
+  it('is told of in the singular when there is one', async () => {
+    const dataset = servePoverty('spells', 'poverty-comparable-surveys');
+    const page = await readData({ dataset, entities: ['Chile'] });
+    expect(page.columns).toHaveLength(3);
+    expect(page.notice).toMatch(
+      /This column has no value for any of the named entities and was left out: headcount_ratio\S+consumption\S+_9\./,
+    );
+  });
+
+  it('is only counted when there are more than three', async () => {
+    const names = ['cows', 'goats', 'hens', 'pigs', 'sheep'];
+    const columns = Object.fromEntries(names.map((name) => [name, {}]));
+    serveCows(upstream(), ['Chad,TCD,2000,1,,,,', 'Peru,PER,2000,1,2,3,4,5'], { columns });
+    const page = await readData({ dataset: COWS, entities: ['Chad'] });
+    expect(page.columns.map(({ name }) => name)).toEqual(['cows']);
+    expect(page.notice).toBe(
+      '4 of the 5 columns have no value for any of the named entities and were left out. globalstats_describe_dataset lists them.',
+    );
+  });
+
+  it('is kept when it has one outside the period, or when all of them are like it', async () => {
+    serveChart(upstream(), VS_GDP);
+    const later = await readData({ dataset: VS_GDP, entities: ['France'], from: '2023' });
+    expect(later.columns).toHaveLength(3);
+    expect(later.notice ?? '').not.toContain('left out');
+
+    serveValues(['Chad,TCD,2000,', 'Peru,PER,2000,70']);
+    const none = await readData({ dataset: LIFE, entities: ['Chad'] });
+    expect(none.columns).toHaveLength(1);
+    expect(none.notice).toContain('None of the named entities has a value');
+    expect(none.notice).not.toContain('left out');
   });
 });
 
@@ -263,6 +318,13 @@ describe('the period that changes share', () => {
     const [first] = page.changes ?? [];
     const one = await readData({ columns: [first?.column ?? ''], dataset, entities });
     expect(one.notice).toContain('Argentina (urban) ends at 1991, before Chile starts at 1996.');
+  });
+
+  it('is none when each entity has columns of its own, and no column is offered', async () => {
+    const dataset = servePoverty('spells', 'poverty-comparable-surveys');
+    const page = await readData({ dataset, entities: ['Chile', 'India'] });
+    expect(page.notice).toContain('no row has a value in more than one of these columns');
+    expect(page.notice).not.toContain('name one of them');
   });
 
   it('is not held back by a column with no value for any of the entities', async () => {

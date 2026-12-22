@@ -98,9 +98,34 @@ export function describeUnmeasured(projections: readonly string[]): string | und
   return `No change is given for projections unless they are named in columns: ${projections.join(', ')}.`;
 }
 
+/** More names than this are counted. A chart that has this many can spell each in 130 characters. */
+const MAX_NAMED_COLUMNS = 3;
+
+/**
+ * @param empty - Names of the columns left out because no named entity ever has a value in them.
+ * @param columnCount - How many columns there were with them.
+ */
+export function describeEmptyColumns(
+  empty: readonly string[],
+  columnCount: number,
+): string | undefined {
+  if (empty.length === 0) return;
+  if (empty.length > MAX_NAMED_COLUMNS) {
+    return `${empty.length} of the ${columnCount} columns have no value for any of the named entities and were left out. globalstats_describe_dataset lists them.`;
+  }
+  const [subject, verb] =
+    empty.length === 1 ? ['This column has', 'was'] : ['These columns have', 'were'];
+  return `${subject} no value for any of the named entities and ${verb} left out: ${empty.join(', ')}.`;
+}
+
 /** For `latest_only` rows of entities that have projections in the period and nothing observed. */
 export function describeLatestProjections(): string {
   return 'Some of these rows are projections, because nothing was observed for that entity in the period.';
+}
+
+/** @param last - The last time in the period that has a projection, after the values shown. */
+export function describeProjectionsAhead(last: string): string {
+  return `These are the last observed values, and projections continue to ${last}. To read them, set from and to to later times.`;
 }
 
 /**
@@ -121,7 +146,9 @@ export function describePeriodComparison(
         : `Start and end times differ. Pass from ${comparison.from} and to ${comparison.to} to measure every change over the same period.`;
     case 'none': {
       if (comparison.reason.kind === 'separate_columns') {
-        return 'Start and end times differ, and no row has a value in more than one of these columns, so their changes have no period in common. To compare entities, name one of them in columns.';
+        const isComparable = changes.some(({ results }) => results.length > 1);
+        const advice = isComparable ? ' To compare entities, name one of them in columns.' : '';
+        return `Start and end times differ, and no row has a value in more than one of these columns, so their changes have no period in common.${advice}`;
       }
       const reason = explain(comparison.reason, seriesNamer(changes));
       return `Start and end times differ, and no time has a value in every one. ${reason} Leave out what does not overlap to compare the rest over one period.`;

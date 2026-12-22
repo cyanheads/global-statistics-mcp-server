@@ -6,14 +6,25 @@
 
 import { z } from '@cyanheads/mcp-ts-core';
 
-/** A link to a glossary popup of the upstream's site, which leads nowhere outside it. */
-const GLOSSARY_LINK = /\[([^\]]+)\]\(#dod:[^)]*\)/g;
+/**
+ * Text after an opening bracket, up to where it closes, with the address of a glossary popup when
+ * one follows. The second group is that address's own closing parenthesis: with it, the match is a
+ * link, and without it, any other text.
+ */
+const BRACKETED = /\[([^\]]+)(?:\](?:\(#dod:[^)]*(\)?))?)?/g;
+
+/** Puts plain text in place of links to glossary popups, which lead nowhere outside the upstream's site. */
+function withoutGlossaryLinks(text: string): string {
+  return text.replace(BRACKETED, (match, label: string, linkEnd?: string) =>
+    linkEnd ? label : match,
+  );
+}
 
 /** Text, trimmed, or `undefined` when there is none. */
 export const optionalText = z
   .string()
   .nullish()
-  .transform((text) => text?.trim().replace(GLOSSARY_LINK, '$1') || undefined);
+  .transform((text) => (text && withoutGlossaryLinks(text.trim())) || undefined);
 
 /** A number, or `undefined` when there is none. */
 export const optionalNumber = z
@@ -27,8 +38,7 @@ export const optionalMarkdown = z.union([
   z
     .array(z.string())
     .transform(
-      (items) =>
-        items.map((item) => `- ${item.replace(GLOSSARY_LINK, '$1')}`).join('\n') || undefined,
+      (items) => items.map((item) => `- ${withoutGlossaryLinks(item)}`).join('\n') || undefined,
     ),
 ]);
 
@@ -40,7 +50,7 @@ export const annotationRecords = z
         .array(z.string())
         .nullish()
         .transform((names) => names ?? undefined),
-      text: z.string().transform((text) => text.replace(GLOSSARY_LINK, '$1')),
+      text: z.string().transform(withoutGlossaryLinks),
       time: z
         .union([z.number(), z.string()])
         .nullish()

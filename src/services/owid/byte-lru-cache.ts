@@ -19,7 +19,7 @@ export interface ByteLruCacheOptions {
   readonly ttlMs: number;
 }
 
-/** Holds values up to a total size its callers declare. */
+/** Holds values up to a total size: what callers declare for each value, and the text of its key. */
 export class ByteLruCache<V extends {}> {
   /** Oldest use first: a `Map` keeps insertion order, and a read moves its entry to the end. */
   readonly #entries = new Map<string, CacheEntry<V>>();
@@ -32,7 +32,7 @@ export class ByteLruCache<V extends {}> {
     this.#ttlMs = ttlMs;
   }
 
-  /** The declared size of everything held, expired entries not yet dropped included. */
+  /** The size of everything held, expired entries not yet dropped included. */
   get usedBytes(): number {
     return this.#usedBytes;
   }
@@ -50,9 +50,12 @@ export class ByteLruCache<V extends {}> {
   /**
    * Stores a value, dropping expired entries and then the least recently used until it fits. One
    * larger than the whole cache is not stored, since it would empty the cache for a single entry.
+   *
+   * @param valueBytes - The size of the value alone. The key's is added to it.
    */
-  set(key: string, value: V, sizeBytes: number): void {
+  set(key: string, value: V, valueBytes: number): void {
     this.delete(key);
+    const sizeBytes = approximateByteSize(key) + valueBytes;
     if (sizeBytes > this.#maxBytes) return;
     const now = Date.now();
     for (const [storedKey, { expiresAt }] of this.#entries) {
@@ -81,13 +84,14 @@ export class ByteLruCache<V extends {}> {
 
 /**
  * About what a parsed record costs in memory, for {@link ByteLruCache.set}: two bytes per character
- * of text and eight for every other value, key or reference.
+ * of text and eight for every other value or reference. The keys of a `Map` are data and count like
+ * its values. Those of an object are field names, which all records of one shape share.
  */
 export function approximateByteSize(value: unknown): number {
   if (typeof value === 'string') return 2 * value.length;
   if (typeof value !== 'object' || value === null) return 8;
-  const entries = value instanceof Map ? value.entries() : Object.entries(value);
+  const parts: unknown[] = value instanceof Map ? [...value].flat() : Object.values(value);
   let bytes = 8;
-  for (const [, item] of entries) bytes += 8 + approximateByteSize(item);
+  for (const part of parts) bytes += 8 + approximateByteSize(part);
   return bytes;
 }
