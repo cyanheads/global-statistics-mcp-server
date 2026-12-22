@@ -1,0 +1,12 @@
+{
+  "global-statistics-mcp-server": {
+    "command": "npx",
+    "args": [
+      "-y",
+      "@cyanheads/global-statistics-mcp-server"
+    ],
+    "env": {
+      "MCP_TRANSPORT_TYPE": "stdio"
+    }
+  }
+}

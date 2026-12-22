@@ -1,0 +1,45 @@
+{
+  "name": "global-statistics-mcp-server",
+  "version": "0.1.0",
+  "description": "Search, compare, and query Our World in Data charts and indicators by country and year via MCP. STDIO or Streamable HTTP.",
+  "author": {
+    "name": "cyanheads",
+    "email": "casey@caseyjhand.com",
+    "url": "https://github.com/cyanheads"
+  },
+  "homepage": "https://github.com/cyanheads/global-statistics-mcp-server#readme",
+  "repository": "https://github.com/cyanheads/global-statistics-mcp-server",
+  "license": "Apache-2.0",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "our-world-in-data",
+    "owid",
+    "global-statistics",
+    "development-indicators",
+    "open-data",
+    "time-series",
+    "data-analysis",
+    "ai-agents",
+    "ai-tools",
+    "typescript",
+    "bun",
+    "stdio",
+    "streamable-http",
+    "cyanheads"
+  ],
+  "mcpServers": "./.codex-plugin/mcp.json",
+  "interface": {
+    "displayName": "global-statistics-mcp-server",
+    "shortDescription": "Search, compare, and query Our World in Data charts and indicators by country and year via MCP. STDIO or Streamable HTTP.",
+    "longDescription": "Find Our World in Data charts and indicators by topic, read what each one measures and who produced it, and retrieve observations for chosen countries, regions, or the world over a range of years. Compare places on the same year, and stage larger pulls as DuckDB tables for SQL. Results credit Our World in Data and the original data producers. No API key is required.",
+    "developerName": "cyanheads",
+    "category": "research",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://github.com/cyanheads/global-statistics-mcp-server#readme",
+    "defaultPrompt": []
+  }
+}

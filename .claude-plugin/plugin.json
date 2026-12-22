@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "global-statistics-mcp-server",
+  "version": "0.1.0",
+  "description": "Search, compare, and query Our World in Data charts and indicators by country and year via MCP. STDIO or Streamable HTTP.",
+  "author": {
+    "name": "cyanheads",
+    "email": "casey@caseyjhand.com",
+    "url": "https://github.com/cyanheads"
+  },
+  "homepage": "https://github.com/cyanheads/global-statistics-mcp-server#readme",
+  "repository": "https://github.com/cyanheads/global-statistics-mcp-server",
+  "license": "Apache-2.0",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "our-world-in-data",
+    "owid",
+    "global-statistics",
+    "development-indicators",
+    "open-data",
+    "time-series",
+    "data-analysis",
+    "ai-agents",
+    "ai-tools",
+    "typescript",
+    "bun",
+    "stdio",
+    "streamable-http",
+    "cyanheads"
+  ],
+  "mcpServers": {
+    "global-statistics-mcp-server": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@cyanheads/global-statistics-mcp-server"
+      ],
+      "env": {
+        "MCP_TRANSPORT_TYPE": "stdio"
+      }
+    }
+  }
+}
