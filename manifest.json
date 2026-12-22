@@ -1,7 +1,7 @@
 {
   "manifest_version": "0.3",
   "name": "global-statistics-mcp-server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Search, compare, and query Our World in Data charts and indicators by country and year via MCP. STDIO or Streamable HTTP.",
   "author": {
     "name": "cyanheads"

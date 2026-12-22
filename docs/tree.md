@@ -1,6 +1,6 @@
 # global-statistics-mcp-server - Directory Structure
 
-Generated on: 2026-12-22 19:10:47
+Generated on: 2026-12-22 19:22:44
 
 ```text
 global-statistics-mcp-server/
@@ -24,6 +24,7 @@ global-statistics-mcp-server/
 │   ├── extensions.json
 │   └── settings.json
 ├── changelog/
+│   ├── 0.1.x/
 │   └── template.md
 ├── docs/
 │   └── design.md
@@ -344,6 +345,7 @@ global-statistics-mcp-server/
 ├── biome.json
 ├── bun.lock
 ├── bunfig.toml
+├── CHANGELOG.md
 ├── CLAUDE.md
 ├── devcheck.config.json
 ├── Dockerfile
