@@ -33,7 +33,7 @@
   "interface": {
     "displayName": "global-statistics-mcp-server",
     "shortDescription": "Search, compare, and query Our World in Data charts and indicators by country and year via MCP. STDIO or Streamable HTTP.",
-    "longDescription": "Find Our World in Data charts and indicators by topic, read what each one measures and who produced it, and retrieve observations for chosen countries, regions, or the world over a range of years. Compare places on the same year, and stage larger pulls as DuckDB tables for SQL. Results credit Our World in Data and the original data producers. No API key is required.",
+    "longDescription": "Read-only access to Our World in Data with no API key. Search charts by keyword, country, and topic, or search indicators by meaning, and read a dataset's documentation and the choices of a multi-view chart. Read observations for named countries or regions with each one's change over the period, and rank countries by value or by change. Datasets can be staged as DuckDB tables, then described and queried with SQL; dropping a staged table is an opt-in tool. Data results carry definitions, units, and credit to Our World in Data and the original producers.",
     "developerName": "cyanheads",
     "category": "research",
     "capabilities": [

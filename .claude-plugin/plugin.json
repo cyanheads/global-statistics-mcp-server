@@ -30,6 +30,14 @@
     "streamable-http",
     "cyanheads"
   ],
+  "userConfig": {
+    "GLOBALSTATS_CLAMP_LIMITS": {
+      "type": "string",
+      "title": "Serve over-cap limits at the cap",
+      "description": "On: a limit above a tool's maximum returns the maximum and says so. Off: the call is rejected.",
+      "default": ""
+    }
+  },
   "mcpServers": {
     "global-statistics-mcp-server": {
       "command": "npx",
@@ -38,7 +46,8 @@
         "@cyanheads/global-statistics-mcp-server"
       ],
       "env": {
-        "MCP_TRANSPORT_TYPE": "stdio"
+        "MCP_TRANSPORT_TYPE": "stdio",
+        "GLOBALSTATS_CLAMP_LIMITS": "${user_config.GLOBALSTATS_CLAMP_LIMITS}"
       }
     }
   }

@@ -7,6 +7,7 @@
     ],
     "env": {
       "MCP_TRANSPORT_TYPE": "stdio"
-    }
+    },
+    "env_vars": ["GLOBALSTATS_CLAMP_LIMITS"]
   }
 }

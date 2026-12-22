@@ -1,6 +1,6 @@
 # global-statistics-mcp-server - Directory Structure
 
-Generated on: 2026-12-22 17:00:44
+Generated on: 2026-12-22 19:10:47
 
 ```text
 global-statistics-mcp-server/
@@ -162,13 +162,16 @@ global-statistics-mcp-server/
 │   │   │   ├── markdown-fields.ts
 │   │   │   ├── notice.ts
 │   │   │   ├── rank-entities-output.ts
-│   │   │   └── ranking-notices.ts
+│   │   │   ├── ranking-notices.ts
+│   │   │   ├── text-input.ts
+│   │   │   └── time-input.ts
 │   │   └── instructions.ts
 │   ├── services/
 │   │   ├── canvas/
 │   │   │   ├── canvas-bridge.ts
 │   │   │   ├── canvas-errors.ts
 │   │   │   ├── column-names.ts
+│   │   │   ├── result-size.ts
 │   │   │   ├── row-budget.ts
 │   │   │   ├── sql-failure.ts
 │   │   │   ├── sql-problems.ts
@@ -181,6 +184,7 @@ global-statistics-mcp-server/
 │   │       ├── annotations.ts
 │   │       ├── byte-lru-cache.ts
 │   │       ├── change.ts
+│   │       ├── chart-columns.ts
 │   │       ├── chart-service.ts
 │   │       ├── credit.ts
 │   │       ├── csv-table.ts
@@ -271,6 +275,7 @@ global-statistics-mcp-server/
 │   │   ├── dataframe-drop.int.test.ts
 │   │   ├── dataframe-query.int.test.ts
 │   │   ├── get-data-stage.int.test.ts
+│   │   ├── instructions.int.test.ts
 │   │   ├── owid-client.int.test.ts
 │   │   ├── row-budget.int.test.ts
 │   │   ├── server-config.int.test.ts
@@ -293,10 +298,12 @@ global-statistics-mcp-server/
 │   │   │   ├── count-input.test.ts
 │   │   │   ├── documentation-fields.test.ts
 │   │   │   ├── get-data-output.test.ts
+│   │   │   ├── input-limits.test.ts
 │   │   │   ├── markdown-fields.test.ts
 │   │   │   ├── notice.test.ts
 │   │   │   ├── rank-entities-output.test.ts
 │   │   │   ├── ranking-notices.test.ts
+│   │   │   ├── time-input.test.ts
 │   │   │   └── tool-switches.test.ts
 │   │   └── instructions.test.ts
 │   ├── services/
@@ -345,6 +352,7 @@ global-statistics-mcp-server/
 ├── mcp.json
 ├── package.json
 ├── plugin.json
+├── README.md
 ├── server.json
 ├── tsconfig.build.json
 ├── tsconfig.json
