@@ -1,6 +1,6 @@
 # global-statistics-mcp-server - Directory Structure
 
-Generated on: 2026-12-22 12:58:27
+Generated on: 2026-12-22 13:32:13
 
 ```text
 global-statistics-mcp-server/
@@ -26,6 +26,7 @@ global-statistics-mcp-server/
 ├── changelog/
 │   └── template.md
 ├── docs/
+│   └── design.md
 ├── framework-skills/
 │   ├── add-app-tool/
 │   │   └── SKILL.md
