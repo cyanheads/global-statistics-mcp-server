@@ -1,0 +1,56 @@
+{
+  "query": "energy",
+  "results": [
+    {
+      "title": "CO₂ emissions per capita",
+      "slug": "co-emissions-per-capita",
+      "subtitle": "Carbon dioxide (CO₂) emissions from burning fossil fuels and industrial processes. This includes emissions from transport, electricity generation, and heating, but not land-use change.",
+      "source": "Global Carbon Budget (2026); Population based on various sources (2024)",
+      "type": "chart",
+      "availableEntities": [
+        "Bosnia and Herzegovina",
+        "Czechia",
+        "Democratic Republic of Congo",
+        "Eswatini",
+        "North Macedonia",
+        "Turks and Caicos Islands",
+        "France",
+        "Tuvalu",
+        "Vietnam"
+      ],
+      "originalAvailableEntities": [],
+      "availableTabs": ["Table", "WorldMap", "LineChart", "DiscreteBar", "SlopeChart"],
+      "publishedAt": "2017-04-07T14:48:17.000Z",
+      "updatedAt": "2026-11-23T23:16:20.000Z",
+      "url": "https://ourworldindata.org/grapher/co-emissions-per-capita"
+    },
+    {
+      "title": "Annual CO₂ emissions",
+      "slug": "annual-co2-emissions-per-country",
+      "subtitle": "Carbon dioxide (CO₂) emissions from fossil fuels and industry. Land-use change emissions are not included.",
+      "source": "Global Carbon Budget (2026)",
+      "type": "chart",
+      "availableEntities": [
+        "Bosnia and Herzegovina",
+        "Czechia",
+        "Democratic Republic of Congo",
+        "Eswatini",
+        "North Macedonia",
+        "Turks and Caicos Islands",
+        "France",
+        "Tuvalu",
+        "Vietnam"
+      ],
+      "originalAvailableEntities": [],
+      "availableTabs": ["Table", "WorldMap", "LineChart", "DiscreteBar"],
+      "publishedAt": "2017-04-07T15:33:58.000Z",
+      "updatedAt": "2026-11-10T07:49:26.000Z",
+      "url": "https://ourworldindata.org/grapher/annual-co2-emissions-per-country"
+    }
+  ],
+  "nbHits": 80,
+  "page": 0,
+  "nbPages": 40,
+  "hitsPerPage": 2,
+  "exhaustiveNbHits": false
+}

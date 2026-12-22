@@ -1,0 +1,282 @@
+/**
+ * @fileoverview Finds published charts and chart views by keyword, country and topic.
+ * @module mcp-server/tools/definitions/search-charts.tool
+ */
+
+import { tool, z } from '@cyanheads/mcp-ts-core';
+import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
+import { markdown, markdownLink } from '@cyanheads/mcp-ts-core/utils';
+import { toolSwitches } from '@/config/server-config.js';
+import { DATASET_RECOVERY } from '@/services/owid/dataset-errors.js';
+import { openCall } from '@/services/owid/owid-client.js';
+import { normalizeName } from '@/services/owid/regions.js';
+import {
+  type ChartSearchPage,
+  getSearchService,
+  MAX_HITS,
+  MAX_REACHABLE_CHARTS,
+} from '@/services/owid/search-service.js';
+import { blankAsUnset } from '../blank-as-unset.js';
+import { countInput } from '../count-input.js';
+import { code, codeList, labeled } from '../markdown-fields.js';
+import { noticeTrailer, setNotice } from '../notice.js';
+
+const TOOL = 'globalstats_search_charts';
+
+const limitInput = countInput(
+  { cap: MAX_HITS, default: 20, description: 'Charts to return.', field: 'limit', tool: TOOL },
+  toolSwitches().clampLimits,
+);
+
+export const searchChartsTool = tool(TOOL, {
+  title: 'Search charts',
+  description:
+    'Search Our World in Data charts by keyword. A hit is a chart or one view of a multi-view chart, and its dataset value goes to the other globalstats tools as is. Filter to charts that cover given countries or belong to a topic. Omit query to browse. To search by meaning, or to find a data series that no chart shows, use globalstats_search_indicators.',
+  annotations: { readOnlyHint: true, openWorldHint: true, idempotentHint: true },
+  input: z.object({
+    query: blankAsUnset(z.string().optional()).describe(
+      'Words to look for, such as "child mortality". Omit it to browse.',
+    ),
+    countries: z
+      .array(
+        z
+          .string()
+          .max(200)
+          .describe('A country or region: its English name, ISO code, or OWID_ code.'),
+      )
+      .max(50)
+      .optional()
+      .describe('Keep charts that cover at least one of these countries or regions.'),
+    require_all_countries: z
+      .boolean()
+      .default(false)
+      .describe('Keep only charts that cover every one of countries.'),
+    topic: blankAsUnset(z.string().optional()).describe(
+      'Keep charts in one Our World in Data topic, such as Energy or Child Labor. An unknown topic fails with the full list.',
+    ),
+    limit: limitInput.schema,
+    page: z
+      .number()
+      .int()
+      .min(0)
+      .max(999)
+      .default(0)
+      .describe('Page of results, counting from 0. Keep limit the same from page to page.'),
+  }),
+  output: z.object({
+    charts: z
+      .array(
+        z
+          .object({
+            dataset: z
+              .string()
+              .describe('Pass this to the other globalstats tools. It names the chart and view.'),
+            title: z.string().optional().describe('Title of the chart or view.'),
+            variant: z
+              .string()
+              .optional()
+              .describe('What sets this chart apart from others with the same title.'),
+            parentTitle: z
+              .string()
+              .optional()
+              .describe('Title of the multi-view chart this view belongs to.'),
+            subtitle: z
+              .string()
+              .optional()
+              .describe('What the chart shows and how it is measured.'),
+            sources: z.string().optional().describe('Original producers, as the chart cites them.'),
+            type: z
+              .enum(['chart', 'view'])
+              .describe('chart, or view for one view of a multi-view chart.'),
+            url: z.string().describe('Page where the chart can be viewed.'),
+            entityCount: z
+              .number()
+              .optional()
+              .describe('Countries, regions and other entities the chart has data for.'),
+            matchedCountries: z
+              .array(z.string().describe('A country or region, spelled as in the chart.'))
+              .optional()
+              .describe('Which of effectiveCountries the chart covers.'),
+            updatedAt: z.string().optional().describe('When the chart was last updated.'),
+          })
+          .describe('A chart or chart view.'),
+      )
+      .describe('Matching charts, best match first.'),
+  }),
+  enrichment: {
+    totalCount: z.number().describe('Charts that match, on all pages.'),
+    totalIsEstimate: z
+      .boolean()
+      .describe('True when totalCount is a lower bound and more charts probably match.'),
+    nextPage: z
+      .number()
+      .optional()
+      .describe('Value of page for the next results. Absent on the last page that can be read.'),
+    effectiveCountries: z
+      .array(z.string().describe('A country or region name.'))
+      .optional()
+      .describe('The names countries was searched as, after codes and aliases were translated.'),
+    notice: z.string().optional().describe('What to know about this page, or what to try next.'),
+  },
+  enrichmentTrailer: {
+    totalIsEstimate: { label: 'Total is a lower bound' },
+    nextPage: { label: 'Next page' },
+    effectiveCountries: {
+      render: (names) => labeled('Countries searched', names, codeList).join(''),
+    },
+    notice: noticeTrailer,
+  },
+  errors: [
+    {
+      reason: 'unknown_topic',
+      code: JsonRpcErrorCode.ValidationError,
+      when: 'Our World in Data has no such topic.',
+      recovery:
+        'Use one of the topic names in this message, or drop topic and put the words in query.',
+      thrownBy: 'service',
+    },
+    {
+      reason: 'unknown_country',
+      code: JsonRpcErrorCode.ValidationError,
+      when: 'A value in countries looks like a code, and no country or region has it.',
+      recovery: "Use the country's English name or its ISO alpha-3 code in countries.",
+      thrownBy: 'service',
+    },
+    {
+      reason: 'rate_limited',
+      code: JsonRpcErrorCode.RateLimited,
+      when: 'Our World in Data is limiting requests.',
+      recovery: DATASET_RECOVERY.rate_limited,
+      retryable: true,
+      thrownBy: 'service',
+    },
+  ],
+
+  async handler(input, ctx) {
+    const served = limitInput.clamp(input.limit, ctx);
+    const search = {
+      countries: input.countries ?? [],
+      limit: served.count,
+      page: input.page,
+      query: input.query,
+      requireAllCountries: input.require_all_countries,
+      topic: input.topic,
+    };
+    const found = await getSearchService().searchCharts(search, openCall(ctx));
+    const hasNextPage = input.page + 1 < found.pageCount;
+
+    ctx.enrich.total(found.totalCount);
+    ctx.enrich({
+      totalIsEstimate: found.totalIsLowerBound,
+      ...(hasNextPage && { nextPage: input.page + 1 }),
+      ...(found.countries.length > 0 && {
+        effectiveCountries: found.countries.map(({ name }) => name),
+      }),
+    });
+    setNotice(ctx, [
+      served.notice,
+      describeOmitted(found),
+      describeEmptyPage(search, found),
+      describeUnmatchedNames(found),
+      describeReach(found, hasNextPage),
+    ]);
+    return { charts: found.hits };
+  },
+
+  format: ({ charts }) => {
+    const text = markdown();
+    if (charts.length === 0) text.paragraph('No charts on this page.');
+    for (const chart of charts) {
+      text
+        .h3(`Dataset ${code(chart.dataset)}`)
+        .list(
+          [
+            labeled('Title', chart.title),
+            labeled('Variant', chart.variant),
+            labeled('Part of', chart.parentTitle),
+            labeled('Subtitle', chart.subtitle),
+            labeled('Sources', chart.sources),
+            labeled('Type', chart.type),
+            labeled('URL', chart.url, (url) => markdownLink('Open the chart', url)),
+            labeled('Entities', chart.entityCount),
+            labeled('Matched countries', chart.matchedCountries, codeList),
+            labeled('Updated', chart.updatedAt),
+          ].flat(),
+        );
+    }
+    return [{ type: 'text', text: text.build() }];
+  },
+});
+
+/** The filters a search ran with, as far as the notices quote them. */
+interface SearchedWith {
+  readonly page: number;
+  readonly requireAllCountries: boolean;
+  readonly topic?: string | undefined;
+}
+
+function describeOmitted({ omittedCount }: ChartSearchPage): string | undefined {
+  if (omittedCount === 0) return;
+  const matches = omittedCount === 1 ? '1 match is' : `${omittedCount} matches are`;
+  return `${matches} missing from this page, because the globalstats tools can't read that kind of chart.`;
+}
+
+/** Why a page came back empty, with the one change most likely to help. */
+function describeEmptyPage(
+  { page, requireAllCountries, topic }: SearchedWith,
+  { countries, hits, omittedCount, pageCount }: ChartSearchPage,
+): string | undefined {
+  if (hits.length + omittedCount > 0) return;
+  if (page >= pageCount && pageCount > 0) {
+    return `Page ${page} is past the last page, ${pageCount - 1}.`;
+  }
+  const filters = [
+    ...(countries.length > 0 ? ['countries'] : []),
+    ...(countries.length > 1 && requireAllCountries ? ['require_all_countries'] : []),
+    ...(topic === undefined ? [] : ['topic']),
+  ];
+  if (filters.length === 0) {
+    return 'No chart matched. Try fewer or broader words, or globalstats_search_indicators, which matches by meaning.';
+  }
+  const within = topic === undefined ? '' : ` in topic ${topic}`;
+  const covering =
+    countries.length === 0
+      ? ''
+      : ` with these countries: ${countries.map(({ name }) => name).join('; ')}`;
+  const unlisted = countries.filter(({ isKnown }) => !isKnown).map(({ name }) => name);
+  const spelling = unlisted.length === 0 ? '' : ` Possibly misspelled: ${unlisted.join('; ')}.`;
+  const retry = filters.map((filter) => `without ${filter}`).join(', or ');
+  return `No chart${within} matched${covering}.${spelling} Call again ${retry}.`;
+}
+
+/**
+ * Names the regions table doesn't list and no hit covers. Beside a country that did match, a
+ * misspelled one would otherwise go unnoticed.
+ */
+function describeUnmatchedNames({ countries, hits }: ChartSearchPage): string | undefined {
+  if (hits.length === 0) return;
+  const matched = new Set(
+    hits.flatMap(({ matchedCountries = [] }) => matchedCountries.map(normalizeName)),
+  );
+  const unmatched = countries.filter(
+    ({ isKnown, name }) => !isKnown && !matched.has(normalizeName(name)),
+  );
+  if (unmatched.length === 0) return;
+  const names = unmatched.map(({ name }) => name).join('; ');
+  return `No chart on this page covers ${names}. Check the spelling in countries.`;
+}
+
+/** Matches that exist, or probably do, and that no page can show. */
+function describeReach(
+  { hits, totalCount, totalIsLowerBound }: ChartSearchPage,
+  hasNextPage: boolean,
+): string | undefined {
+  if (totalCount > MAX_REACHABLE_CHARTS) {
+    const [reachable, total] = [MAX_REACHABLE_CHARTS, totalCount].map((n) =>
+      n.toLocaleString('en-US'),
+    );
+    return `Only the first ${reachable} of ${total} matches can be paged. Add words to query, or set topic or countries, to reach the rest.`;
+  }
+  if (!totalIsLowerBound || hasNextPage || hits.length === 0) return;
+  return `This is the last page, and more than ${totalCount} charts probably match. Change the words in query, or set topic or countries, to find others.`;
+}

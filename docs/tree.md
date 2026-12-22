@@ -1,6 +1,6 @@
 # global-statistics-mcp-server - Directory Structure
 
-Generated on: 2026-12-22 13:32:13
+Generated on: 2026-12-22 17:00:44
 
 ```text
 global-statistics-mcp-server/
@@ -118,6 +118,7 @@ global-statistics-mcp-server/
 │       └── SKILL.md
 ├── scripts/
 │   ├── build-changelog.ts
+│   ├── build-regions.ts
 │   ├── build.ts
 │   ├── check-dependency-specifiers.ts
 │   ├── check-docs-sync.ts
@@ -134,33 +135,199 @@ global-statistics-mcp-server/
 │   ├── prune-musl-packages.ts
 │   ├── release-github.ts
 │   └── tree.ts
+├── skills/
+│   └── global-statistics-guide/
+│       └── SKILL.md
 ├── src/
+│   ├── config/
+│   │   └── server-config.ts
 │   ├── mcp-server/
-│   │   ├── prompts/
-│   │   │   └── definitions/
-│   │   │       └── echo.prompt.ts
-│   │   ├── resources/
-│   │   │   └── definitions/
-│   │   │       ├── echo-app-ui.app-resource.ts
-│   │   │       └── echo.resource.ts
-│   │   └── tools/
-│   │       └── definitions/
-│   │           ├── echo-app.app-tool.ts
-│   │           └── echo.tool.ts
+│   │   ├── tools/
+│   │   │   ├── definitions/
+│   │   │   │   ├── dataframe-describe.tool.ts
+│   │   │   │   ├── dataframe-drop.tool.ts
+│   │   │   │   ├── dataframe-query.tool.ts
+│   │   │   │   ├── describe-dataset.tool.ts
+│   │   │   │   ├── get-data.tool.ts
+│   │   │   │   ├── rank-entities.tool.ts
+│   │   │   │   ├── search-charts.tool.ts
+│   │   │   │   └── search-indicators.tool.ts
+│   │   │   ├── blank-as-unset.ts
+│   │   │   ├── change-fields.ts
+│   │   │   ├── count-input.ts
+│   │   │   ├── data-notices.ts
+│   │   │   ├── dataset-fields.ts
+│   │   │   ├── documentation-fields.ts
+│   │   │   ├── get-data-output.ts
+│   │   │   ├── markdown-fields.ts
+│   │   │   ├── notice.ts
+│   │   │   ├── rank-entities-output.ts
+│   │   │   └── ranking-notices.ts
+│   │   └── instructions.ts
+│   ├── services/
+│   │   ├── canvas/
+│   │   │   ├── canvas-bridge.ts
+│   │   │   ├── canvas-errors.ts
+│   │   │   ├── column-names.ts
+│   │   │   ├── row-budget.ts
+│   │   │   ├── sql-failure.ts
+│   │   │   ├── sql-problems.ts
+│   │   │   ├── sql-statement.ts
+│   │   │   ├── staged-rows.ts
+│   │   │   └── table-records.ts
+│   │   └── owid/
+│   │       ├── data/
+│   │       │   └── regions.json
+│   │       ├── annotations.ts
+│   │       ├── byte-lru-cache.ts
+│   │       ├── change.ts
+│   │       ├── chart-service.ts
+│   │       ├── credit.ts
+│   │       ├── csv-table.ts
+│   │       ├── data-table.ts
+│   │       ├── dataset-description.ts
+│   │       ├── dataset-errors.ts
+│   │       ├── dataset-ref.ts
+│   │       ├── dataset-service.ts
+│   │       ├── entity-resolver.ts
+│   │       ├── indicator-service.ts
+│   │       ├── owid-client.ts
+│   │       ├── periods.ts
+│   │       ├── ranking-errors.ts
+│   │       ├── ranking.ts
+│   │       ├── regions.ts
+│   │       ├── request-group.ts
+│   │       ├── row-selection.ts
+│   │       ├── search-service.ts
+│   │       ├── shared-loads.ts
+│   │       └── upstream-schema.ts
 │   └── index.ts
 ├── tests/
-│   ├── fuzz/
-│   │   └── echo-tool.fuzz.test.ts
+│   ├── config/
+│   │   └── server-config.test.ts
+│   ├── fixtures/
+│   │   └── owid/
+│   │       ├── daily-covid-cases-deaths-7-day-ra.csv
+│   │       ├── daily-covid-cases-deaths-7-day-ra.metadata.json
+│   │       ├── electricity-mix.dimensions.json
+│   │       ├── electricity-mix.metadata.json
+│   │       ├── electricity-mix.solar.csv
+│   │       ├── electricity-mix.solar.metadata.json
+│   │       ├── forbidden.json
+│   │       ├── homicide-rate.metadata.json
+│   │       ├── indicator-1118466.data.json
+│   │       ├── indicator-1118466.metadata.json
+│   │       ├── indicator-1325528.metadata.json
+│   │       ├── indicator-search-glossary.json
+│   │       ├── indicator-search-unrelated.json
+│   │       ├── indicator-search.json
+│   │       ├── life-expectancy-vs-gdp-per-capita.csv
+│   │       ├── life-expectancy-vs-gdp-per-capita.metadata.json
+│   │       ├── life-expectancy.csv
+│   │       ├── life-expectancy.metadata.json
+│   │       ├── maternal-mortality.config.json
+│   │       ├── maternal-mortality.csv
+│   │       ├── maternal-mortality.metadata.json
+│   │       ├── not-found.html
+│   │       ├── not-found.json
+│   │       ├── population-with-un-projections.csv
+│   │       ├── population-with-un-projections.metadata.json
+│   │       ├── poverty-comparable-surveys.csv
+│   │       ├── poverty-comparable-surveys.metadata.json
+│   │       ├── poverty.csv
+│   │       ├── poverty.dimensions.json
+│   │       ├── poverty.metadata.json
+│   │       ├── q2-gdp-growth-vs-confirmed-deaths-due-to-covid-19-per-million-people.csv
+│   │       ├── q2-gdp-growth-vs-confirmed-deaths-due-to-covid-19-per-million-people.metadata.json
+│   │       ├── search-browse.json
+│   │       ├── search-energy-covering.json
+│   │       ├── search-last-page.json
+│   │       ├── search-measles.json
+│   │       ├── search-none.json
+│   │       ├── search-past-the-end.json
+│   │       ├── search-unknown-parameter.json
+│   │       └── unknown-topic.json
+│   ├── helpers/
+│   │   ├── build-table.ts
+│   │   ├── dataset-tool.ts
+│   │   ├── error-result.ts
+│   │   ├── expected-data.ts
+│   │   ├── expected-documentation.ts
+│   │   ├── expected-parts.ts
+│   │   ├── expected-ranking.ts
+│   │   ├── fake-upstream.ts
+│   │   ├── markdown-reader.ts
+│   │   ├── owid-fixtures.ts
+│   │   ├── owid-site.ts
+│   │   ├── own-words.ts
+│   │   ├── small-chart.ts
+│   │   ├── sql-canvas.ts
+│   │   ├── table-rows.ts
+│   │   └── virtual-time.ts
 │   ├── integration/
-│   │   └── echo-contract.int.test.ts
-│   ├── prompts/
-│   │   └── echo.prompt.test.ts
-│   ├── resources/
-│   │   └── echo.resource.test.ts
-│   ├── smoke/
-│   │   └── definitions.smoke.test.ts
-│   └── tools/
-│       └── echo.tool.test.ts
+│   │   ├── canvas-bridge.int.test.ts
+│   │   ├── column-names.int.test.ts
+│   │   ├── dataframe-describe.int.test.ts
+│   │   ├── dataframe-drop.int.test.ts
+│   │   ├── dataframe-query.int.test.ts
+│   │   ├── get-data-stage.int.test.ts
+│   │   ├── owid-client.int.test.ts
+│   │   ├── row-budget.int.test.ts
+│   │   ├── server-config.int.test.ts
+│   │   ├── sql-problems.int.test.ts
+│   │   ├── sql-statement.int.test.ts
+│   │   └── staged-rows.int.test.ts
+│   ├── mcp-server/
+│   │   ├── tools/
+│   │   │   ├── definitions/
+│   │   │   │   ├── describe-dataset.tool.test.ts
+│   │   │   │   ├── get-data-changes.tool.test.ts
+│   │   │   │   ├── get-data-errors.tool.test.ts
+│   │   │   │   ├── get-data.tool.test.ts
+│   │   │   │   ├── rank-entities-coverage.tool.test.ts
+│   │   │   │   ├── rank-entities-errors.tool.test.ts
+│   │   │   │   ├── rank-entities.tool.test.ts
+│   │   │   │   ├── search-charts.tool.test.ts
+│   │   │   │   └── search-indicators.tool.test.ts
+│   │   │   ├── blank-as-unset.test.ts
+│   │   │   ├── count-input.test.ts
+│   │   │   ├── documentation-fields.test.ts
+│   │   │   ├── get-data-output.test.ts
+│   │   │   ├── markdown-fields.test.ts
+│   │   │   ├── notice.test.ts
+│   │   │   ├── rank-entities-output.test.ts
+│   │   │   ├── ranking-notices.test.ts
+│   │   │   └── tool-switches.test.ts
+│   │   └── instructions.test.ts
+│   ├── services/
+│   │   ├── canvas/
+│   │   │   └── column-names.test.ts
+│   │   └── owid/
+│   │       ├── annotations.test.ts
+│   │       ├── byte-lru-cache.test.ts
+│   │       ├── change.test.ts
+│   │       ├── chart-service-failures.test.ts
+│   │       ├── chart-service.test.ts
+│   │       ├── credit.test.ts
+│   │       ├── csv-table.test.ts
+│   │       ├── data-table.test.ts
+│   │       ├── dataset-description.test.ts
+│   │       ├── dataset-errors.test.ts
+│   │       ├── dataset-ref.test.ts
+│   │       ├── dataset-service.test.ts
+│   │       ├── entity-resolver.test.ts
+│   │       ├── indicator-service.test.ts
+│   │       ├── owid-client.test.ts
+│   │       ├── periods.test.ts
+│   │       ├── ranking-errors.test.ts
+│   │       ├── ranking.test.ts
+│   │       ├── regions.test.ts
+│   │       ├── request-group.test.ts
+│   │       ├── row-selection.test.ts
+│   │       ├── search-service.test.ts
+│   │       ├── shared-loads.test.ts
+│   │       └── upstream-schema.test.ts
+│   └── index.test.ts
 ├── .dockerignore
 ├── .env.example
 ├── .gitattributes

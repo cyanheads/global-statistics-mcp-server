@@ -1,0 +1,57 @@
+{
+  "results": [
+    {
+      "title": "ah1combined_zfilled",
+      "indicator_id": 1025148,
+      "snippet": "",
+      "score": 0.7152525782585144,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/who/latest/flu/flu#ah1combined_zfilled",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/who/latest/flu/flu.parquet",
+        "run_sql_template": "SELECT country, year, ah1combined_zfilled FROM 'https://catalog.ourworldindata.org/grapher/who/latest/flu/flu.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ah1combined_zfilled"
+      },
+      "catalog_path": "grapher/who/latest/flu/flu#ah1combined_zfilled",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "ah1combined_zfilled",
+      "indicator_id": 1025203,
+      "snippet": "",
+      "score": 0.7152525782585144,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/who/latest/flu/flu_monthly#ah1combined_zfilled",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/who/latest/flu/flu_monthly.parquet",
+        "run_sql_template": "SELECT country, year, ah1combined_zfilled FROM 'https://catalog.ourworldindata.org/grapher/who/latest/flu/flu_monthly.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ah1combined_zfilled"
+      },
+      "catalog_path": "grapher/who/latest/flu/flu_monthly#ah1combined_zfilled",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "byamcombined_zfilled",
+      "indicator_id": 1025154,
+      "snippet": "",
+      "score": 0.713749885559082,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/who/latest/flu/flu#byamcombined_zfilled",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/who/latest/flu/flu.parquet",
+        "run_sql_template": "SELECT country, year, byamcombined_zfilled FROM 'https://catalog.ourworldindata.org/grapher/who/latest/flu/flu.parquet' WHERE country = '??' LIMIT 100",
+        "column": "byamcombined_zfilled"
+      },
+      "catalog_path": "grapher/who/latest/flu/flu#byamcombined_zfilled",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    }
+  ],
+  "query": "zzqxqxqx",
+  "total_results": 5
+}

@@ -1,0 +1,14 @@
+entity,code,year,headcount_ratio__ppp_version_2021__poverty_line_300__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells,owid_region
+India,IND,2009,34.575578570365906,Asia
+India,IND,2011,27.124691009521484,Asia
+India,IND,2022,5.25164008140564,Asia
+India,IND,2023,2.572406642138958,Asia
+"Middle East, North Africa, Afghanistan and Pakistan (WB)",WB_MENAP,2010,13.368234038352966,
+Spain,ESP,2009,0.8649964816868305,Europe
+Spain,ESP,2011,1.2902318499982357,Europe
+Spain,ESP,2022,0.7852282375097275,Europe
+Spain,ESP,2023,0.8134083822369576,Europe
+World,OWID_WRL,2009,23.06017130613327,
+World,OWID_WRL,2011,19.10192221403122,
+World,OWID_WRL,2022,10.874415189027786,
+World,OWID_WRL,2023,10.474643111228943,

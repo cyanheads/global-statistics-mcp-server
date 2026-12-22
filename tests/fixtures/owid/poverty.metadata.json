@@ -1,0 +1,589 @@
+{
+  "chart": {
+    "title": "Share of population living in extreme poverty",
+    "subtitle": "Extreme poverty is defined as living below the International Poverty Line of $3 per day. This data is adjusted for inflation and differences in living costs between countries.",
+    "note": "Expressed in international-$ at 2021 prices. Depending on the country and year, it relates to income (after taxes and benefits) or to consumption, per capita. Country series contain [breaks in comparability](https://ourworldindata.org/grapher/poverty?indicator=headcount_ratio&poverty_line=_300&survey_comparability=spells).",
+    "citation": "World Bank Poverty and Inequality Platform (2026)",
+    "originalChartUrl": "https://ourworldindata.org/grapher/poverty?indicator=headcount_ratio&poverty_line=_300&survey_comparability=no_spells&useColumnShortNames=true",
+    "selection": ["Mozambique", "Nigeria", "Bangladesh", "Indonesia", "Bolivia", "Poland"]
+  },
+  "columns": {
+    "headcount_ratio__ppp_version_2021__poverty_line_300__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells": {
+      "titleShort": "Share of population in poverty ($3 a day)",
+      "titleLong": "Share of population in poverty ($3 a day)",
+      "descriptionShort": "Percentage of population living in households with an income or consumption below $3 per day.",
+      "descriptionKey": "- The World Bank defines extreme poverty as living on less than $3 per day. This threshold, known as the “International Poverty Line”, is set so that poverty can be compared across countries. This indicator plays an important and successful role in focusing the world’s attention on the very poorest people. The UN uses this indicator to track progress toward [ending extreme poverty by 2030](https://ourworldindata.org/sdgs/no-poverty).\n- Two centuries ago, most of the world’s population was extremely poor. Many believed that widespread poverty was inevitable. But this turned out to be wrong. Economic growth is possible, and poverty can decline. With this poverty line, we can track whether countries are leaving the worst poverty behind.\n- This data comes from the [World Bank’s Poverty and Inequality Platform](https://pip.worldbank.org/), which is based on a large collection of national survey data. To achieve wide coverage, it pools data from two kinds of surveys. For high-income countries, the data measures people’s incomes after taxes and benefits. For most low- and middle-income countries, it instead measures their consumption — a different but closely related measure.\n- In lower-income countries, many people produce food for their own use or exchange goods without money. This data accounts for that by estimating what these goods would have cost if bought in the market and adding that value to their consumption.\n- The exact surveys that countries run can change over time, creating breaks across which data points are less comparable. The World Bank provides an indicator of where these breaks occur, and this chart gives the option to show the breaks.\n- For a small number of countries, the World Bank has both an income survey and a consumption survey for the same year. We show only one of them, so that each country has a single series over time, and we choose the one that keeps the series as comparable and as long as possible. To see whether a data point is based on income or consumption, choose “Show” under “Breaks in data”.\n- Regional and global estimates are extrapolated to the year of the data release using growth estimates and forecasts from national accounts. For more details about the methodology, please refer to the [World Bank PIP documentation](https://datanalytics.worldbank.org/PIP-Methodology/lineupestimates.html#nowcasts).\n- This data is expressed in constant international dollars to adjust for inflation and differences in living costs between countries. Read more in our article, [What are international dollars?](https://ourworldindata.org/international-dollars)",
+      "descriptionProcessing": "For most countries in the dataset, estimates relate to disposable income or consumption, for all available years. Several countries, however, have a mix of income and consumption data points, with both data types sometimes available for particular years.\n\nIn most of our charts, we present the data with some data points dropped to present a single series for each country. This allows us to make readable visualizations that combine multiple countries. In choosing which data points to keep, we strike a balance between maintaining comparability over time and showing as long a time series as possible. As such, the exact approach varies across countries.",
+      "shortUnit": "%",
+      "unit": "%",
+      "timespan": "1963-2026",
+      "type": "Numeric",
+      "owidVariableId": 1317781,
+      "shortName": "headcount_ratio__ppp_version_2021__poverty_line_300__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+      "lastUpdated": "2026-09-22",
+      "nextUpdate": "2027-03-21",
+      "annotations": [
+        {
+          "text": "Break in survey comparability.",
+          "entities": ["India"],
+          "time": 1983
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": ["Australia", "Spain"],
+          "time": 1985
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": ["India"],
+          "time": 1987
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": ["Colombia (urban)"],
+          "time": 1988
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Australia",
+            "Costa Rica",
+            "Dominican Republic",
+            "Panama",
+            "Uruguay (urban)",
+            "Venezuela"
+          ],
+          "time": 1989
+        },
+        {
+          "text": "Switch from income to consumption data.",
+          "entities": ["China", "China (rural)", "China (urban)"],
+          "time": 1990
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": ["Honduras", "Jamaica", "Spain", "Sri Lanka", "Thailand"],
+          "time": 1990
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": ["Bangladesh", "Ghana", "Honduras", "Hungary", "Panama"],
+          "time": 1991
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Argentina (urban)",
+            "Cote d'Ivoire",
+            "Dominican Republic",
+            "Nigeria",
+            "Switzerland",
+            "Trinidad and Tobago",
+            "Uganda",
+            "Uruguay (urban)"
+          ],
+          "time": 1992
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Guinea-Bissau",
+            "Hungary",
+            "India",
+            "Indonesia",
+            "Jamaica",
+            "Madagascar",
+            "Mauritania",
+            "Netherlands",
+            "Spain",
+            "Zambia"
+          ],
+          "time": 1993
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Guinea",
+            "Hungary",
+            "Ireland",
+            "Kenya",
+            "Lesotho",
+            "Luxembourg",
+            "Niger",
+            "Senegal",
+            "United Kingdom"
+          ],
+          "time": 1994
+        },
+        {
+          "text": "Switch from income to consumption data.",
+          "entities": ["Nepal"],
+          "time": 1995
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Algeria",
+            "Australia",
+            "Belgium",
+            "Ecuador (urban)",
+            "Mauritania",
+            "Panama",
+            "Sri Lanka",
+            "Tunisia",
+            "Ukraine"
+          ],
+          "time": 1995
+        },
+        {
+          "text": "Switch from income to consumption data.",
+          "entities": ["Kazakhstan"],
+          "time": 1996
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Canada",
+            "Dominican Republic",
+            "France",
+            "Jamaica",
+            "Nigeria",
+            "Ukraine",
+            "Zambia"
+          ],
+          "time": 1996
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Belgium",
+            "Georgia",
+            "Kenya",
+            "Madagascar",
+            "Paraguay",
+            "Philippines",
+            "Russia",
+            "Slovenia"
+          ],
+          "time": 1997
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Argentina (urban)",
+            "Burkina Faso",
+            "Burundi",
+            "Ecuador (urban)",
+            "Georgia",
+            "Guatemala",
+            "Zambia"
+          ],
+          "time": 1998
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": ["Bolivia", "Ecuador", "Egypt", "Hungary", "Paraguay"],
+          "time": 1999
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Bangladesh",
+            "Belgium",
+            "Bolivia",
+            "Chile",
+            "Dominican Republic",
+            "Ecuador",
+            "El Salvador",
+            "Eswatini",
+            "Guatemala",
+            "Indonesia",
+            "Mauritania",
+            "Morocco",
+            "Peru",
+            "Philippines",
+            "South Africa",
+            "Switzerland",
+            "Tanzania",
+            "Thailand"
+          ],
+          "time": 2000
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Azerbaijan",
+            "Cameroon",
+            "Colombia",
+            "Costa Rica",
+            "Honduras",
+            "Kazakhstan",
+            "Madagascar",
+            "Mali",
+            "Pakistan",
+            "Panama",
+            "Paraguay",
+            "Senegal",
+            "Venezuela"
+          ],
+          "time": 2001
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Albania",
+            "Botswana",
+            "Colombia",
+            "Greece",
+            "Guinea",
+            "Guinea-Bissau",
+            "Indonesia",
+            "Ireland",
+            "Jordan",
+            "Lesotho",
+            "Luxembourg",
+            "Mongolia",
+            "Paraguay",
+            "Sri Lanka",
+            "Turkey",
+            "Uganda",
+            "Ukraine",
+            "United States",
+            "Vietnam"
+          ],
+          "time": 2002
+        },
+        {
+          "text": "Switch from income to consumption data.",
+          "entities": ["Namibia"],
+          "time": 2003
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Argentina (urban)",
+            "Austria",
+            "Belgium",
+            "Denmark",
+            "Ecuador",
+            "Estonia",
+            "Finland",
+            "France",
+            "Gambia",
+            "Greece",
+            "Ireland",
+            "Italy",
+            "Luxembourg",
+            "Malaysia",
+            "Nigeria",
+            "Norway",
+            "Philippines",
+            "Spain",
+            "Sweden"
+          ],
+          "time": 2003
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Bolivia",
+            "Czechia",
+            "Egypt",
+            "Hungary",
+            "Kyrgyzstan",
+            "Latvia",
+            "Lithuania",
+            "Malawi",
+            "Netherlands",
+            "Peru",
+            "Poland",
+            "Slovakia",
+            "Slovenia",
+            "Tajikistan"
+          ],
+          "time": 2004
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Bolivia",
+            "Dominican Republic",
+            "Indonesia",
+            "Iran",
+            "Kazakhstan",
+            "Kenya",
+            "Moldova",
+            "Nicaragua",
+            "Niger",
+            "Senegal",
+            "South Africa",
+            "Tunisia",
+            "Yemen"
+          ],
+          "time": 2005
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Bulgaria",
+            "Chile",
+            "Jordan",
+            "Mali",
+            "Moldova",
+            "Romania",
+            "Seychelles",
+            "Switzerland",
+            "Syria"
+          ],
+          "time": 2006
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Bhutan",
+            "Bosnia and Herzegovina",
+            "Cape Verde",
+            "Ecuador",
+            "Guinea",
+            "Mongolia",
+            "Niger",
+            "Spain",
+            "Tajikistan"
+          ],
+          "time": 2007
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Angola",
+            "Central African Republic",
+            "Colombia",
+            "Cote d'Ivoire",
+            "France",
+            "Jordan",
+            "Panama"
+          ],
+          "time": 2008
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": ["Burkina Faso", "Croatia", "Maldives", "Papua New Guinea", "Tonga"],
+          "time": 2009
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Costa Rica",
+            "Egypt",
+            "Gambia",
+            "Guinea-Bissau",
+            "Mongolia",
+            "Nepal",
+            "Nigeria",
+            "Palestine",
+            "Sao Tome and Principe",
+            "Vietnam",
+            "Zambia"
+          ],
+          "time": 2010
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": ["Algeria", "Benin", "Honduras", "India", "Indonesia", "Iran", "Niger"],
+          "time": 2011
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Brazil",
+            "Canada",
+            "Colombia",
+            "Djibouti",
+            "Haiti",
+            "Laos",
+            "Solomon Islands"
+          ],
+          "time": 2012
+        },
+        {
+          "text": "Switch from consumption to income data.",
+          "entities": ["Seychelles"],
+          "time": 2013
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Burundi",
+            "China",
+            "China (rural)",
+            "China (urban)",
+            "Djibouti",
+            "Micronesia (country)"
+          ],
+          "time": 2013
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": ["Albania", "Burkina Faso", "Comoros", "Liberia", "Sudan", "Thailand"],
+          "time": 2014
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Bulgaria",
+            "Cape Verde",
+            "Gambia",
+            "Indonesia",
+            "Netherlands",
+            "Philippines",
+            "Russia",
+            "Saint Lucia"
+          ],
+          "time": 2015
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": ["Maldives", "Mexico", "South Korea", "South Sudan"],
+          "time": 2016
+        },
+        {
+          "text": "Switch from consumption to income data.",
+          "entities": ["Turkey"],
+          "time": 2017
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Djibouti",
+            "Dominican Republic",
+            "Gabon",
+            "Lesotho",
+            "Sao Tome and Principe"
+          ],
+          "time": 2017
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Albania",
+            "Angola",
+            "Belize",
+            "Benin",
+            "Burkina Faso",
+            "Chad",
+            "Cote d'Ivoire",
+            "Guinea",
+            "Guinea-Bissau",
+            "Jamaica",
+            "Mali",
+            "Niger",
+            "Nigeria",
+            "Senegal",
+            "Togo"
+          ],
+          "time": 2018
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Armenia",
+            "Belgium",
+            "Denmark",
+            "Egypt",
+            "Fiji",
+            "Ireland",
+            "Kiribati",
+            "Luxembourg",
+            "Maldives",
+            "Moldova",
+            "Vanuatu"
+          ],
+          "time": 2019
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Belgium",
+            "Burundi",
+            "Comoros",
+            "Democratic Republic of Congo",
+            "France",
+            "Luxembourg",
+            "Norway",
+            "Uruguay"
+          ],
+          "time": 2020
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Belgium",
+            "Cameroon",
+            "Central African Republic",
+            "Egypt",
+            "Luxembourg",
+            "Madagascar",
+            "Portugal",
+            "Tajikistan",
+            "Tonga",
+            "Uruguay"
+          ],
+          "time": 2021
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": [
+            "Armenia",
+            "Bangladesh",
+            "Bhutan",
+            "Croatia",
+            "France",
+            "India",
+            "Lebanon",
+            "Mongolia",
+            "Nepal",
+            "Norway",
+            "Paraguay",
+            "Poland",
+            "Syria",
+            "Uruguay"
+          ],
+          "time": 2022
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": ["Croatia", "Iraq", "Rwanda"],
+          "time": 2023
+        },
+        {
+          "text": "Break in survey comparability.",
+          "entities": ["Armenia"],
+          "time": 2024
+        }
+      ],
+      "citationShort": "World Bank Poverty and Inequality Platform (2026) – with major processing by Our World in Data",
+      "citationLong": "World Bank Poverty and Inequality Platform (2026) – with major processing by Our World in Data. “Share of population in poverty ($3 a day) – World Bank” [dataset]. World Bank Poverty and Inequality Platform, “World Bank Poverty and Inequality Platform (PIP) 20260922_2021, 20260922_2017” [original data].",
+      "fullMetadata": "https://api.ourworldindata.org/v1/indicators/1317781.metadata.json"
+    },
+    "owid_region": {
+      "titleShort": "World region according to OWID",
+      "titleLong": "World region according to OWID",
+      "descriptionShort": "Regions defined by Our World in Data, which are used in OWID charts and maps.",
+      "unit": "",
+      "timespan": "2023-2023",
+      "type": "Continent",
+      "owidVariableId": 900801,
+      "shortName": "owid_region",
+      "lastUpdated": "2023-01-01",
+      "citationShort": "Our World in Data",
+      "citationLong": "Our World in Data. “World region according to OWID” [dataset]. Our World in Data, “Regions” [original data].",
+      "fullMetadata": "https://api.ourworldindata.org/v1/indicators/900801.metadata.json"
+    }
+  },
+  "dateDownloaded": "2026-12-22",
+  "activeFilters": {
+    "indicator": "headcount_ratio",
+    "poverty_line": "_300",
+    "survey_comparability": "no_spells"
+  }
+}

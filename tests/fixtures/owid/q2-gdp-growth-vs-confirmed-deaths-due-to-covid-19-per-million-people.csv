@@ -1,0 +1,13 @@
+entity,code,day,total_deaths_per_million,gdp_growth_from_previous_year__2020_q2__in_2020,owid_region,gdp_growth_from_previous_year__2020_q2__in_2020__original_year
+Afghanistan,AFG,2020-01-04,0,,Asia,
+Afghanistan,AFG,2020-01-05,0,,Asia,
+Afghanistan,AFG,2025-08-02,197.09776,,Asia,
+Africa,OWID_AFR,2020-01-04,0,,,
+Africa,OWID_AFR,2020-01-05,0,,,
+Africa,OWID_AFR,2025-08-02,182.54872,,,
+Austria,AUT,2020-01-04,0,-13.3,Europe,2020
+Austria,AUT,2020-01-05,0,-13.3,Europe,2020
+Austria,AUT,2025-08-02,2485.9128,-13.3,Europe,
+Belgium,BEL,2020-01-04,0,-14.5,Europe,2020
+Belgium,BEL,2020-01-05,0,-14.5,Europe,2020
+Belgium,BEL,2025-08-02,2949.6262,-14.5,Europe,

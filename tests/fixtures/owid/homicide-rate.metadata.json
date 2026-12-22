@@ -1,0 +1,44 @@
+{
+  "chart": {
+    "title": "Homicide rate",
+    "subtitle": "Annual number of deaths from homicide per 100,000 people.",
+    "citation": "IHME, Global Burden of Disease (2025)",
+    "originalChartUrl": "https://ourworldindata.org/grapher/homicide-rate?useColumnShortNames=true",
+    "selection": ["Colombia", "Brazil", "Guatemala", "Panama", "Venezuela"]
+  },
+  "columns": {
+    "value__metric_rate__age_all_ages__cause_interpersonal_violence": {
+      "titleShort": "Deaths from interpersonal violence per 100,000 people",
+      "titleLong": "Deaths from interpersonal violence per 100,000 people",
+      "descriptionShort": "Estimated number of deaths from interpersonal violence, per 100,000 people.",
+      "descriptionProcessing": "",
+      "shortUnit": "",
+      "unit": "deaths per 100,000 people",
+      "timespan": "1980-2023",
+      "type": "Numeric",
+      "owidVariableId": 1165392,
+      "shortName": "value__metric_rate__age_all_ages__cause_interpersonal_violence",
+      "lastUpdated": "2026-02-07",
+      "nextUpdate": "2030-02-06",
+      "citationShort": "IHME, Global Burden of Disease (2025) – with major processing by Our World in Data",
+      "citationLong": "IHME, Global Burden of Disease (2025) – with major processing by Our World in Data. “Deaths from interpersonal violence per 100,000 people – IHME” [dataset]. IHME, Global Burden of Disease, “Global Burden of Disease – Deaths” [original data].",
+      "fullMetadata": "https://api.ourworldindata.org/v1/indicators/1165392.metadata.json"
+    },
+    "owid_region": {
+      "titleShort": "World region according to OWID",
+      "titleLong": "World region according to OWID",
+      "descriptionShort": "Regions defined by Our World in Data, which are used in OWID charts and maps.",
+      "unit": "",
+      "timespan": "2023-2023",
+      "type": "Continent",
+      "owidVariableId": 900801,
+      "shortName": "owid_region",
+      "lastUpdated": "2023-01-01",
+      "citationShort": "Our World in Data",
+      "citationLong": "Our World in Data. “World region according to OWID” [dataset]. Our World in Data, “Regions” [original data].",
+      "fullMetadata": "https://api.ourworldindata.org/v1/indicators/900801.metadata.json"
+    }
+  },
+  "dateDownloaded": "2026-12-22",
+  "activeFilters": {}
+}

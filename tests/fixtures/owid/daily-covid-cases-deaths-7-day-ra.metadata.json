@@ -1,0 +1,40 @@
+{
+  "chart": {
+    "title": "Daily new confirmed COVID-19 cases and deaths",
+    "subtitle": "7-day rolling average. Limited testing and challenges in the attribution of cause of death mean the cases and deaths counts may not be accurate.",
+    "citation": "World Health Organization (2026)",
+    "originalChartUrl": "https://ourworldindata.org/grapher/daily-covid-cases-deaths-7-day-ra",
+    "selection": ["World"]
+  },
+  "columns": {
+    "Daily new confirmed deaths due to COVID-19 (rolling 7-day average, right-aligned)": {
+      "titleShort": "Deaths",
+      "titleLong": "Deaths",
+      "unit": "deaths",
+      "timespan": "",
+      "type": "Numeric",
+      "owidVariableId": 954549,
+      "shortName": "new_deaths_7_day_avg_right",
+      "lastUpdated": "2026-12-22",
+      "nextUpdate": "2027-01-22",
+      "citationShort": "World Health Organization (2026) – processed by Our World in Data",
+      "citationLong": "World Health Organization (2026) – processed by Our World in Data. “Deaths – WHO” [dataset]. World Health Organization, “COVID-19 Dashboard WHO COVID-19 Dashboard - Daily cases and deaths” [original data].",
+      "fullMetadata": "https://api.ourworldindata.org/v1/indicators/954549.metadata.json"
+    },
+    "Daily new confirmed cases due to COVID-19 (rolling 7-day average, right-aligned)": {
+      "titleShort": "Cases",
+      "titleLong": "Cases",
+      "unit": "cases",
+      "timespan": "",
+      "type": "Numeric",
+      "owidVariableId": 954548,
+      "shortName": "new_cases_7_day_avg_right",
+      "lastUpdated": "2026-12-22",
+      "nextUpdate": "2027-01-22",
+      "citationShort": "World Health Organization (2026) – processed by Our World in Data",
+      "citationLong": "World Health Organization (2026) – processed by Our World in Data. “Cases – WHO” [dataset]. World Health Organization, “COVID-19 Dashboard WHO COVID-19 Dashboard - Daily cases and deaths” [original data].",
+      "fullMetadata": "https://api.ourworldindata.org/v1/indicators/954548.metadata.json"
+    }
+  },
+  "dateDownloaded": "2026-12-22"
+}

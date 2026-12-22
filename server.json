@@ -21,6 +21,28 @@
           "format": "string",
           "isRequired": false,
           "default": "info"
+        },
+        {
+          "name": "CANVAS_PROVIDER_TYPE",
+          "description": "'duckdb' stages datasets for SQL. 'none' turns off the dataframe tools and the stage input.",
+          "format": "string",
+          "isRequired": false,
+          "default": "duckdb",
+          "choices": ["duckdb", "none"]
+        },
+        {
+          "name": "GLOBALSTATS_CLAMP_LIMITS",
+          "description": "Serve an over-cap limit at the cap with a notice. 'false' rejects it.",
+          "format": "boolean",
+          "isRequired": false,
+          "default": "true"
+        },
+        {
+          "name": "GLOBALSTATS_DATAFRAME_DROP_ENABLED",
+          "description": "Register globalstats_dataframe_drop, which drops a staged table. Needs CANVAS_PROVIDER_TYPE=duckdb.",
+          "format": "boolean",
+          "isRequired": false,
+          "default": "false"
         }
       ],
       "transport": {
@@ -74,6 +96,28 @@
           "format": "string",
           "isRequired": false,
           "default": "info"
+        },
+        {
+          "name": "CANVAS_PROVIDER_TYPE",
+          "description": "'duckdb' stages datasets for SQL. 'none' turns off the dataframe tools and the stage input.",
+          "format": "string",
+          "isRequired": false,
+          "default": "duckdb",
+          "choices": ["duckdb", "none"]
+        },
+        {
+          "name": "GLOBALSTATS_CLAMP_LIMITS",
+          "description": "Serve an over-cap limit at the cap with a notice. 'false' rejects it.",
+          "format": "boolean",
+          "isRequired": false,
+          "default": "true"
+        },
+        {
+          "name": "GLOBALSTATS_DATAFRAME_DROP_ENABLED",
+          "description": "Register globalstats_dataframe_drop, which drops a staged table. Needs CANVAS_PROVIDER_TYPE=duckdb.",
+          "format": "boolean",
+          "isRequired": false,
+          "default": "false"
         }
       ],
       "transport": {

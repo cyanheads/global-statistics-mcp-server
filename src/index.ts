@@ -5,32 +5,59 @@
  */
 
 import { createApp } from '@cyanheads/mcp-ts-core';
-import { echoPrompt } from './mcp-server/prompts/definitions/echo.prompt.js';
-import { echoResource } from './mcp-server/resources/definitions/echo.resource.js';
-import { echoAppUiResource } from './mcp-server/resources/definitions/echo-app-ui.app-resource.js';
-import { echoTool } from './mcp-server/tools/definitions/echo.tool.js';
-import { echoAppTool } from './mcp-server/tools/definitions/echo-app.app-tool.js';
+import { getServerConfig, toolSwitches } from './config/server-config.js';
+import { buildInstructions } from './mcp-server/instructions.js';
+import { dataframeDescribeTool } from './mcp-server/tools/definitions/dataframe-describe.tool.js';
+import { dataframeDropTool } from './mcp-server/tools/definitions/dataframe-drop.tool.js';
+import { dataframeQueryTool } from './mcp-server/tools/definitions/dataframe-query.tool.js';
+import { describeDatasetTool } from './mcp-server/tools/definitions/describe-dataset.tool.js';
+import { getDataTool } from './mcp-server/tools/definitions/get-data.tool.js';
+import { rankEntitiesTool } from './mcp-server/tools/definitions/rank-entities.tool.js';
+import { searchChartsTool } from './mcp-server/tools/definitions/search-charts.tool.js';
+import { searchIndicatorsTool } from './mcp-server/tools/definitions/search-indicators.tool.js';
+import { initCanvasBridge } from './services/canvas/canvas-bridge.js';
+import { initChartService } from './services/owid/chart-service.js';
+import { initDatasetService } from './services/owid/dataset-service.js';
+import { initIndicatorService } from './services/owid/indicator-service.js';
+import { OwidClient } from './services/owid/owid-client.js';
+import { initSearchService } from './services/owid/search-service.js';
+
+// The framework leaves the canvas off unless told otherwise. SQL is part of this server.
+if (toolSwitches().canvasUnset) process.env.CANVAS_PROVIDER_TYPE = 'duckdb';
 
 await createApp({
   name: 'global-statistics-mcp-server',
   title: 'global-statistics-mcp-server',
   // Sends nothing unless the user sets MCP_USAGE_REPORTING=true.
   usageReporting: { endpoint: 'https://telemetry.cyanheads.com/v1/reports' },
-  tools: [echoTool, echoAppTool],
-  resources: [echoResource, echoAppUiResource],
-  prompts: [echoPrompt],
-  // Server-level orientation forwarded to the model on every initialize: two to three
-  // cohesive sentences in one string literal, written for the calling agent (which tool
-  // opens a workflow, what chains into what). Operator configuration stays in the README.
-  // instructions: 'Resolve a name to an id with example_search, then pass that id to example_get for the full record. Results are paged; follow nextOffset until it is absent.',
-
-  // Session posture in code rather than in a Dockerfile. MCP_SESSION_MODE still
-  // wins when it is set. Add `require: 'stateful'` — `{ default: 'stateful',
-  // require: 'stateful' }` — when a tool asks the caller for input mid-handler,
-  // so a stateless deployment fails at startup instead of losing that tool.
-  // sessionMode: 'stateless',
-
-  // Release what setup() allocated: a watcher, a socket, a timer the framework
-  // cannot see. Runs after the transport stops and before the logger closes.
-  // teardown(core) { core.logger.info('bye', { requestId: 'shutdown', timestamp: new Date().toISOString() }); },
+  // No tool asks the caller for input mid-call, so HTTP needs no sessions.
+  sessionMode: 'stateless',
+  instructions: buildInstructions(toolSwitches()),
+  skills: 'skills',
+  tools: [
+    searchChartsTool,
+    searchIndicatorsTool,
+    describeDatasetTool,
+    getDataTool,
+    rankEntitiesTool,
+    dataframeDescribeTool,
+    dataframeQueryTool,
+    dataframeDropTool,
+  ],
+  setup({ canvas, config }) {
+    // Reports an invalid variable at startup; the tool definitions read theirs leniently at import.
+    getServerConfig();
+    // One client for every service, since requests are paced per client.
+    const client = new OwidClient({ version: config.mcpServerVersion });
+    initSearchService(client);
+    initDatasetService(initChartService(client), initIndicatorService(client));
+    if (canvas) {
+      // Over HTTP without auth, every caller is one tenant and so shares one canvas.
+      const isShared = config.mcpTransportType === 'http' && config.mcpAuthMode === 'none';
+      initCanvasBridge(canvas, {
+        canListTables: !isShared,
+        recordTtlSeconds: Math.ceil(config.canvas.absoluteCapMs / 1000),
+      });
+    }
+  },
 });

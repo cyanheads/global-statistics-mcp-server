@@ -1,0 +1,35 @@
+{
+  "id": 660,
+  "map": {
+    "colorScale": {
+      "minValue": 5,
+      "baseColorScheme": "YlOrRd",
+      "customNumericValues": [0, 10, 20, 50, 2000]
+    },
+    "timeTolerance": 5,
+    "tooltipUseCustomLabels": true
+  },
+  "tab": "map",
+  "note": "Prior to 1985, only reported data are available, which are likely to underestimate the true maternal mortality rate. From 1985, estimates are shown, which aim to adjust for underreporting and misclassification.",
+  "slug": "maternal-mortality",
+  "title": "Maternal mortality ratio",
+  "yAxis": { "max": 0, "min": 0, "canChangeScaleType": true },
+  "$schema": "https://files.ourworldindata.org/schemas/grapher-schema.013.json",
+  "version": 43,
+  "subtitle": "Estimated number of women who die from [maternal conditions](#dod:maternal-mortality) per 100,000 live births, based on data from death certificates, large-scale surveys, and statistical modeling.",
+  "hasMapTab": true,
+  "originUrl": "/maternal-mortality",
+  "chartTypes": ["LineChart", "DiscreteBar", "Marimekko", "SlopeChart"],
+  "dimensions": [
+    { "display": { "roundingMode": "significantFigures" }, "property": "y", "variableId": 1325528 },
+    { "property": "color", "variableId": 900801 }
+  ],
+  "hideRelativeToggle": false,
+  "selectedEntityNames": ["United States", "Sweden", "Australia", "Japan", "Turkey"],
+  "selectedEntityColors": {
+    "World": "#b077b1",
+    "Sweden": "#f07f59",
+    "Malaysia": "#34983f",
+    "United States": "#df3c64"
+  }
+}

@@ -1,0 +1,23 @@
+entity,code,year,life_expectancy_0,gdp_per_capita,population_historical,owid_region
+Cote d'Ivoire,CIV,1950,30.8325,1659,2735187,Africa
+Cote d'Ivoire,CIV,2023,61.9438,,31165653,Africa
+France,FRA,1,,956,4938643,Europe
+France,FRA,1276,,1366.393,15806719,Europe
+France,FRA,1820,39.28,1809.1045,31299931,Europe
+France,FRA,1950,66.3819,8266,41883122,Europe
+France,FRA,2022,82.4753,39065.71,66277412,Europe
+France,FRA,2023,83.3253,,66438828,Europe
+Georgia,GEO,1950,57.7105,,3497447,Asia
+Georgia,GEO,2022,74.1409,14360.359,3794782,Asia
+Georgia,GEO,2023,74.4965,,3807494,Asia
+"Less developed regions, excluding China",,1950,40.0915,,,
+"Less developed regions, excluding China",,2023,70.2206,,,
+USSR,OWID_USS,1950,,4529,181400996,Europe
+USSR,OWID_USS,2022,,19354.709,292664161,Europe
+Western offshoots (Maddison),MADDISON_WO,1820,,2513.0454,,
+Western offshoots (Maddison),MADDISON_WO,2022,,56567.887,,
+World,OWID_WRL,1770,28.5,,827951488,
+World,OWID_WRL,1820,29,1127.73,1089507052,
+World,OWID_WRL,1950,46.3944,3360.164,2493092852,
+World,OWID_WRL,2022,72.6398,16676.75,8021407196,
+World,OWID_WRL,2023,73.1694,,8091734933,

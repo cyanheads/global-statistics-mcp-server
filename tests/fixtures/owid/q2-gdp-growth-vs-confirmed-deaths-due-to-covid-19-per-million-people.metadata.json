@@ -1,0 +1,68 @@
+{
+  "chart": {
+    "title": "Economic decline in the second quarter of 2020 vs. total confirmed COVID-19 deaths (as of August 2020)",
+    "subtitle": "The vertical axis shows the number of COVID-19 deaths per million, as of August 30, 2020. The horizontal axis shows the percentage decline of GDP relative to the same quarter in 2019. It is adjusted for inflation.",
+    "note": "Due to varying protocols and challenges in the attribution of the cause of death, the number of confirmed deaths may not accurately represent the true number of deaths caused by COVID-19. Data for China is not shown given the earlier timing of its economic downturn. The country saw positive growth of 3.2% in Q2 preceded by a fall of 6.8% in Q1.",
+    "xAxisLabel": "GDP growth from previous year, 2020 Q2",
+    "yAxisLabel": "Confirmed deaths per million people (Aug 30)",
+    "citation": "World Health Organization (2026); Population based on various sources (2024); Eurostat, OECD, and individual national statistical offices (2020)",
+    "originalChartUrl": "https://ourworldindata.org/grapher/q2-gdp-growth-vs-confirmed-deaths-due-to-covid-19-per-million-people?useColumnShortNames=true",
+    "selection": []
+  },
+  "columns": {
+    "total_deaths_per_million": {
+      "titleShort": "Total confirmed deaths due to COVID-19 per million people",
+      "titleLong": "Total confirmed deaths due to COVID-19 per million people",
+      "descriptionShort": "Total deaths attributed to COVID-19 per 1,000,000 people. Counts can include probable deaths, where reported.",
+      "descriptionProcessing": "This indicator is estimated by normalizing by population. We have used daily population estimates, which leads to changes in the denominator between datapoints from different days. For instance, the denominator for January 1st will be different to the one on January 2nd.",
+      "unit": "deaths per million people",
+      "timespan": "",
+      "type": "Numeric",
+      "owidVariableId": 954543,
+      "shortName": "total_deaths_per_million",
+      "lastUpdated": "2026-12-22",
+      "nextUpdate": "2027-01-22",
+      "citationShort": "World Health Organization (2026); Population based on various sources (2024) – with minor processing by Our World in Data",
+      "citationLong": "World Health Organization (2026); Population based on various sources (2024) – with minor processing by Our World in Data. “Total confirmed deaths due to COVID-19 per million people” [dataset]. World Health Organization, “COVID-19 Dashboard WHO COVID-19 Dashboard - Daily cases and deaths”; Various sources, “Population” [original data].",
+      "fullMetadata": "https://api.ourworldindata.org/v1/indicators/954543.metadata.json"
+    },
+    "gdp_growth_from_previous_year__2020_q2": {
+      "titleShort": "GDP growth from previous year, 2020 Q2",
+      "titleLong": "GDP growth from previous year, 2020 Q2",
+      "shortUnit": "%",
+      "unit": "%",
+      "timespan": "2020-2020",
+      "type": "Numeric",
+      "owidVariableId": 1207360,
+      "shortName": "gdp_growth_from_previous_year__2020_q2",
+      "lastUpdated": "2020-08-27",
+      "citationShort": "Eurostat, OECD, and individual national statistical offices (2020) – processed by Our World in Data",
+      "citationLong": "Eurostat, OECD, and individual national statistical offices (2020) – processed by Our World in Data. “GDP growth from previous year, 2020 Q2 – Eurostat, OECD and national sources” [dataset]. Eurostat, OECD, and individual national statistical offices, “GDP growth from previous year, 2020 Q2” [original data].",
+      "fullMetadata": "https://api.ourworldindata.org/v1/indicators/1207360.metadata.json"
+    },
+    "owid_region": {
+      "titleShort": "World region according to OWID",
+      "titleLong": "World region according to OWID",
+      "descriptionShort": "Regions defined by Our World in Data, which are used in OWID charts and maps.",
+      "unit": "",
+      "timespan": "2023-2023",
+      "type": "Continent",
+      "owidVariableId": 900801,
+      "shortName": "owid_region",
+      "lastUpdated": "2023-01-01",
+      "citationShort": "Our World in Data",
+      "citationLong": "Our World in Data. “World region according to OWID” [dataset]. Our World in Data, “Regions” [original data].",
+      "fullMetadata": "https://api.ourworldindata.org/v1/indicators/900801.metadata.json"
+    },
+    "Year": {
+      "titleShort": "Year",
+      "titleLong": "Year",
+      "type": "Year",
+      "citationShort": " – processed by Our World in Data",
+      "citationLong": " – processed by Our World in Data. “Year” [dataset].",
+      "fullMetadata": "https://api.ourworldindata.org/v1/indicators/undefined.metadata.json"
+    }
+  },
+  "dateDownloaded": "2026-12-22",
+  "activeFilters": {}
+}

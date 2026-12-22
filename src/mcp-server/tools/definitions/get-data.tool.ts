@@ -1,0 +1,463 @@
+/**
+ * @fileoverview Reads values from one dataset, with what they mean and how they changed.
+ * @module mcp-server/tools/definitions/get-data.tool
+ */
+
+import { tool, z } from '@cyanheads/mcp-ts-core';
+import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
+import { toolSwitches } from '@/config/server-config.js';
+import { getCanvasBridge } from '@/services/canvas/canvas-bridge.js';
+import { CANVAS_RECOVERY } from '@/services/canvas/canvas-errors.js';
+import { type EntitySpan, scopeAnnotations } from '@/services/owid/annotations.js';
+import {
+  type ColumnChanges,
+  comparePeriods,
+  measureChanges,
+  originalTimeColumn,
+} from '@/services/owid/change.js';
+import { creditFor } from '@/services/owid/credit.js';
+import type { DataTable, TableColumn, TableEntity } from '@/services/owid/data-table.js';
+import {
+  DATASET_RECOVERY,
+  invalidTime,
+  noEntitiesMatched,
+  unknownColumn,
+} from '@/services/owid/dataset-errors.js';
+import { getDatasetService, type LoadedDataset } from '@/services/owid/dataset-service.js';
+import { type EntityMiss, resolveEntities } from '@/services/owid/entity-resolver.js';
+import { openCall } from '@/services/owid/owid-client.js';
+import {
+  exampleTime,
+  indexesInWindow,
+  type Period,
+  readTimeRange,
+  TIME_PATTERN,
+} from '@/services/owid/periods.js';
+import {
+  firstRowWithValue,
+  hasValue,
+  pageRows,
+  type RowSelection,
+  rowsInRange,
+  type TimeRange,
+  type ValueTimes,
+  valueTimes,
+} from '@/services/owid/row-selection.js';
+import { blankAsUnset } from '../blank-as-unset.js';
+import { countInput } from '../count-input.js';
+import {
+  describeLatestProjections,
+  describeNoRows,
+  describePaging,
+  describePeriodComparison,
+  describePinned,
+  describeStaging,
+  describeUnmeasured,
+  type NoRows,
+  type PinnedColumn,
+} from '../data-notices.js';
+import { datasetInput, describeData } from '../dataset-fields.js';
+import { describeChanges, describeRow, getDataOutput, renderGetData } from '../get-data-output.js';
+import { noticeTrailer, setNotice } from '../notice.js';
+
+const TOOL = 'globalstats_get_data';
+
+const { canvas, clampLimits } = toolSwitches();
+
+const limitInput = countInput(
+  { cap: 5000, default: 100, description: 'Rows to return.', field: 'limit', tool: TOOL },
+  clampLimits,
+);
+
+const stageInput = {
+  stage: z
+    .boolean()
+    .default(false)
+    .describe(
+      'Also load every row that matches, not just this page, into a table for SQL with globalstats_dataframe_query.',
+    ),
+};
+
+export const getDataTool = tool(TOOL, {
+  title: 'Get data',
+  description:
+    "Read values from one dataset, one row per entity and time, with each column's definition, unit and source. Name entities to also get each one's first and last value in the period and the change between them. Choose the period with from and to. A time with no value is reported, never replaced by a nearby one. For the change in every country at once, use globalstats_rank_entities with change_from.",
+  annotations: { readOnlyHint: true, openWorldHint: true, idempotentHint: true },
+  input: z.object({
+    dataset: datasetInput,
+    entities: z
+      .array(
+        z
+          .string()
+          .max(200)
+          .describe('A country, region or other entity: its English name, ISO code or OWID_ code.'),
+      )
+      .max(100)
+      .optional()
+      .describe(
+        'Entities to read. Naming them adds changes, on the first page and without latest_only. Omit for all of them.',
+      ),
+    from: blankAsUnset(z.string().regex(TIME_PATTERN).optional()).describe(
+      'First time to include, such as 1990, 2019-01, 2014-Q2, 2009-W40 or 2020-01-09. Years before 1 CE are negative. A time finer than the data, such as 2019-01 for yearly data, is refused. Omit to start at the first one.',
+    ),
+    to: blankAsUnset(z.string().regex(TIME_PATTERN).optional()).describe(
+      'Last time to include, written like from. A year covers all of it, so 2020 ends on 2020-12-31 in daily data. Omit to end at the last one.',
+    ),
+    latest_only: z
+      .boolean()
+      .default(false)
+      .describe(
+        'Return one row per entity: its last one with an observed value in the period, or its last projection when nothing was observed then. The times can differ between entities, and no changes are given.',
+      ),
+    columns: z
+      .array(
+        z
+          .string()
+          .describe(
+            'A column name, as columns in a result of this tool or of globalstats_describe_dataset gives it.',
+          ),
+      )
+      .optional()
+      .describe(
+        'Columns to read. Omit for all of them except labels, such as the world region of each entity. Name a projection to get its change too.',
+      ),
+    limit: limitInput.schema,
+    offset: z
+      .number()
+      .int()
+      .min(0)
+      .default(0)
+      .describe(
+        'Rows to skip. If retrievedAt differs from the page before, the data was reloaded in between: start again at 0.',
+      ),
+    // Absent where SQL is off, and so refused like any unknown argument. It then reads as undefined.
+    ...((canvas ? stageInput : {}) as typeof stageInput),
+  }),
+  output: getDataOutput,
+  enrichment: {
+    totalCount: z.number().describe('Rows that match, on all pages.'),
+    nextOffset: z
+      .number()
+      .optional()
+      .describe('Value of offset for the next page. Absent on the last one.'),
+    notice: z.string().optional().describe('What to know about this result, or what to try next.'),
+  },
+  enrichmentTrailer: {
+    nextOffset: { label: 'Next offset' },
+    notice: noticeTrailer,
+  },
+  errors: [
+    {
+      reason: 'invalid_dataset',
+      code: JsonRpcErrorCode.ValidationError,
+      when: 'dataset is not a chart slug, a chart URL or an indicator ID.',
+      recovery: DATASET_RECOVERY.invalid_dataset,
+      thrownBy: 'service',
+    },
+    {
+      reason: 'dataset_not_found',
+      code: JsonRpcErrorCode.NotFound,
+      when: 'No chart has this slug, or no indicator has this ID.',
+      recovery: DATASET_RECOVERY.dataset_not_found,
+      thrownBy: 'service',
+    },
+    {
+      reason: 'view_required',
+      code: JsonRpcErrorCode.ValidationError,
+      when: 'The chart holds several datasets and a dimension is unset.',
+      recovery: DATASET_RECOVERY.view_required,
+      thrownBy: 'service',
+    },
+    {
+      reason: 'unknown_view',
+      code: JsonRpcErrorCode.NotFound,
+      when: 'The chart does not publish this dimension, choice or combination.',
+      recovery: DATASET_RECOVERY.unknown_view,
+      thrownBy: 'service',
+    },
+    {
+      reason: 'not_redistributable',
+      code: JsonRpcErrorCode.Forbidden,
+      when: 'The producer does not let Our World in Data re-share the values.',
+      recovery: DATASET_RECOVERY.not_redistributable,
+      thrownBy: 'service',
+    },
+    {
+      reason: 'dataset_too_large',
+      code: JsonRpcErrorCode.ValidationError,
+      when: 'The download is larger than the server reads for one dataset.',
+      recovery: DATASET_RECOVERY.dataset_too_large,
+      thrownBy: 'service',
+    },
+    {
+      reason: 'unknown_column',
+      code: JsonRpcErrorCode.ValidationError,
+      when: 'A name in columns is not a column of the dataset.',
+      recovery: DATASET_RECOVERY.unknown_column,
+      thrownBy: 'service',
+    },
+    {
+      reason: 'invalid_time',
+      code: JsonRpcErrorCode.ValidationError,
+      when: 'from or to is an impossible date or finer than the dataset, or from is after to.',
+      recovery: DATASET_RECOVERY.invalid_time,
+      thrownBy: 'service',
+    },
+    {
+      reason: 'no_entities_matched',
+      code: JsonRpcErrorCode.NotFound,
+      when: 'None of the named entities is in the dataset.',
+      recovery: DATASET_RECOVERY.no_entities_matched,
+      thrownBy: 'service',
+    },
+    {
+      reason: 'rate_limited',
+      code: JsonRpcErrorCode.RateLimited,
+      when: 'Our World in Data is limiting requests.',
+      recovery: DATASET_RECOVERY.rate_limited,
+      retryable: true,
+      thrownBy: 'service',
+    },
+    ...(canvas
+      ? ([
+          {
+            reason: 'stage_budget_exceeded',
+            code: JsonRpcErrorCode.RateLimited,
+            when: 'The rows do not fit beside the tables now in use.',
+            recovery: CANVAS_RECOVERY.stage_budget_exceeded,
+            retryable: true,
+            thrownBy: 'service',
+          },
+          {
+            reason: 'staging_failed',
+            code: JsonRpcErrorCode.ServiceUnavailable,
+            when: 'The table could not be created.',
+            recovery: CANVAS_RECOVERY.staging_failed,
+            retryable: true,
+            thrownBy: 'service',
+          },
+        ] as const)
+      : []),
+  ],
+
+  async handler(input, ctx) {
+    const served = limitInput.clamp(input.limit, ctx);
+    const load = await getDatasetService().load(input.dataset, openCall(ctx));
+    const { table } = load.dataset;
+    const columns = chooseColumns(load.dataset, input.columns);
+    const named = findNamedEntities(load.dataset, input.entities);
+    const selection: RowSelection = {
+      // Labels are shown beside the values. They never decide which rows there are.
+      columns: columns.filter(({ role }) => role !== 'label'),
+      entities: named?.entities,
+      latestOnly: input.latest_only,
+      times: readTimes(table, input),
+    };
+
+    const { rows, total } = pageRows(table, selection, {
+      limit: served.count,
+      offset: input.offset,
+    });
+    const pageEnd = input.offset + rows.length;
+    const nextOffset = rows.length > 0 && pageEnd < total ? pageEnd : undefined;
+    const withoutRows = named ? findWithoutRows(table, selection, named.entities) : [];
+
+    const pinned = findPinned(table, selection.columns);
+    const measured =
+      named && input.offset === 0 && !input.latest_only
+        ? measureNamedChanges(table, selection, {
+            entities: named.entities,
+            namedColumns: input.columns ?? [],
+            pinned: pinned.map(({ name }) => name),
+          })
+        : undefined;
+    const comparison = measured && comparePeriods(table, measured.changes, selection.times);
+
+    const { columns: columnNames, entities, from, latest_only, to } = input;
+    const staged =
+      input.stage && total > 0
+        ? await getCanvasBridge().stage(
+            {
+              columns,
+              dataset: load.dataset,
+              filters: { columns: columnNames, entities, from, latest_only, to },
+              selection,
+            },
+            ctx,
+          )
+        : undefined;
+
+    ctx.enrich.total(total);
+    if (nextOffset !== undefined) ctx.enrich({ nextOffset });
+    setNotice(ctx, [
+      served.notice,
+      ...load.notices,
+      describePaging({
+        canStage: canvas,
+        nextOffset: staged ? undefined : nextOffset,
+        offset: input.offset,
+        total,
+      }),
+      input.stage ? describeStaging(staged) : undefined,
+      total === 0 ? describeNoRows(explainNoRows(table, selection, withoutRows)) : undefined,
+      describePinned(
+        pinned,
+        columns.map(({ name }) => name),
+      ),
+      describeUnmeasured(measured?.leftOut ?? []),
+      input.latest_only ? describeProjectedRows(selection, rows) : undefined,
+      measured && comparison && describePeriodComparison(comparison, measured.changes),
+    ]);
+
+    return {
+      ...describeData(load, {
+        annotations: scopeAnnotations(columns, spansOf(table, rows, measured?.changes ?? [])),
+        columns,
+        credit: creditFor(load.dataset.url, columns),
+        unmatched: named?.misses ?? [],
+      }),
+      rows: rows.map((row) => describeRow(table, columns, row)),
+      withoutRows,
+      ...(measured && { changes: measured.changes.map((item) => describeChanges(table, item)) }),
+      ...(comparison?.kind === 'shared' && {
+        sharedPeriod: { from: comparison.from, to: comparison.to },
+      }),
+      ...(staged && { table: { ...staged, columns: [...staged.columns] } }),
+    };
+  },
+
+  format: (result) => [{ type: 'text', text: renderGetData(result) }],
+});
+
+/** The named columns in the dataset's order, or every one that isn't a label. */
+function chooseColumns(
+  { dataset, table }: LoadedDataset,
+  names: readonly string[] | undefined,
+): readonly TableColumn[] {
+  if (!names?.length) return table.columns.filter(({ role }) => role !== 'label');
+  const known = table.columns.map(({ name }) => name);
+  const unknown = names.filter((name) => !known.includes(name));
+  if (unknown.length > 0) throw unknownColumn(dataset, unknown, known);
+  return table.columns.filter(({ name }) => names.includes(name));
+}
+
+/** The named entities in table order, or `undefined` when none was named. */
+function findNamedEntities(
+  { dataset, table }: LoadedDataset,
+  names: readonly string[] | undefined,
+): { readonly entities: readonly number[]; readonly misses: readonly EntityMiss[] } | undefined {
+  if (!names?.length) return;
+  const { matches, misses } = resolveEntities(names, table.entities);
+  if (matches.length === 0) throw noEntitiesMatched(dataset, misses);
+  return { entities: matches.map(({ entityIndex }) => entityIndex).sort((a, b) => a - b), misses };
+}
+
+function readTimes(
+  { timeAxis }: DataTable,
+  range: { readonly from?: string | undefined; readonly to?: string | undefined },
+): TimeRange {
+  const read = readTimeRange(range, timeAxis.kind);
+  if (read.ok) return indexesInWindow(timeAxis, read.window);
+  throw invalidTime(read.problem, exampleTime(timeAxis));
+}
+
+/** The named entities with no row, each with the times that have a value. */
+function findWithoutRows(
+  table: DataTable,
+  selection: RowSelection,
+  entities: readonly number[],
+): (Partial<ValueTimes> & { entity: string })[] {
+  const { columns, times } = selection;
+  if (columns.length === 0) return [];
+  return entities.flatMap((entity) => {
+    const { end, start } = rowsInRange(table, entity, times);
+    if (firstRowWithValue(columns, start, end) !== undefined) return [];
+    const { name } = table.entities[entity] as TableEntity;
+    return [{ entity: name, ...valueTimes(table, { columns, entities: [entity], times }) }];
+  });
+}
+
+function explainNoRows(
+  table: DataTable,
+  selection: RowSelection,
+  withoutRows: readonly Partial<ValueTimes>[],
+): NoRows {
+  if (selection.columns.length === 0) {
+    const columns = table.columns.filter(({ role }) => role !== 'label').map(({ name }) => name);
+    return { columns, kind: 'only_labels' };
+  }
+  return selection.entities
+    ? { isElsewhere: withoutRows.some(({ first }) => first), kind: 'named_entities' }
+    : { kind: 'period', times: valueTimes(table, selection) };
+}
+
+function findPinned(table: DataTable, columns: readonly TableColumn[]): readonly PinnedColumn[] {
+  return columns.flatMap((column) => {
+    const original = originalTimeColumn(column, table.columns);
+    return original ? [{ name: column.name, originalTime: original.name }] : [];
+  });
+}
+
+/**
+ * Measures change in the columns where it means something. A pinned column repeats one value, so it
+ * would show no change where nothing is known. A projection is measured only when asked for.
+ *
+ * @returns The changes, and the names of the projections left out.
+ */
+function measureNamedChanges(
+  table: DataTable,
+  { columns, times }: RowSelection,
+  options: {
+    readonly entities: readonly number[];
+    readonly namedColumns: readonly string[];
+    readonly pinned: readonly string[];
+  },
+): { readonly changes: readonly ColumnChanges[]; readonly leftOut: readonly string[] } {
+  const { entities, namedColumns, pinned } = options;
+  const comparable = columns.filter(({ name }) => !pinned.includes(name));
+  const isWanted = ({ name, role }: TableColumn): boolean =>
+    role !== 'projection' || namedColumns.includes(name);
+  return {
+    changes: measureChanges(table, comparable.filter(isWanted), entities, times),
+    leftOut: comparable.filter((column) => !isWanted(column)).map(({ name }) => name),
+  };
+}
+
+/** Speaks up when an entity had no observation in the period, so its row is a projection. */
+function describeProjectedRows(
+  { columns }: RowSelection,
+  rows: readonly number[],
+): string | undefined {
+  const observed = columns.filter(({ role }) => role === 'observation');
+  const isProjected = (row: number): boolean => !observed.some((column) => hasValue(column, row));
+  if (observed.length === 0 || !rows.some(isProjected)) return;
+  return describeLatestProjections();
+}
+
+/** The times the result shows for each entity: those of its rows, and the two of each change. */
+function spansOf(
+  table: DataTable,
+  rows: readonly number[],
+  changes: readonly ColumnChanges[],
+): readonly EntitySpan[] {
+  const { periods } = table.timeAxis;
+  const spanOf = (entity: number, start: number, end: number, isChange: boolean): EntitySpan => ({
+    entity: (table.entities[entity] as TableEntity).name,
+    first: periods[start] as Period,
+    isChange,
+    last: periods[end] as Period,
+  });
+  // Rows come in time order, so an entity's first one here is its earliest.
+  const listed = new Map<number, { end: number; start: number }>();
+  for (const row of rows) {
+    const entity = table.rowEntity[row] as number;
+    const time = table.rowTime[row] as number;
+    listed.set(entity, { end: time, start: listed.get(entity)?.start ?? time });
+  }
+  return [
+    ...[...listed].map(([entity, { end, start }]) => spanOf(entity, start, end, false)),
+    ...changes.flatMap(({ results }) =>
+      results.map(({ entity, times }) => spanOf(entity, times.start, times.end, true)),
+    ),
+  ];
+}

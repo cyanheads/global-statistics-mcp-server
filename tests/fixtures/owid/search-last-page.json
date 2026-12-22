@@ -1,0 +1,49 @@
+{
+  "query": "",
+  "results": [
+    {
+      "title": "Probability of dying, by age",
+      "slug": "probability-of-dying-by-age",
+      "subtitle": "Probability of dying within the age interval shown, expressed as a fraction. Intervals span several years for every group except infants, so this is not an annual risk.",
+      "source": "World Health Organization – Global Health Observatory (2026)",
+      "type": "chart",
+      "availableEntities": [
+        "Bosnia and Herzegovina",
+        "Czechia",
+        "Democratic Republic of Congo",
+        "Eswatini",
+        "France",
+        "Vietnam"
+      ],
+      "originalAvailableEntities": [],
+      "availableTabs": ["Table", "LineChart", "DiscreteBar"],
+      "publishedAt": "2022-12-20T22:48:13.000Z",
+      "updatedAt": "2026-09-04T09:48:28.000Z",
+      "url": "https://ourworldindata.org/grapher/probability-of-dying-by-age"
+    },
+    {
+      "title": "Industrial water as a share of total water withdrawals",
+      "slug": "industrial-water-as-a-share-of-total-water-withdrawals",
+      "subtitle": "Industrial water withdrawals as a percentage of total water withdrawals (which is the sum of water used for agriculture, industry, and municipal purposes).",
+      "source": "AQUASTAT - FAO's Global Information System on Water and Agriculture, FAO, via World Bank (2026)",
+      "type": "chart",
+      "availableEntities": [
+        "Czechia",
+        "Democratic Republic of Congo",
+        "Eswatini",
+        "North Macedonia",
+        "France",
+        "Vietnam"
+      ],
+      "originalAvailableEntities": [],
+      "availableTabs": ["Table", "WorldMap", "LineChart", "DiscreteBar"],
+      "publishedAt": "2017-11-05T18:59:28.000Z",
+      "updatedAt": "2026-07-29T15:28:41.000Z",
+      "url": "https://ourworldindata.org/grapher/industrial-water-as-a-share-of-total-water-withdrawals"
+    }
+  ],
+  "nbHits": 12718,
+  "page": 9,
+  "nbPages": 10,
+  "hitsPerPage": 100
+}

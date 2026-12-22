@@ -1,0 +1,82 @@
+{
+  "query": "measles vaccine coverage",
+  "results": [
+    {
+      "title": "Share of children fully vaccinated against measles",
+      "slug": "share-of-children-vaccinated-with-mcv2",
+      "subtitle": "Share of children who have received the second and final dose of the measles vaccine (MCV2).",
+      "source": "WHO & UNICEF (2026); UN, World Population Prospects (2024)",
+      "type": "chart",
+      "availableEntities": [
+        "Bosnia and Herzegovina",
+        "Czechia",
+        "Democratic Republic of Congo",
+        "Eswatini",
+        "North Macedonia",
+        "United Arab Emirates",
+        "France",
+        "Tuvalu",
+        "Vietnam"
+      ],
+      "originalAvailableEntities": [],
+      "availableTabs": ["Table", "WorldMap", "LineChart", "DiscreteBar"],
+      "publishedAt": "2019-11-29T14:19:40.000Z",
+      "updatedAt": "2026-12-02T12:28:40.000Z",
+      "url": "https://ourworldindata.org/grapher/share-of-children-vaccinated-with-mcv2"
+    },
+    {
+      "title": "Share of children fully vaccinated against measles",
+      "containerTitle": "Childhood vaccination coverage",
+      "slug": "vaccination-coverage-who-unicef",
+      "subtitle": "Share of children who have had two doses of the measles vaccine in a given year.",
+      "source": "WHO & UNICEF (2026); UN, World Population Prospects (2024)",
+      "type": "multiDimView",
+      "queryParams": "?antigen=mcv2&metric=coverage",
+      "availableEntities": [
+        "Afghanistan",
+        "Africa (WHO)",
+        "Albania",
+        "Algeria",
+        "Americas (WHO)",
+        "Andorra",
+        "France",
+        "Tuvalu",
+        "Vietnam"
+      ],
+      "originalAvailableEntities": [],
+      "availableTabs": ["Table", "WorldMap", "LineChart", "DiscreteBar", "SlopeChart"],
+      "publishedAt": "2025-05-13T12:48:55.000Z",
+      "updatedAt": "2026-12-10T21:25:57.000Z",
+      "url": "https://ourworldindata.org/grapher/vaccination-coverage-who-unicef?antigen=mcv2&metric=coverage"
+    },
+    {
+      "title": "Share of children fully vaccinated against measles",
+      "containerTitle": "Global Health",
+      "slug": "global-health",
+      "subtitle": "Share of children who have received the second and final dose of the measles vaccine (MCV2).",
+      "source": "WHO & UNICEF (2026); UN, World Population Prospects (2024)",
+      "type": "multiDimView",
+      "queryParams": "?health_area=vaccination_coverage&indicator=measles_second_dose&metric=share_of_children_vaccinated&source=who_unicef",
+      "availableEntities": [
+        "Afghanistan",
+        "Africa (WHO)",
+        "Albania",
+        "Algeria",
+        "Americas (WHO)",
+        "Andorra",
+        "France",
+        "Tuvalu",
+        "Vietnam"
+      ],
+      "originalAvailableEntities": [],
+      "availableTabs": ["Table", "WorldMap", "LineChart", "DiscreteBar"],
+      "publishedAt": "2026-12-01T16:04:34.000Z",
+      "updatedAt": "2026-12-21T06:38:09.000Z",
+      "url": "https://ourworldindata.org/grapher/global-health?health_area=vaccination_coverage&indicator=measles_second_dose&metric=share_of_children_vaccinated&source=who_unicef"
+    }
+  ],
+  "nbHits": 25,
+  "page": 0,
+  "nbPages": 1,
+  "hitsPerPage": 100
+}

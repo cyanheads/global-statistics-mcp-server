@@ -1,0 +1,141 @@
+{
+  "id": 1325528,
+  "name": "Maternal mortality ratio",
+  "unit": "deaths per 100,000 live births",
+  "createdAt": "2026-10-13T23:01:40.000Z",
+  "updatedAt": "2026-11-27T09:56:01.000Z",
+  "coverage": "",
+  "timespan": "1751-2020",
+  "datasetId": 8221,
+  "shortUnit": "",
+  "columnOrder": 0,
+  "shortName": "mmr",
+  "catalogPath": "grapher/maternal_mortality/2026-10-13/maternal_mortality/maternal_mortality#mmr",
+  "descriptionShort": "Estimated number of women who die from [maternal conditions](#dod:maternal-mortality) per 100,000 live births, based on data from death certificates, large-scale surveys, and statistical modeling.",
+  "descriptionProcessing": "- The dataset combines three sources: WHO Mortality Database (before 1985), Gapminder (before 1985, if WHO Mortality Database data are unavailable), UN MMEIG (1985 onwards).\n  The WHO Mortality Database and Gapminder contain reported figures from countries, and are likely to underestimate the true maternal mortality figures. The UN MMEIG aims to estimates the true rate, by adjusting for underreporting and misclassification. Sudden jumps in mortality rate in 1985 are a consequence of switching data sources (from reported to estimated figures).\n- For the years between 1950 - 1985 we calculated the maternal mortality ratio and maternal mortality rate based\n  on the number of maternal deaths from the WHO mortality database and live births and female population of reproductive age from the UN WPP.\n- Where the reported maternal deaths in the WHO Mortality Database differed significantly from the estimated figures in the UN MMEIG data, we opted not to include them.\n- Where a data point is attached to a range of years in the Gapminder data set, we used the midpoint of the range.\n- The UN MMEIG data shown (post 1985) is the point estimate - this means there is a 50% chance that the true measure lies above this point,\n  and a 50% chance that the true value lies below this point.\n- We calculated regional aggregates by summing the maternal deaths and live births of all countries in the region and then calculating the MMR based on these figures.",
+  "type": "float",
+  "patchConfigIdETL": "01a13780-0881-729f-986e-4e8cf2afd3ac",
+  "dataChecksum": "5824821604723404107",
+  "metadataChecksum": "5053134568148511914",
+  "datasetName": "Maternal mortality (OWID based on UN MMEIG & other sources) (1751-2020)",
+  "updatePeriodDays": 365,
+  "datasetVersion": "2026-10-13",
+  "nonRedistributable": false,
+  "display": { "unit": "deaths per 100,000 live births", "numDecimalPlaces": 1 },
+  "schemaVersion": 2,
+  "processingLevel": "major",
+  "presentation": { "topicTagsLinks": ["Maternal Mortality", "Causes of Death"] },
+  "descriptionKey": "Maternal deaths are defined as a death of a woman while pregnant or within 42 days of termination of pregnancy, irrespective of the duration and site of pregnancy,\nfrom any cause related or aggravated by the pregnancy or its management, but not from accidental or incidental causes.",
+  "annotations": [
+    {
+      "text": "Values affected by a [change in measurement](https://ourworldindata.org/rise-us-maternal-mortality-rates-measurement).",
+      "time": 2003,
+      "timeEnd": 2017,
+      "entities": ["United States"]
+    }
+  ],
+  "dimensions": {
+    "years": { "values": [{ "id": 2000 }, { "id": 2003 }, { "id": 2020 }, { "id": 1751 }] },
+    "entities": {
+      "values": [
+        { "id": 3, "name": "France", "code": "FRA" },
+        { "id": 10, "name": "Sweden", "code": "SWE" },
+        { "id": 13, "name": "United States", "code": "USA" }
+      ]
+    }
+  },
+  "origins": [
+    {
+      "id": 1097,
+      "title": "Trends in maternal mortality",
+      "description": "The United Nations Maternal Mortality Estimation Inter-Agency Group (MMEIG) – comprising WHO, the United Nations Children’s Fund (UNICEF), the United Nations Po",
+      "producer": "UN MMEIG (WHO, UNICEF, UNFPA, World Bank Group and UNDESA/ Population Division)",
+      "citationFull": "Trends in maternal mortality 2000 to 2020: estimates by WHO, UNICEF, UNFPA, World Bank Group and UNDESA/ Population Division. Geneva: World Health Organization;",
+      "attribution": "UN MMEIG (2023)",
+      "attributionShort": "UN MMEIG",
+      "versionProducer": "2020",
+      "urlMain": "https://www.who.int/publications/i/item/9789240068759",
+      "urlDownload": "https://srhdpeuwpubsa.blob.core.windows.net/whdh/SRHIHS/Gold/data.zip",
+      "dateAccessed": "2024-07-08",
+      "datePublished": "2023-02-23",
+      "license": {
+        "url": "https://creativecommons.org/licenses/by-nc-sa/3.0/igo/deed.en",
+        "name": "CC BY-NC-SA 3.0 IGO."
+      }
+    },
+    {
+      "id": 28143,
+      "title": "WHO Mortality Database",
+      "description": "The WHO mortality database is a collection death registration data including cause-of-death information from member states.\n\nWhere they are collected, death reg",
+      "producer": "WHO Mortality Database",
+      "citationFull": "WHO Division of Data, Analytics and Delivery for Impact (DDI), World Health Organization (2026)",
+      "attributionShort": "WHO",
+      "urlMain": "https://platform.who.int/mortality",
+      "dateAccessed": "2026-10-14",
+      "datePublished": "2026-02-23",
+      "license": {
+        "url": "https://www.who.int/about/policies/publishing/copyright",
+        "name": "CC BY-NC-SA 3.0 IGO"
+      }
+    },
+    {
+      "id": 6894,
+      "titleSnapshot": "World Population Prospects, Fertility by Five-year Age Groups",
+      "title": "World Population Prospects",
+      "description": "World Population Prospects 2024 is the 28th edition of the official estimates and projections of the global population that have been published by the United Na",
+      "producer": "United Nations",
+      "citationFull": "United Nations, Department of Economic and Social Affairs, Population Division (2024). World Population Prospects 2024, Online Edition.",
+      "attribution": "UN, World Population Prospects (2024)",
+      "attributionShort": "UN WPP",
+      "urlMain": "https://population.un.org/wpp/downloads/",
+      "urlDownload": "https://population.un.org/wpp/assets/Excel%20Files/1_Indicator%20(Standard)/CSV_FILES/WPP2024_Fertility_by_Age5.csv.gz",
+      "dateAccessed": "2024-07-11",
+      "datePublished": "2024-07-11",
+      "license": { "url": "https://population.un.org/wpp/downloads/", "name": "CC BY 3.0 IGO" }
+    },
+    {
+      "id": 21641,
+      "titleSnapshot": "World Population Prospects – Interim Update (2026-01-19, Togo)",
+      "title": "World Population Prospects – Interim Update",
+      "description": "World Population Prospects 2024 is the 28th edition of the official estimates and projections of the global population that have been published by the United Na",
+      "producer": "United Nations",
+      "citationFull": "United Nations, Department of Economic and Social Affairs, Population Division (2024). World Population Prospects 2024, Online Edition.",
+      "attribution": "UN, World Population Prospects (2024)",
+      "attributionShort": "UN WPP",
+      "urlMain": "https://population.un.org/wpp/downloads/",
+      "urlDownload": "https://population.un.org/wpp/assets/Excel%20Files/1_Indicator%20(Standard)/WPP2024_CSV_files_update.zip",
+      "dateAccessed": "2026-03-31",
+      "datePublished": "2026-01-19",
+      "license": { "url": "https://population.un.org/wpp/downloads/", "name": "CC BY 3.0 IGO" }
+    },
+    {
+      "id": 6893,
+      "titleSnapshot": "World Population Prospects, Demographic indicators",
+      "title": "World Population Prospects",
+      "description": "World Population Prospects 2024 is the 28th edition of the official estimates and projections of the global population that have been published by the United Na",
+      "producer": "United Nations",
+      "citationFull": "United Nations, Department of Economic and Social Affairs, Population Division (2024). World Population Prospects 2024, Online Edition.",
+      "attribution": "UN, World Population Prospects (2024)",
+      "attributionShort": "UN WPP",
+      "urlMain": "https://population.un.org/wpp/downloads/",
+      "urlDownload": "https://population.un.org/wpp/assets/Excel%20Files/1_Indicator%20(Standard)/EXCEL_FILES/1_General/WPP2024_GEN_F01_DEMOGRAPHIC_INDICATORS_FULL.xlsx",
+      "dateAccessed": "2024-07-11",
+      "datePublished": "2024-07-11",
+      "license": { "url": "https://population.un.org/wpp/downloads/", "name": "CC BY 3.0 IGO" }
+    },
+    {
+      "id": 1098,
+      "title": "Maternal mortality ratio",
+      "description": "Maternal Mortality is defined as a death of a woman while pregnant or within 42\ndays of termination of pregnancy, irrespective of the duration and site of pregn",
+      "producer": "Gapminder",
+      "citationFull": "Based on free material from GAPMINDER.ORG (https://www.gapminder.org/data/documentation/gd010/), CC-BY LICENSE",
+      "attributionShort": "Gapminder",
+      "versionProducer": "V1",
+      "urlMain": "https://www.gapminder.org/data/documentation/gd010/",
+      "urlDownload": "https://www.gapminder.org/documentation/documentation/gapdata010.xls",
+      "dateAccessed": "2024-07-08",
+      "datePublished": "2010-07-01",
+      "license": { "url": "https://www.gapminder.org/free-material/", "name": "CC BY 4.0" }
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "chart": {
+    "title": "Share of population living in extreme poverty",
+    "subtitle": "Extreme poverty is defined as living below the International Poverty Line of $3 per day. This data is adjusted for inflation and differences in living costs between countries. The chart shows breaks in the comparability of the underlying household survey data over time within each country individually.",
+    "note": "Expressed in international-$ at 2021 prices. Depending on the country and year, it relates to income (after taxes and benefits) or to consumption, per capita.",
+    "citation": "World Bank Poverty and Inequality Platform (2026)",
+    "originalChartUrl": "https://ourworldindata.org/grapher/poverty?indicator=headcount_ratio&poverty_line=_300&survey_comparability=spells&useColumnShortNames=true",
+    "selection": ["Mozambique", "Nigeria", "Bangladesh", "Indonesia", "Bolivia", "Poland"]
+  },
+  "columns": {
+    "headcount_ratio__ppp_version_2021__poverty_line_300__welfare_type_income__table_income_with_spells__survey_comparability_0": {
+      "titleShort": "Share of population in poverty ($3 a day)",
+      "titleLong": "Share of population in poverty ($3 a day) - World Bank",
+      "descriptionShort": "Percentage of population living in households with an income or consumption below $3 per day.",
+      "descriptionKey": "- The World Bank defines extreme poverty as living on less than $3 per day. This threshold, known as the “International Poverty Line”, is set so that poverty can be compared across countries. This indicator plays an important and successful role in focusing the world’s attention on the very poorest people. The UN uses this indicator to track progress toward [ending extreme poverty by 2030](https://ourworldindata.org/sdgs/no-poverty).\n- Two centuries ago, most of the world’s population was extremely poor. Many believed that widespread poverty was inevitable. But this turned out to be wrong. Economic growth is possible, and poverty can decline. With this poverty line, we can track whether countries are leaving the worst poverty behind.\n- This data comes from the [World Bank’s Poverty and Inequality Platform](https://pip.worldbank.org/), which is based on a large collection of national survey data. To achieve wide coverage, it pools data from two kinds of surveys. For high-income countries, the data measures people’s incomes after taxes and benefits. For most low- and middle-income countries, it instead measures their consumption — a different but closely related measure.\n- In lower-income countries, many people produce food for their own use or exchange goods without money. This data accounts for that by estimating what these goods would have cost if bought in the market and adding that value to their consumption.\n- The exact surveys that countries run can change over time, creating breaks across which data points are less comparable. The World Bank provides an indicator of where these breaks occur, and this chart gives the option to show the breaks.\n- This chart shows income and consumption surveys as separate series. Where a country switches between the two over time, or has both available for some years, these appear as distinct lines.\n- This data is expressed in constant international dollars to adjust for inflation and differences in living costs between countries. Read more in our article, [What are international dollars?](https://ourworldindata.org/international-dollars)",
+      "descriptionProcessing": "",
+      "shortUnit": "%",
+      "unit": "%",
+      "timespan": "1963-2023",
+      "type": "Numeric",
+      "owidVariableId": 1318023,
+      "shortName": "headcount_ratio__ppp_version_2021__poverty_line_300__welfare_type_income__table_income_with_spells__survey_comparability_0",
+      "lastUpdated": "2026-09-22",
+      "nextUpdate": "2027-03-21",
+      "citationShort": "World Bank Poverty and Inequality Platform (2026) – with major processing by Our World in Data",
+      "citationLong": "World Bank Poverty and Inequality Platform (2026) – with major processing by Our World in Data. “Share of population in poverty ($3 a day) – World Bank” [dataset]. World Bank Poverty and Inequality Platform, “World Bank Poverty and Inequality Platform (PIP) 20260922_2021, 20260922_2017” [original data].",
+      "fullMetadata": "https://api.ourworldindata.org/v1/indicators/1318023.metadata.json"
+    },
+    "headcount_ratio__ppp_version_2021__poverty_line_300__welfare_type_income__table_income_with_spells__survey_comparability_1": {
+      "titleShort": "Share of population in poverty ($3 a day)",
+      "titleLong": "Share of population in poverty ($3 a day) - World Bank",
+      "descriptionShort": "Percentage of population living in households with an income or consumption below $3 per day.",
+      "descriptionKey": "- The World Bank defines extreme poverty as living on less than $3 per day. This threshold, known as the “International Poverty Line”, is set so that poverty can be compared across countries. This indicator plays an important and successful role in focusing the world’s attention on the very poorest people. The UN uses this indicator to track progress toward [ending extreme poverty by 2030](https://ourworldindata.org/sdgs/no-poverty).\n- Two centuries ago, most of the world’s population was extremely poor. Many believed that widespread poverty was inevitable. But this turned out to be wrong. Economic growth is possible, and poverty can decline. With this poverty line, we can track whether countries are leaving the worst poverty behind.\n- This data comes from the [World Bank’s Poverty and Inequality Platform](https://pip.worldbank.org/), which is based on a large collection of national survey data. To achieve wide coverage, it pools data from two kinds of surveys. For high-income countries, the data measures people’s incomes after taxes and benefits. For most low- and middle-income countries, it instead measures their consumption — a different but closely related measure.\n- In lower-income countries, many people produce food for their own use or exchange goods without money. This data accounts for that by estimating what these goods would have cost if bought in the market and adding that value to their consumption.\n- The exact surveys that countries run can change over time, creating breaks across which data points are less comparable. The World Bank provides an indicator of where these breaks occur, and this chart gives the option to show the breaks.\n- This chart shows income and consumption surveys as separate series. Where a country switches between the two over time, or has both available for some years, these appear as distinct lines.\n- This data is expressed in constant international dollars to adjust for inflation and differences in living costs between countries. Read more in our article, [What are international dollars?](https://ourworldindata.org/international-dollars)",
+      "descriptionProcessing": "",
+      "shortUnit": "%",
+      "unit": "%",
+      "timespan": "1975-2025",
+      "type": "Numeric",
+      "owidVariableId": 1318075,
+      "shortName": "headcount_ratio__ppp_version_2021__poverty_line_300__welfare_type_income__table_income_with_spells__survey_comparability_1",
+      "lastUpdated": "2026-09-22",
+      "nextUpdate": "2027-03-21",
+      "citationShort": "World Bank Poverty and Inequality Platform (2026) – with major processing by Our World in Data",
+      "citationLong": "World Bank Poverty and Inequality Platform (2026) – with major processing by Our World in Data. “Share of population in poverty ($3 a day) – World Bank” [dataset]. World Bank Poverty and Inequality Platform, “World Bank Poverty and Inequality Platform (PIP) 20260922_2021, 20260922_2017” [original data].",
+      "fullMetadata": "https://api.ourworldindata.org/v1/indicators/1318075.metadata.json"
+    },
+    "headcount_ratio__ppp_version_2021__poverty_line_300__welfare_type_income__table_income_with_spells__survey_comparability_2": {
+      "titleShort": "Share of population in poverty ($3 a day)",
+      "titleLong": "Share of population in poverty ($3 a day) - World Bank",
+      "descriptionShort": "Percentage of population living in households with an income or consumption below $3 per day.",
+      "descriptionKey": "- The World Bank defines extreme poverty as living on less than $3 per day. This threshold, known as the “International Poverty Line”, is set so that poverty can be compared across countries. This indicator plays an important and successful role in focusing the world’s attention on the very poorest people. The UN uses this indicator to track progress toward [ending extreme poverty by 2030](https://ourworldindata.org/sdgs/no-poverty).\n- Two centuries ago, most of the world’s population was extremely poor. Many believed that widespread poverty was inevitable. But this turned out to be wrong. Economic growth is possible, and poverty can decline. With this poverty line, we can track whether countries are leaving the worst poverty behind.\n- This data comes from the [World Bank’s Poverty and Inequality Platform](https://pip.worldbank.org/), which is based on a large collection of national survey data. To achieve wide coverage, it pools data from two kinds of surveys. For high-income countries, the data measures people’s incomes after taxes and benefits. For most low- and middle-income countries, it instead measures their consumption — a different but closely related measure.\n- In lower-income countries, many people produce food for their own use or exchange goods without money. This data accounts for that by estimating what these goods would have cost if bought in the market and adding that value to their consumption.\n- The exact surveys that countries run can change over time, creating breaks across which data points are less comparable. The World Bank provides an indicator of where these breaks occur, and this chart gives the option to show the breaks.\n- This chart shows income and consumption surveys as separate series. Where a country switches between the two over time, or has both available for some years, these appear as distinct lines.\n- This data is expressed in constant international dollars to adjust for inflation and differences in living costs between countries. Read more in our article, [What are international dollars?](https://ourworldindata.org/international-dollars)",
+      "descriptionProcessing": "",
+      "shortUnit": "%",
+      "unit": "%",
+      "timespan": "1989-2024",
+      "type": "Numeric",
+      "owidVariableId": 1318127,
+      "shortName": "headcount_ratio__ppp_version_2021__poverty_line_300__welfare_type_income__table_income_with_spells__survey_comparability_2",
+      "lastUpdated": "2026-09-22",
+      "nextUpdate": "2027-03-21",
+      "citationShort": "World Bank Poverty and Inequality Platform (2026) – with major processing by Our World in Data",
+      "citationLong": "World Bank Poverty and Inequality Platform (2026) – with major processing by Our World in Data. “Share of population in poverty ($3 a day) – World Bank” [dataset]. World Bank Poverty and Inequality Platform, “World Bank Poverty and Inequality Platform (PIP) 20260922_2021, 20260922_2017” [original data].",
+      "fullMetadata": "https://api.ourworldindata.org/v1/indicators/1318127.metadata.json"
+    },
+    "headcount_ratio__ppp_version_2021__poverty_line_300__welfare_type_consumption__table_consumption_with_spells__survey_comparability_9": {
+      "titleShort": "Share of population in poverty ($3 a day)",
+      "titleLong": "Share of population in poverty ($3 a day) - World Bank",
+      "descriptionShort": "Percentage of population living in households with an income or consumption below $3 per day.",
+      "descriptionKey": "- The World Bank defines extreme poverty as living on less than $3 per day. This threshold, known as the “International Poverty Line”, is set so that poverty can be compared across countries. This indicator plays an important and successful role in focusing the world’s attention on the very poorest people. The UN uses this indicator to track progress toward [ending extreme poverty by 2030](https://ourworldindata.org/sdgs/no-poverty).\n- Two centuries ago, most of the world’s population was extremely poor. Many believed that widespread poverty was inevitable. But this turned out to be wrong. Economic growth is possible, and poverty can decline. With this poverty line, we can track whether countries are leaving the worst poverty behind.\n- This data comes from the [World Bank’s Poverty and Inequality Platform](https://pip.worldbank.org/), which is based on a large collection of national survey data. To achieve wide coverage, it pools data from two kinds of surveys. For high-income countries, the data measures people’s incomes after taxes and benefits. For most low- and middle-income countries, it instead measures their consumption — a different but closely related measure.\n- In lower-income countries, many people produce food for their own use or exchange goods without money. This data accounts for that by estimating what these goods would have cost if bought in the market and adding that value to their consumption.\n- The exact surveys that countries run can change over time, creating breaks across which data points are less comparable. The World Bank provides an indicator of where these breaks occur, and this chart gives the option to show the breaks.\n- This chart shows income and consumption surveys as separate series. Where a country switches between the two over time, or has both available for some years, these appear as distinct lines.\n- This data is expressed in constant international dollars to adjust for inflation and differences in living costs between countries. Read more in our article, [What are international dollars?](https://ourworldindata.org/international-dollars)",
+      "descriptionProcessing": "",
+      "shortUnit": "%",
+      "unit": "%",
+      "timespan": "2022-2023",
+      "type": "Numeric",
+      "owidVariableId": 1318517,
+      "shortName": "headcount_ratio__ppp_version_2021__poverty_line_300__welfare_type_consumption__table_consumption_with_spells__survey_comparability_9",
+      "lastUpdated": "2026-09-22",
+      "nextUpdate": "2027-03-21",
+      "citationShort": "World Bank Poverty and Inequality Platform (2026) – with major processing by Our World in Data",
+      "citationLong": "World Bank Poverty and Inequality Platform (2026) – with major processing by Our World in Data. “Share of population in poverty ($3 a day) – World Bank” [dataset]. World Bank Poverty and Inequality Platform, “World Bank Poverty and Inequality Platform (PIP) 20260922_2021, 20260922_2017” [original data].",
+      "fullMetadata": "https://api.ourworldindata.org/v1/indicators/1318517.metadata.json"
+    }
+  },
+  "dateDownloaded": "2026-12-22",
+  "activeFilters": {
+    "indicator": "headcount_ratio",
+    "poverty_line": "_300",
+    "survey_comparability": "spells"
+  }
+}

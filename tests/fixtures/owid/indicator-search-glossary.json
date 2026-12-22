@@ -1,0 +1,23 @@
+{
+  "results": [
+    {
+      "title": "Solar as a share of total energy supply",
+      "indicator_id": 1295469,
+      "snippet": "Measured as a percentage of [total energy supply](#dod:total-energy-supply).",
+      "score": 0.8099249601364136,
+      "metadata": {
+        "chart_count": 1,
+        "catalog_path": "grapher/energy/2026-06-30/energy_mix/energy_mix#solar_share_pct",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/energy/2026-06-30/energy_mix/energy_mix.parquet",
+        "run_sql_template": "SELECT country, year, solar_share_pct FROM 'https://catalog.ourworldindata.org/grapher/energy/2026-06-30/energy_mix/energy_mix.parquet' WHERE country = '??' LIMIT 100",
+        "column": "solar_share_pct"
+      },
+      "catalog_path": "grapher/energy/2026-06-30/energy_mix/energy_mix#solar_share_pct",
+      "n_charts": 1,
+      "description": "Measured as a percentage of [total energy supply](#dod:total-energy-supply).",
+      "popularity": 0.769448
+    }
+  ],
+  "query": "share of electricity from solar",
+  "total_results": 10
+}

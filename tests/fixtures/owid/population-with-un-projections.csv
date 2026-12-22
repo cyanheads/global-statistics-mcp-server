@@ -1,0 +1,16 @@
+entity,code,year,population__sex_all__age_all__variant_estimates,population__sex_all__age_all__variant_medium__projected
+France,FRA,1950,41883122,
+France,FRA,2022,66277412,
+France,FRA,2023,66438828,
+France,FRA,2024,,66548532
+France,FRA,2025,,66650804
+"Less developed regions, excluding China",,1950,1125868861,
+"Less developed regions, excluding China",,2022,5280860581,
+"Less developed regions, excluding China",,2023,5353175688,
+"Less developed regions, excluding China",,2024,,5425243048
+"Less developed regions, excluding China",,2025,,5497029461
+World,OWID_WRL,1950,2493092852,
+World,OWID_WRL,2022,8021407196,
+World,OWID_WRL,2023,8091734933,
+World,OWID_WRL,2024,,8161972574
+World,OWID_WRL,2025,,8231613067

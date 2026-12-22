@@ -1,0 +1,556 @@
+/**
+ * @fileoverview Tests for loading and describing charts when the upstream works: which view a
+ * reference stands for, renamed charts, what a description holds, and what is kept.
+ * @module tests/services/owid/chart-service.test
+ */
+
+import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ChartService, type LoadedChart } from '@/services/owid/chart-service.js';
+import { type ChartRef, formatDatasetRef, parseDatasetRef } from '@/services/owid/dataset-ref.js';
+import { OwidClient } from '@/services/owid/owid-client.js';
+import { errorResult } from '../../helpers/error-result.js';
+import { csv, FakeUpstream, json, redirect } from '../../helpers/fake-upstream.js';
+import {
+  configPath,
+  csvPath,
+  fixtureJson,
+  lookupPath,
+  metadataPath,
+  movedTo,
+  newCall,
+  notPublished,
+  SOLAR,
+  serveOwid,
+} from '../../helpers/owid-site.js';
+import { tableRows } from '../../helpers/table-rows.js';
+import { done, failed, failOnUnhandledRejections } from '../../helpers/virtual-time.js';
+
+const HOUR_MS = 3_600_000;
+const NOW = Date.UTC(2026, 11, 22, 12);
+
+let upstream: FakeUpstream;
+let charts: ChartService;
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW });
+  upstream = serveOwid(new FakeUpstream().install());
+  charts = new ChartService(new OwidClient({ version: '1.2.3' }));
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+failOnUnhandledRejections();
+
+function chart(dataset: string): ChartRef {
+  const result = parseDatasetRef(dataset);
+  if (!result.ok || result.ref.kind !== 'chart') throw new Error(`Not a chart: ${dataset}`);
+  return result.ref;
+}
+
+/** Loads the way the dataset service does, through any redirect. */
+const load = (dataset: string, call = newCall()): Promise<LoadedChart> =>
+  charts.followRedirects(chart(dataset), (ref) => charts.load(ref, call));
+const describeChart = (dataset: string, call = newCall()) => charts.describe(chart(dataset), call);
+
+/** Path and query of every request so far, in order. */
+const requested = () => upstream.requests.map(({ url }) => url.pathname + url.search);
+
+const EVERY_DIMENSION = ['source', 'metric', 'frequency'];
+
+describe('a chart with one view', () => {
+  it('loads with its heading and every row', async () => {
+    const loaded = await done(load('life-expectancy'));
+    expect(loaded).toMatchObject({
+      isViewChecked: true,
+      kind: 'loaded',
+      notices: [],
+      title: 'Life expectancy',
+    });
+    expect(formatDatasetRef(loaded.ref)).toBe('life-expectancy');
+    const rows = tableRows(loaded.table);
+    expect(rows).toHaveLength(20);
+    expect(rows.slice(0, 2)).toEqual([
+      ['Africa', '1770', 26.4],
+      ['Africa', '1950', 37.2455],
+    ]);
+    expect(rows.slice(8, 10)).toEqual([
+      ['France', '2023', 83.3253],
+      ['Less developed regions, excluding China', '1950', 40.0915],
+    ]);
+  });
+
+  it('takes one request for each file, both chart files with short column names', async () => {
+    await done(load('life-expectancy'));
+    expect(requested().toSorted()).toEqual([
+      '/grapher/life-expectancy.config.json',
+      '/grapher/life-expectancy.csv?useColumnShortNames=true',
+      '/grapher/life-expectancy.metadata.json?useColumnShortNames=true',
+      '/v1/mdim-downloads/life-expectancy.metadata.json',
+    ]);
+  });
+
+  it('refuses a view, which the upstream ignores', async () => {
+    for (const read of [load, describeChart]) {
+      const error = await failed(read('life-expectancy?source=solar&metric=x'));
+      expect(error).toMatchObject({
+        code: JsonRpcErrorCode.NotFound,
+        data: { dataset: 'life-expectancy', reason: 'unknown_view' },
+      });
+      expect(error.message).toContain('does not take metric');
+      expect(error.message).toContain('does not take source');
+    }
+  });
+
+  it('carries its note and subtitle', async () => {
+    const { note, subtitle } = await done(load('maternal-mortality'));
+    expect(note).toMatch(/^Prior to 1985, only reported data are available/);
+    expect(subtitle).toMatch(/^Estimated number of women who die from maternal conditions/);
+  });
+});
+
+describe('a chart without a title', () => {
+  it.each([[['mmr', 'owid_region']], [['owid_region', 'mmr']]])(
+    'goes by its first value column when they come as %j, not by a region label',
+    async (order) => {
+      const metadata = fixtureJson('maternal-mortality.metadata.json');
+      const columns = order.map((name) => [name, metadata.columns[name]]);
+      upstream.on(
+        metadataPath('maternal-mortality'),
+        json({ ...metadata, chart: {}, columns: Object.fromEntries(columns) }),
+      );
+      const { title } = await done(describeChart('maternal-mortality'));
+      expect(title).toBe('Maternal mortality ratio');
+    },
+  );
+});
+
+describe('a complete view of a multi-view chart', () => {
+  it('loads as itself, without a word', async () => {
+    const loaded = await done(load(SOLAR));
+    expect(loaded).toMatchObject({
+      isViewChecked: true,
+      notices: [],
+      title: 'Share of electricity generation from solar',
+    });
+    expect(formatDatasetRef(loaded.ref)).toBe(SOLAR);
+    expect(loaded.table.columns.map(({ name }) => name)).toEqual([
+      'solar_share_of_electricity__pct',
+    ]);
+    expect(tableRows(loaded.table)[5]).toEqual(['France', '2025', 5.582652]);
+  });
+
+  it('sends the whole view to both chart files and needs no config check', async () => {
+    await done(load(SOLAR));
+    const view = 'frequency=annual&metric=share_of_generation&source=solar';
+    expect(requested().toSorted()).toEqual([
+      `/grapher/electricity-mix.csv?${view}&useColumnShortNames=true`,
+      `/grapher/electricity-mix.metadata.json?${view}&useColumnShortNames=true`,
+      '/v1/mdim-downloads/electricity-mix.metadata.json',
+    ]);
+  });
+
+  it('goes by its first value column when the view has no title', async () => {
+    const metadata = fixtureJson('electricity-mix.solar.metadata.json');
+    delete metadata.chart.title;
+    upstream.on(metadataPath('electricity-mix'), json(metadata));
+    const title = 'Share of electricity generated by solar power';
+    expect((await done(load(SOLAR))).title).toBe(title);
+    expect((await done(describeChart(SOLAR))).title).toBe(title);
+  });
+
+  it('is refused when the upstream says it used another value', async () => {
+    const metadata = fixtureJson('electricity-mix.solar.metadata.json');
+    metadata.activeFilters.source = 'total';
+    upstream.on(metadataPath('electricity-mix'), json(metadata));
+    const error = await failed(load(SOLAR));
+    expect(error.data).toMatchObject({ reason: 'unknown_view' });
+    expect(error.message).toContain('source');
+    expect(error.message).not.toContain('metric');
+  });
+
+  it('is refused when the upstream says nothing of the view it used', async () => {
+    const metadata = fixtureJson('electricity-mix.solar.metadata.json');
+    delete metadata.activeFilters;
+    upstream.on(metadataPath('electricity-mix'), json(metadata));
+    expect((await failed(load(SOLAR))).code).toBe(JsonRpcErrorCode.ServiceUnavailable);
+  });
+});
+
+/** The upstream answers an incomplete view either way, depending on whether its default exists. */
+describe.each([
+  ['with another dataset and a 200', false],
+  ['with a 404', true],
+])('a view that is missing something, answered %s', (_, isMissing) => {
+  beforeEach(() => {
+    if (isMissing) {
+      upstream
+        .on(metadataPath('electricity-mix'), notPublished)
+        .on(csvPath('electricity-mix'), notPublished);
+      return;
+    }
+    // The default is filled in, and only what was recognized is repeated.
+    upstream.on(metadataPath('electricity-mix'), (request) => {
+      const filters = [...request.url.searchParams].filter(([name]) =>
+        EVERY_DIMENSION.includes(name),
+      );
+      const metadata = fixtureJson('electricity-mix.metadata.json');
+      return json({ ...metadata, activeFilters: Object.fromEntries(filters) })(request);
+    });
+    upstream.on(
+      csvPath('electricity-mix'),
+      csv(['entity,code,year,total_generation__twh\nFrance,FRA,2000,532.56\n']),
+    );
+  });
+
+  it('is refused by the data tools with every choice of every dimension', async () => {
+    const error = await failed(load('electricity-mix'));
+    expect(error).toMatchObject({
+      code: JsonRpcErrorCode.ValidationError,
+      data: { dataset: 'electricity-mix', reason: 'view_required' },
+    });
+    const { unset } = error.data as { unset: { choices: unknown[]; dimension: string }[] };
+    expect(unset.map(({ choices, dimension }) => [dimension, choices.length])).toEqual([
+      ['source', 14],
+      ['metric', 10],
+      ['frequency', 2],
+    ]);
+    for (const title of ['Fossil fuels', 'Per capita generation by source', 'Monthly']) {
+      expect(error.message).toContain(`(${title})`);
+    }
+    // Some clients show only the text, where a value has to survive being copied.
+    const { text } = await errorResult(error);
+    for (const value of ['fossil', 'by_source_per_capita', 'monthly']) {
+      expect(text).toContain(`\`${value}\``);
+    }
+  });
+
+  it('is refused for one unset dimension, naming only that one', async () => {
+    const error = await failed(load('electricity-mix?metric=share_of_generation&source=solar'));
+    expect(error.data).toMatchObject({
+      reason: 'view_required',
+      unset: [
+        {
+          choices: [
+            { title: 'Annual', value: 'annual' },
+            { title: 'Monthly', value: 'monthly' },
+          ],
+          dimension: 'frequency',
+          title: 'Frequency',
+        },
+      ],
+    });
+    expect(error.message).toContain('monthly (Monthly)');
+    expect(error.message).not.toContain('Fossil fuels');
+  });
+
+  it('is described by its dimensions, with no dataset behind it', async () => {
+    const described = await done(describeChart('electricity-mix?source=solar'));
+    expect(described).toMatchObject({
+      isComplete: false,
+      notices: [],
+      title: 'Electricity mix',
+    });
+    expect(described.dimensions.map(({ dimension }) => dimension)).toEqual(EVERY_DIMENSION);
+    expect(described).not.toHaveProperty('columns');
+    expect(described).not.toHaveProperty('redirectedFrom');
+    if (described.isComplete) throw new Error('The view is incomplete');
+    expect(described.unset.map(({ dimension }) => dimension)).toEqual(['metric', 'frequency']);
+    expect([...described.ref.view]).toEqual([['source', 'solar']]);
+  });
+
+  it.each([
+    [
+      'a misspelled dimension',
+      'electricity-mix?frequency=annual&metric=share_of_generation&sourc=solar',
+      ['no dimension sourc', 'source, metric, frequency'],
+    ],
+    [
+      'a misspelled choice',
+      'electricity-mix?frequency=annual&metric=share_of_generation&source=sollar',
+      ['no choice sollar', 'solar (Solar)'],
+    ],
+    [
+      'a misspelled choice in an incomplete view',
+      'electricity-mix?source=sollar',
+      ['no choice sollar', 'solar (Solar)'],
+    ],
+    [
+      'two mistakes at once',
+      'electricity-mix?frequency=daily&sourc=solar',
+      ['no dimension sourc', 'no choice daily', 'monthly (Monthly)'],
+    ],
+  ])('is refused for %s, by every tool', async (_case, dataset, parts) => {
+    for (const read of [load, describeChart]) {
+      const error = await failed(read(dataset));
+      expect(error).toMatchObject({
+        code: JsonRpcErrorCode.NotFound,
+        data: { dataset: 'electricity-mix', reason: 'unknown_view' },
+      });
+      for (const part of parts) expect(error.message).toContain(part);
+    }
+  });
+});
+
+describe('a combination the chart does not publish', () => {
+  it('is refused as such, once every part of it is known to exist', async () => {
+    const view = 'frequency=annual&metric=net_imports&source=solar';
+    for (const read of [load, describeChart]) {
+      const error = await failed(read(`electricity-mix?${view}`));
+      expect(error).toMatchObject({
+        code: JsonRpcErrorCode.NotFound,
+        data: { reason: 'unknown_view' },
+      });
+      expect(error.message).toContain(`does not publish the combination ${view}`);
+    }
+  });
+});
+
+describe('an unknown chart', () => {
+  it('is not found, when both the metadata and the lookup say so', async () => {
+    for (const read of [load, describeChart]) {
+      expect(await failed(read('no-such-chart'))).toMatchObject({
+        code: JsonRpcErrorCode.NotFound,
+        data: { dataset: 'no-such-chart', reason: 'dataset_not_found' },
+      });
+    }
+    // Its config would say nothing, and nothing was tried twice within one read.
+    expect(upstream.sent(configPath('no-such-chart'))).toHaveLength(0);
+    expect(upstream.sent(csvPath('no-such-chart'))).toHaveLength(1);
+  });
+});
+
+describe('a renamed chart', () => {
+  it('ends in the chart and view it moved to', async () => {
+    const loaded = await done(load('share-electricity-solar'));
+    expect(formatDatasetRef(loaded.ref)).toBe(SOLAR);
+    expect(loaded.notices).toEqual([]);
+    expect(loaded.table.columns[0]?.name).toBe('solar_share_of_electricity__pct');
+  });
+
+  it('says in its description what it was asked for', async () => {
+    const described = await done(describeChart('share-electricity-solar'));
+    expect(described).toMatchObject({
+      isComplete: true,
+      redirectedFrom: 'share-electricity-solar',
+      title: 'Share of electricity generation from solar',
+    });
+    expect(formatDatasetRef(described.ref)).toBe(SOLAR);
+    expect(described.dimensions).toHaveLength(3);
+    expect(upstream.sent(lookupPath('electricity-mix'))).toHaveLength(1);
+  });
+
+  it('keeps a parameter of the request over the one it moved with', async () => {
+    const outcome = await done(
+      charts.load(chart('share-electricity-solar?source=wind'), newCall()),
+    );
+    if (outcome.kind !== 'redirected') throw new Error('It should have been redirected');
+    expect(formatDatasetRef(outcome.ref)).toBe(
+      'electricity-mix?frequency=annual&metric=share_of_generation&source=wind',
+    );
+  });
+
+  it('is refused under its new name when the view it leads to is not published', async () => {
+    const error = await failed(load('share-electricity-solar?metric=net_imports'));
+    expect(error.data).toMatchObject({ dataset: 'electricity-mix', reason: 'unknown_view' });
+  });
+
+  it('is refused under its new name when the view it leads to is incomplete', async () => {
+    upstream
+      .on(metadataPath('old-mix'), movedTo(metadataPath('electricity-mix'), 'source=solar'))
+      .on(csvPath('old-mix'), movedTo(csvPath('electricity-mix'), 'source=solar'))
+      .on(lookupPath('old-mix'), notPublished);
+    const error = await failed(load('old-mix'));
+    expect(error.data).toMatchObject({ dataset: 'electricity-mix', reason: 'view_required' });
+    const described = await done(describeChart('old-mix'));
+    expect(described).toMatchObject({ isComplete: false, redirectedFrom: 'old-mix' });
+  });
+
+  it('is served from its new name while the old one still has a file', async () => {
+    upstream.on(
+      csvPath('share-electricity-solar'),
+      csv(['entity,code,year,old\nFrance,FRA,1,2\n']),
+    );
+    const { table } = await done(load('share-electricity-solar'));
+    expect(table.columns.map(({ name }) => name)).toEqual(['solar_share_of_electricity__pct']);
+  });
+
+  it.each(['/explorers/energy', '/energy'])(
+    'is not found when it now leads to %s, which is not requested',
+    async (target) => {
+      upstream
+        .on(metadataPath('old-energy'), redirect(target))
+        .on(csvPath('old-energy'), redirect(target))
+        .on(lookupPath('old-energy'), notPublished);
+      expect((await failed(load('old-energy'))).data).toMatchObject({
+        dataset: 'old-energy',
+        reason: 'dataset_not_found',
+      });
+      expect(upstream.sent(target)).toHaveLength(0);
+    },
+  );
+
+  it('is given up when it only leads on and on', async () => {
+    const names = ['a', 'b'].map(chart);
+    let reads = 0;
+    const error = await failed(
+      charts.followRedirects(chart('a'), () => {
+        reads += 1;
+        return Promise.resolve({ kind: 'redirected', ref: names[reads % 2] as ChartRef });
+      }),
+    );
+    expect(error).toMatchObject({
+      code: JsonRpcErrorCode.ServiceUnavailable,
+      data: { retryable: false },
+    });
+    expect(reads).toBeLessThanOrEqual(5);
+  });
+});
+
+describe('a description', () => {
+  it('documents every column without asking for a value', async () => {
+    const described = await done(describeChart('maternal-mortality'));
+    if (!described.isComplete) throw new Error('A chart with one view is complete');
+    expect(described.dimensions).toEqual([]);
+    const [mmr, region, ...rest] = described.columns;
+    expect(rest).toEqual([]);
+    expect(mmr).toMatchObject({
+      column: {
+        citation:
+          'UN MMEIG (2023); WHO Mortality Database (2026); UN, World Population Prospects (2024); Gapminder (2010) – with major processing by Our World in Data',
+        indicatorId: 1325528,
+        lastUpdated: '2026-10-13',
+        name: 'mmr',
+        role: 'observation',
+        timespan: '1751-2020',
+        title: 'Maternal mortality ratio',
+        unit: 'deaths per 100,000 live births',
+      },
+      nextUpdate: '2027-10-13',
+    });
+    expect(mmr?.fullCitation).toMatch(
+      /Gapminder, “Maternal mortality ratio V1” \[original data\]\.$/,
+    );
+    expect(mmr?.keyPoints).toMatch(/^Maternal deaths are defined as/);
+    expect(mmr?.processing).toMatch(/^- The dataset combines three sources/);
+    expect(region?.column).toMatchObject({ name: 'owid_region', role: 'label' });
+    for (const absent of ['keyPoints', 'nextUpdate', 'processing']) {
+      expect(region).not.toHaveProperty(absent);
+    }
+    expect(upstream.sent(csvPath('maternal-mortality'))).toHaveLength(0);
+  });
+
+  it('works for a chart whose values cannot be re-shared', async () => {
+    const described = await done(describeChart('homicide-rate'));
+    expect(described).toMatchObject({ isComplete: true, title: 'Homicide rate' });
+    expect(upstream.sent(csvPath('homicide-rate'))).toHaveLength(0);
+  });
+
+  it('warns of a column whose values were converted, with the indicator to compare', async () => {
+    const metadata = fixtureJson('life-expectancy.metadata.json');
+    metadata.columns.life_expectancy_0.conversionFactor = 1000;
+    upstream.on(metadataPath('life-expectancy'), json(metadata));
+    for (const read of [describeChart, load]) {
+      const { notices } = await done<{ notices: readonly string[] }>(read('life-expectancy'));
+      expect(notices).toHaveLength(1);
+      expect(notices[0]).toContain('life_expectancy_0');
+      expect(notices[0]).toContain('1000');
+      expect(notices[0]).toContain('indicator:1118466');
+    }
+  });
+
+  it('has nothing to warn of when the factor is 1', async () => {
+    const metadata = fixtureJson('life-expectancy.metadata.json');
+    metadata.columns.life_expectancy_0.conversionFactor = 1;
+    upstream.on(metadataPath('life-expectancy'), json(metadata));
+    expect((await done(describeChart('life-expectancy'))).notices).toEqual([]);
+  });
+});
+
+describe('what is kept', () => {
+  /** Requests a read adds to those already sent. */
+  async function added(read: () => Promise<unknown>): Promise<string[]> {
+    const before = upstream.requests.length;
+    await done(read());
+    return requested().slice(before);
+  }
+
+  it('is everything but the values, for an hour', async () => {
+    await done(load('life-expectancy'));
+    expect(await added(() => describeChart('life-expectancy'))).toEqual([]);
+
+    vi.setSystemTime(NOW + HOUR_MS - 1000);
+    expect(await added(() => describeChart('life-expectancy'))).toEqual([]);
+
+    vi.setSystemTime(NOW + HOUR_MS + 60_000);
+    expect((await added(() => describeChart('life-expectancy'))).toSorted()).toEqual([
+      '/grapher/life-expectancy.config.json',
+      '/grapher/life-expectancy.metadata.json?useColumnShortNames=true',
+      '/v1/mdim-downloads/life-expectancy.metadata.json',
+    ]);
+  });
+
+  it('is not metadata over five minutes old, when values are read beside it', async () => {
+    await done(describeChart('life-expectancy'));
+    vi.setSystemTime(NOW + 4 * 60_000);
+    expect(await added(() => load('life-expectancy'))).toEqual([
+      '/grapher/life-expectancy.csv?useColumnShortNames=true',
+    ]);
+
+    vi.setSystemTime(NOW + 6 * 60_000);
+    expect((await added(() => load('life-expectancy'))).toSorted()).toEqual([
+      '/grapher/life-expectancy.csv?useColumnShortNames=true',
+      '/grapher/life-expectancy.metadata.json?useColumnShortNames=true',
+    ]);
+  });
+
+  it('is the new name of a renamed chart', async () => {
+    await done(describeChart('share-electricity-solar'));
+    expect(await added(() => describeChart('share-electricity-solar'))).toEqual([]);
+    expect(await added(() => describeChart(SOLAR))).toEqual([]);
+
+    vi.setSystemTime(NOW + HOUR_MS + 60_000);
+    expect(await added(() => describeChart('share-electricity-solar'))).toContain(
+      '/grapher/share-electricity-solar.metadata.json?useColumnShortNames=true',
+    );
+  });
+
+  it('is enough to judge a view without another request', async () => {
+    await done(describeChart('electricity-mix'));
+    const before = upstream.requests.length;
+    expect((await failed(load('electricity-mix?source=solar'))).data).toMatchObject({
+      reason: 'view_required',
+    });
+    expect((await failed(load('electricity-mix?sourc=solar'))).data).toMatchObject({
+      reason: 'unknown_view',
+    });
+    expect((await done(describeChart('electricity-mix'))).isComplete).toBe(false);
+    expect(upstream.requests).toHaveLength(before);
+  });
+
+  it('is not an unknown name, which may exist by the next call', async () => {
+    await failed(describeChart('no-such-chart'));
+    upstream
+      .on(metadataPath('no-such-chart'), json(fixtureJson('life-expectancy.metadata.json')))
+      .on(configPath('no-such-chart'), json({}));
+    expect(await done(describeChart('no-such-chart'))).toMatchObject({ isComplete: true });
+  });
+});
+
+describe('reads at the same time', () => {
+  it('of one chart share its requests', async () => {
+    const [first, second] = await done(
+      Promise.all([describeChart('life-expectancy'), describeChart('life-expectancy')]),
+    );
+    expect(first).toEqual(second);
+    expect(upstream.requests).toHaveLength(3);
+  });
+
+  it('of two views share the lookup', async () => {
+    await done(Promise.all([describeChart(SOLAR), describeChart('electricity-mix')]));
+    expect(upstream.sent(lookupPath('electricity-mix'))).toHaveLength(1);
+  });
+});

@@ -1,0 +1,21 @@
+entity,code,year,life_expectancy_0
+Africa,OWID_AFR,1770,26.4
+Africa,OWID_AFR,1950,37.2455
+Africa,OWID_AFR,2000,53.667
+Africa,OWID_AFR,2023,63.8428
+France,FRA,1816,40.1
+France,FRA,1900,45.1
+France,FRA,1950,66.3819
+France,FRA,2000,79.0438
+France,FRA,2023,83.3253
+"Less developed regions, excluding China",,1950,40.0915
+"Less developed regions, excluding China",,2000,62.4501
+"Less developed regions, excluding China",,2023,70.2206
+"Less developed regions, excluding least developed countries",,1950,41.8909
+"Less developed regions, excluding least developed countries",,2000,66.6224
+"Less developed regions, excluding least developed countries",,2023,72.9367
+World,OWID_WRL,1770,28.5
+World,OWID_WRL,1900,32
+World,OWID_WRL,1950,46.3944
+World,OWID_WRL,2000,66.4333
+World,OWID_WRL,2023,73.1694

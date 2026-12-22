@@ -1,0 +1,57 @@
+{
+  "results": [
+    {
+      "title": "Child mortality rate (full)",
+      "indicator_id": 1027764,
+      "snippet": "",
+      "score": 0.9471228718757629,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/un/2025-04-25/long_run_child_mortality/long_run_child_mortality#child_mortality_rate_full",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/un/2025-04-25/long_run_child_mortality/long_run_child_mortality.parquet",
+        "run_sql_template": "SELECT country, year, child_mortality_rate_full FROM 'https://catalog.ourworldindata.org/grapher/un/2025-04-25/long_run_child_mortality/long_run_child_mortality.parquet' WHERE country = '??' LIMIT 100",
+        "column": "child_mortality_rate_full"
+      },
+      "catalog_path": "grapher/un/2025-04-25/long_run_child_mortality/long_run_child_mortality#child_mortality_rate_full",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Child mortality rate - Sex: all - Variant: estimates",
+      "indicator_id": 950974,
+      "snippet": "Share of children who die before reaching the age of 5.",
+      "score": 0.8961844444274902,
+      "metadata": {
+        "chart_count": 4,
+        "catalog_path": "grapher/un/2024-07-12/un_wpp/mortality_rate#mortality_rate__sex_all__age_0_4__variant_estimates",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/un/2024-07-12/un_wpp/mortality_rate.parquet",
+        "run_sql_template": "SELECT country, year, mortality_rate__sex_all__age_0_4__variant_estimates FROM 'https://catalog.ourworldindata.org/grapher/un/2024-07-12/un_wpp/mortality_rate.parquet' WHERE country = '??' LIMIT 100",
+        "column": "mortality_rate__sex_all__age_0_4__variant_estimates"
+      },
+      "catalog_path": "grapher/un/2024-07-12/un_wpp/mortality_rate#mortality_rate__sex_all__age_0_4__variant_estimates",
+      "n_charts": 4,
+      "description": "Share of children who die before reaching the age of 5.",
+      "popularity": 0.66467
+    },
+    {
+      "title": "Child mortality rate",
+      "indicator_id": 989105,
+      "snippet": "Population by country and year.",
+      "score": 0.8861166834831238,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/un/2024-09-16/long_run_child_mortality/long_run_child_mortality_selected#under_five_mortality_selected",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/un/2024-09-16/long_run_child_mortality/long_run_child_mortality_selected.parquet",
+        "run_sql_template": "SELECT country, year, under_five_mortality_selected FROM 'https://catalog.ourworldindata.org/grapher/un/2024-09-16/long_run_child_mortality/long_run_child_mortality_selected.parquet' WHERE country = '??' LIMIT 100",
+        "column": "under_five_mortality_selected"
+      },
+      "catalog_path": "grapher/un/2024-09-16/long_run_child_mortality/long_run_child_mortality_selected#under_five_mortality_selected",
+      "n_charts": 0,
+      "description": "Population by country and year.",
+      "popularity": 0
+    }
+  ],
+  "query": "child mortality",
+  "total_results": 5
+}
