@@ -1,80 +1,190 @@
 {
-  "chart": {
+  "title": {
     "title": "Electricity mix",
-    "citation": "Ember (2026); Ember (2026); Department for Business, Energy & Industrial Strategy of the UK (2023); Ember (2026); Energy Institute – Statistical Review of World",
-    "originalChartUrl": "https://ourworldindata.org/grapher/electricity-mix",
-    "selection": ["World"]
+    "titleVariant": ""
   },
   "dimensions": [
     {
-      "slug": "source",
       "name": "Source",
+      "slug": "source",
       "choices": [
-        { "slug": "total", "name": "Total" },
-        { "slug": "fossil", "name": "Fossil fuels" },
-        { "slug": "low_carbon", "name": "Low-carbon" },
-        { "slug": "renewables", "name": "Renewables" },
-        { "slug": "solar_and_wind", "name": "Solar and wind" },
-        { "slug": "coal", "name": "Coal" },
-        { "slug": "oil", "name": "Oil" },
-        { "slug": "gas", "name": "Gas" },
-        { "slug": "nuclear", "name": "Nuclear" },
-        { "slug": "hydro", "name": "Hydropower" },
-        { "slug": "wind", "name": "Wind" },
-        { "slug": "solar", "name": "Solar" },
-        { "slug": "bioenergy", "name": "Bioenergy" },
-        { "slug": "other_renewables", "name": "Other renewables" }
+        {
+          "name": "Total",
+          "slug": "total",
+          "group": "Aggregates"
+        },
+        {
+          "name": "Fossil fuels",
+          "slug": "fossil",
+          "group": "Aggregates",
+          "description": "Coal, oil, and gas"
+        },
+        {
+          "name": "Low-carbon",
+          "slug": "low_carbon",
+          "group": "Aggregates",
+          "description": "Nuclear and renewables"
+        },
+        {
+          "name": "Renewables",
+          "slug": "renewables",
+          "group": "Aggregates",
+          "description": "Hydropower, wind, solar, bioenergy, and other renewables"
+        },
+        {
+          "name": "Solar and wind",
+          "slug": "solar_and_wind",
+          "group": "Aggregates"
+        },
+        {
+          "name": "Coal",
+          "slug": "coal",
+          "group": "Individual sources"
+        },
+        {
+          "name": "Oil",
+          "slug": "oil",
+          "group": "Individual sources"
+        },
+        {
+          "name": "Gas",
+          "slug": "gas",
+          "group": "Individual sources"
+        },
+        {
+          "name": "Nuclear",
+          "slug": "nuclear",
+          "group": "Individual sources"
+        },
+        {
+          "name": "Hydropower",
+          "slug": "hydro",
+          "group": "Individual sources"
+        },
+        {
+          "name": "Wind",
+          "slug": "wind",
+          "group": "Individual sources"
+        },
+        {
+          "name": "Solar",
+          "slug": "solar",
+          "group": "Individual sources"
+        },
+        {
+          "name": "Bioenergy",
+          "slug": "bioenergy",
+          "group": "Individual sources"
+        },
+        {
+          "name": "Other renewables",
+          "slug": "other_renewables",
+          "group": "Individual sources",
+          "description": "Geothermal, wave, and tidal"
+        }
       ]
     },
     {
-      "slug": "metric",
       "name": "Metric",
+      "slug": "metric",
       "choices": [
-        { "slug": "generation", "name": "Generation" },
-        { "slug": "per_capita", "name": "Per capita generation" },
-        { "slug": "share_of_generation", "name": "Share of generation" },
-        { "slug": "demand", "name": "Demand" },
-        { "slug": "demand_per_capita", "name": "Per capita demand" },
-        { "slug": "net_imports", "name": "Net imports" },
-        { "slug": "imports_share", "name": "Net imports as a share of demand" },
-        { "slug": "carbon_intensity", "name": "Carbon intensity of electricity" },
-        { "slug": "by_source", "name": "Generation by source" },
-        { "slug": "by_source_per_capita", "name": "Per capita generation by source" }
+        {
+          "name": "Generation",
+          "slug": "generation",
+          "description": "Electricity generation, in terawatt-hours"
+        },
+        {
+          "name": "Per capita generation",
+          "slug": "per_capita",
+          "description": "Electricity generation per person, in kilowatt-hours"
+        },
+        {
+          "name": "Share of generation",
+          "slug": "share_of_generation",
+          "description": "Share of total electricity generation"
+        },
+        {
+          "name": "Demand",
+          "slug": "demand",
+          "description": "Electricity demand, in terawatt-hours"
+        },
+        {
+          "name": "Per capita demand",
+          "slug": "demand_per_capita",
+          "description": "Electricity demand per person, in kilowatt-hours"
+        },
+        {
+          "name": "Net imports",
+          "slug": "net_imports",
+          "description": "Imports minus exports, in terawatt-hours"
+        },
+        {
+          "name": "Net imports as a share of demand",
+          "slug": "imports_share",
+          "description": "Imports minus exports, as a percentage of electricity demand"
+        },
+        {
+          "name": "Carbon intensity of electricity",
+          "slug": "carbon_intensity",
+          "description": "Greenhouse gases emitted per unit of electricity generated, in grams of CO₂-equivalents per kilowatt-hour"
+        },
+        {
+          "name": "Generation by source",
+          "slug": "by_source",
+          "description": "Electricity generation broken down by source"
+        },
+        {
+          "name": "Per capita generation by source",
+          "slug": "by_source_per_capita",
+          "description": "Electricity generation per person, broken down by source"
+        }
       ]
     },
     {
-      "slug": "frequency",
       "name": "Frequency",
-      "choices": [{ "slug": "annual", "name": "Annual" }, { "slug": "monthly", "name": "Monthly" }]
+      "slug": "frequency",
+      "choices": [
+        {
+          "name": "Annual",
+          "slug": "annual"
+        },
+        {
+          "name": "Monthly",
+          "slug": "monthly"
+        }
+      ]
     }
   ],
-  "columns": {
-    "Electricity generation - TWh": {
-      "dimensions": { "frequency": "annual", "metric": "generation", "source": "total" },
-      "url": "https://ourworldindata.org/grapher/electricity-mix?frequency=annual&metric=generation&source=total",
-      "otherViews": [
-        {
-          "dimensions": { "frequency": "monthly", "metric": "generation", "source": "total" },
-          "url": "https://ourworldindata.org/grapher/electricity-mix?frequency=monthly&metric=generation&source=total"
-        }
-      ],
-      "titleShort": "Total electricity generation",
-      "titleLong": "Total electricity generation",
-      "descriptionShort": "Total electricity generated in each country or region, measured in terawatt-hours.",
-      "descriptionProcessing": "- Electricity data from 2000 onwards (and from 1990 onwards for European countries, including Turkey) comes from Ember. Earlier data comes from the Energy Institute.\n- For the World, data before 1965 (going back to 1900) comes from a historical reconstruction by Pinto et al. (2023).\n- For the United Kingdom, data for earlier years (going back to 1920) comes from estimates of generation by fuel published by the UK's Department for Energy Security and Net Zero (DESNZ). These cover total, coal, oil, gas and fossil generation up to 1984, and nuclear and hydro generation up to 1964, after which the sources above take over.",
-      "unit": "terawatt-hours",
-      "shortUnit": "TWh",
-      "timespan": "1900-2025",
-      "type": "Numeric",
-      "owidVariableId": 1295558,
-      "shortName": "total_generation__twh",
-      "lastUpdated": "2026-06-30",
-      "nextUpdate": "2027-06-30",
-      "citationShort": "Ember (2026) and other sources – with major processing by Our World in Data",
-      "citationLong": "Ember (2026); Energy Institute – Statistical Review of World Energy (2026); Pinto et al. (2023); Department for Energy Security and Net Zero of the UK (2023) – with major processing by Our World in Data. “Total electricity generation” [dataset]. Ember, “Yearly Electricity Data Europe”; Ember, “Yearly Electricity Data”; Energy Institute, “Statistical Review of World Energy”; Pinto et al., “Global historical electricity”; Department for Energy Security and Net Zero of the UK, “UK electricity capacity and generation by fuel between 1920 and 2020” [original data].",
-      "fullMetadata": "https://api.ourworldindata.org/v1/indicators/1295558.metadata.json"
+  "views": [
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "total",
+        "frequency": "annual"
+      },
+      "indicators": {
+        "y": [
+          {
+            "id": 1295558,
+            "catalogPath": "grapher/energy/2026-06-30/electricity_mix/electricity_mix#total_generation__twh"
+          }
+        ]
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "total",
+        "frequency": "monthly"
+      },
+      "indicators": {
+        "y": [
+          {
+            "id": 1295639,
+            "catalogPath": "grapher/energy/2026-06-30/electricity_mix/electricity_mix_monthly#total_generation__twh"
+          }
+        ]
+      }
     }
-  },
-  "dateDownloaded": "2026-12-15",
-  "activeFilters": {}
+  ]
 }

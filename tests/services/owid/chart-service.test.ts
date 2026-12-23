@@ -12,6 +12,7 @@ import { OwidClient } from '@/services/owid/owid-client.js';
 import { errorResult } from '../../helpers/error-result.js';
 import { csv, FakeUpstream, json, redirect } from '../../helpers/fake-upstream.js';
 import {
+  BIRTHS,
   configPath,
   csvPath,
   fixtureJson,
@@ -19,6 +20,7 @@ import {
   metadataPath,
   movedTo,
   newCall,
+  noDimensions,
   notPublished,
   SOLAR,
   serveOwid,
@@ -89,7 +91,7 @@ describe('a chart with one view', () => {
       '/grapher/life-expectancy.config.json',
       '/grapher/life-expectancy.csv?useColumnShortNames=true',
       '/grapher/life-expectancy.metadata.json?useColumnShortNames=true',
-      '/v1/mdim-downloads/life-expectancy.metadata.json',
+      '/multi-dim/life-expectancy.json',
     ]);
   });
 
@@ -149,7 +151,7 @@ describe('a complete view of a multi-view chart', () => {
     expect(requested().toSorted()).toEqual([
       `/grapher/electricity-mix.csv?${view}&useColumnShortNames=true`,
       `/grapher/electricity-mix.metadata.json?${view}&useColumnShortNames=true`,
-      '/v1/mdim-downloads/electricity-mix.metadata.json',
+      '/multi-dim/electricity-mix.json',
     ]);
   });
 
@@ -177,6 +179,85 @@ describe('a complete view of a multi-view chart', () => {
     delete metadata.activeFilters;
     upstream.on(metadataPath('electricity-mix'), json(metadata));
     expect((await failed(load(SOLAR))).code).toBe(JsonRpcErrorCode.ServiceUnavailable);
+  });
+});
+
+describe('a multi-view chart', () => {
+  it.each([
+    [
+      'electricity-mix',
+      'Electricity mix',
+      [
+        ['source', 'Source', 14],
+        ['metric', 'Metric', 10],
+        ['frequency', 'Frequency', 2],
+      ],
+    ],
+    [
+      'population-and-demography',
+      'Population & Demography',
+      [
+        ['indicator', 'Indicator', 22],
+        ['sex', 'Sex', 3],
+        ['age', 'Age', 52],
+        ['variant', 'Projection scenario', 4],
+      ],
+    ],
+    [
+      'women-political-leaders',
+      'Women political leaders',
+      [
+        ['leader', 'Role', 3],
+        ['period', 'Time', 2],
+        ['aggregation', 'Show', 2],
+      ],
+    ],
+  ])('lists every dimension of %s with its choices', async (slug, title, expected) => {
+    const described = await done(describeChart(slug));
+    expect(described).toMatchObject({ isComplete: false, notices: [], title });
+    const { dimensions } = described;
+    expect(
+      dimensions.map(({ choices, dimension, title }) => [dimension, title, choices.length]),
+    ).toEqual(expected);
+    for (const { choices } of dimensions) {
+      for (const choice of choices) expect(choice.title, choice.value).toBeTruthy();
+    }
+    expect((await failed(load(slug))).data).toMatchObject({ reason: 'view_required' });
+  });
+
+  it('is judged by that list when the upstream fills in the rest with a 200', async () => {
+    const { data, message } = await failed(load('population-and-demography?indicator=births'));
+    expect(data).toMatchObject({
+      dataset: 'population-and-demography',
+      reason: 'view_required',
+      unset: [{ dimension: 'sex' }, { dimension: 'age' }, { dimension: 'variant' }],
+    });
+    for (const choice of ['all (Both sexes)', 'under_5 (Under 5 years)', 'high (High)']) {
+      expect(message).toContain(choice);
+    }
+    expect(message).not.toContain('(Births)');
+  });
+
+  it.each([
+    ['?indicator=birhts', ['no choice birhts', 'births (Births)']],
+    ['?indicater=births', ['no dimension indicater', 'indicator, sex, age, variant']],
+    [
+      '?age=under_5&indicator=births&sex=all&variant=estimates',
+      ['does not publish the combination age=under_5&indicator=births&sex=all&variant=estimates'],
+    ],
+  ])('says what is wrong with %s', async (view, parts) => {
+    for (const read of [load, describeChart]) {
+      const error = await failed(read(`population-and-demography${view}`));
+      expect(error.data).toMatchObject({ reason: 'unknown_view' });
+      for (const part of parts) expect(error.message).toContain(part);
+    }
+  });
+
+  it('serves a view with every dimension set, without a word', async () => {
+    const loaded = await done(load(BIRTHS));
+    expect(loaded).toMatchObject({ isViewChecked: true, notices: [], title: 'Number of births' });
+    expect(formatDatasetRef(loaded.ref)).toBe(BIRTHS);
+    expect(tableRows(loaded.table)[0]).toEqual(['Nigeria', '2020', 7_218_484]);
   });
 });
 
@@ -366,7 +447,7 @@ describe('a renamed chart', () => {
     upstream
       .on(metadataPath('old-mix'), movedTo(metadataPath('electricity-mix'), 'source=solar'))
       .on(csvPath('old-mix'), movedTo(csvPath('electricity-mix'), 'source=solar'))
-      .on(lookupPath('old-mix'), notPublished);
+      .on(lookupPath('old-mix'), noDimensions);
     const error = await failed(load('old-mix'));
     expect(error.data).toMatchObject({ dataset: 'electricity-mix', reason: 'view_required' });
     const described = await done(describeChart('old-mix'));
@@ -388,7 +469,7 @@ describe('a renamed chart', () => {
       upstream
         .on(metadataPath('old-energy'), redirect(target))
         .on(csvPath('old-energy'), redirect(target))
-        .on(lookupPath('old-energy'), notPublished);
+        .on(lookupPath('old-energy'), noDimensions);
       expect((await failed(load('old-energy'))).data).toMatchObject({
         dataset: 'old-energy',
         reason: 'dataset_not_found',
@@ -493,7 +574,7 @@ describe('what is kept', () => {
     expect((await added(() => describeChart('life-expectancy'))).toSorted()).toEqual([
       '/grapher/life-expectancy.config.json',
       '/grapher/life-expectancy.metadata.json?useColumnShortNames=true',
-      '/v1/mdim-downloads/life-expectancy.metadata.json',
+      '/multi-dim/life-expectancy.json',
     ]);
   });
 

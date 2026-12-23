@@ -1,0 +1,97 @@
+{
+  "title": {
+    "title": "Women political leaders",
+    "titleVariant": ""
+  },
+  "dimensions": [
+    {
+      "name": "Role",
+      "slug": "leader",
+      "choices": [
+        {
+          "name": "Head of government",
+          "slug": "head_of_government",
+          "description": "Often the prime minister."
+        },
+        {
+          "name": "Head of state",
+          "slug": "head_of_state",
+          "description": "Often the president or a constitutional monarch."
+        },
+        {
+          "name": "Chief executive",
+          "slug": "chief_executive",
+          "description": "Either the head of government or the head of state, whoever has more power over the cabinet."
+        }
+      ]
+    },
+    {
+      "name": "Time",
+      "slug": "period",
+      "choices": [
+        {
+          "name": "By year",
+          "slug": "by_year",
+          "description": "Who held the office on December 31 of each year."
+        },
+        {
+          "name": "Ever",
+          "slug": "ever",
+          "description": "Whether a woman has held the office at least once since 1789."
+        }
+      ]
+    },
+    {
+      "name": "Show",
+      "slug": "aggregation",
+      "choices": [
+        {
+          "name": "By country",
+          "slug": "country"
+        },
+        {
+          "name": "By region",
+          "slug": "region"
+        }
+      ]
+    }
+  ],
+  "views": [
+    {
+      "dimensions": {
+        "leader": "chief_executive",
+        "period": "by_year",
+        "aggregation": "country"
+      },
+      "indicators": {
+        "y": [
+          {
+            "id": 1210054,
+            "display": {
+              "name": ""
+            },
+            "catalogPath": "grapher/democracy/2026-03-17/vdem/vdem_uni_without_regions#wom_hoe_vdem"
+          }
+        ]
+      }
+    },
+    {
+      "dimensions": {
+        "leader": "head_of_government",
+        "period": "by_year",
+        "aggregation": "country"
+      },
+      "indicators": {
+        "y": [
+          {
+            "id": 1210048,
+            "display": {
+              "name": ""
+            },
+            "catalogPath": "grapher/democracy/2026-03-17/vdem/vdem_uni_without_regions#wom_hog_vdem"
+          }
+        ]
+      }
+    }
+  ]
+}

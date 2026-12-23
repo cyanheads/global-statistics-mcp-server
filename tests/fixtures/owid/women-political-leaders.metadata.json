@@ -1,0 +1,39 @@
+{
+  "chart": {
+    "title": "Gender of the chief executive",
+    "subtitle": "“Chief executive” is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.",
+    "note": "Recorded on December 31 of each year.",
+    "citation": "V-Dem (2026)",
+    "originalChartUrl": "https://ourworldindata.org/grapher/women-political-leaders?useColumnShortNames=true",
+    "selection": [
+      "Sri Lanka",
+      "India",
+      "United Kingdom",
+      "Germany",
+      "New Zealand",
+      "Liberia",
+      "Brazil"
+    ]
+  },
+  "columns": {
+    "wom_hoe_vdem": {
+      "titleShort": "Woman chief executive (31st December)",
+      "titleLong": "Woman chief executive (31st December)",
+      "descriptionShort": "The variable denotes whether the chief executive of government in office on December 31 is a woman.",
+      "descriptionKey": "- The head of government is the chief officer of the executive branch of their country, often the prime minister (such as Germany’s Angela Merkel). The head of state is the chief public representative of their country, often the president (such as Mexico’s Claudia Sheinbaum) or a constitutional monarch. In many countries, they are the same person.\n- When the head of state and head of government hold equal power, the head of government is considered the chief executive.\n- The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.\n- Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.",
+      "descriptionProcessing": "Assigns the value based on the gender of the most powerful chief: either Head of state or Head of government.\n\nUses gender from HOS:\n  - If head of state is more powerful than head of government, and head of state is the head of the executive.\n  - If head of state is also head of government.\n  - If head of government is less powerful than head of state.\n\nUses HOG if:\n  - If head of state is less powerful than head of government\n\nWe derive this indicator from V-Dem indicators: `v2exfemhos`, `v2exfemhog`, `v2ex_hosw`, and `v2ex_hogw`.\n\nWe correct V-Dem’s data where it codes a woman as a man:\n\n- Heads of state: Moldova in 2020 (Maia Sandu), Mongolia in 1953 (Sükhbaataryn Yanjmaa), and Switzerland in 2024 (Viola Amherd). V-Dem names the first two women itself, and codes the gender of the Swiss president in every other year.\n- Heads of government: Latvia in 2014–2015 (Laimdota Straujuma), whom V-Dem names itself, and the Philippines in 1986, where V-Dem keeps the outgoing prime minister for the whole year although Corazon Aquino held both offices from March.\n- Collective heads of state with women members and no single member holding the most power, which V-Dem’s coding rules count as a woman: the Presidency of Bosnia and Herzegovina in 2022–2025, China in 1968–1971 and 1976–1977, and Sudan’s Sovereignty Council in 2019–2020.\n\nWe also correct one case where V-Dem codes a man as a woman: the head of state of Côte d’Ivoire in 1932, Dieudonné Reste, the colonial governor.\n\n### Data imputation\nUnlike most indicators in this dataset, this one is not extended back in time with the data of the historical entity a country was part of. Who led a country is a fact about that country rather than about the power that ruled its territory earlier, so the years before a country appears in V-Dem’s data are left empty.",
+      "unit": "",
+      "timespan": "1789-2025",
+      "type": "String",
+      "owidVariableId": 1210054,
+      "shortName": "wom_hoe_vdem",
+      "lastUpdated": "2026-03-17",
+      "nextUpdate": "2027-03-17",
+      "citationShort": "V-Dem (2026) – processed by Our World in Data",
+      "citationLong": "V-Dem (2026) – processed by Our World in Data. “Woman chief executive (31st December)” [dataset]. V-Dem, “Democracy report v16” [original data].",
+      "fullMetadata": "https://api.ourworldindata.org/v1/indicators/1210054.metadata.json"
+    }
+  },
+  "dateDownloaded": "2026-12-22",
+  "activeFilters": {}
+}

@@ -1,0 +1,458 @@
+{
+  "title": {
+    "title": "Population & Demography",
+    "titleVariant": ""
+  },
+  "dimensions": [
+    {
+      "name": "Indicator",
+      "slug": "indicator",
+      "choices": [
+        {
+          "name": "Population",
+          "slug": "population",
+          "group": "Population",
+          "description": "Total number of people living in a country or region."
+        },
+        {
+          "name": "Population by age group",
+          "slug": "population_broad",
+          "group": "Population",
+          "description": "Population totals broken down into broad age brackets."
+        },
+        {
+          "name": "Annual population change",
+          "slug": "population_change",
+          "group": "Population",
+          "description": "Absolute year-over-year change in the number of people."
+        },
+        {
+          "name": "Population growth rate",
+          "slug": "growth_rate",
+          "group": "Population",
+          "description": "Percentage change in population from one year to the next."
+        },
+        {
+          "name": "Natural population growth rate",
+          "slug": "natural_change_rate",
+          "group": "Population",
+          "description": "Births minus deaths per 1,000 people, excluding migration."
+        },
+        {
+          "name": "Population density",
+          "slug": "population_density",
+          "group": "Population",
+          "description": "Number of people per square kilometer of land area."
+        },
+        {
+          "name": "Fertility rate",
+          "slug": "fertility_rate",
+          "group": "Fertility & births",
+          "description": "Average number of children a woman is expected to have over her lifetime."
+        },
+        {
+          "name": "Births",
+          "slug": "births",
+          "group": "Fertility & births",
+          "description": "Total number of live births per year."
+        },
+        {
+          "name": "Birth rate",
+          "slug": "birth_rate",
+          "group": "Fertility & births",
+          "description": "Live births per 1,000 people per year."
+        },
+        {
+          "name": "Deaths",
+          "slug": "deaths",
+          "group": "Mortality",
+          "description": "Total number of deaths per year."
+        },
+        {
+          "name": "Death rate",
+          "slug": "death_rate",
+          "group": "Mortality",
+          "description": "Deaths per 1,000 people per year."
+        },
+        {
+          "name": "Child deaths",
+          "slug": "child_deaths",
+          "group": "Mortality",
+          "description": "Number of children who die before their fifth birthday."
+        },
+        {
+          "name": "Child mortality rate",
+          "slug": "child_mortality_rate",
+          "group": "Mortality",
+          "description": "Share of newborns who die before reaching age 5."
+        },
+        {
+          "name": "Infant deaths",
+          "slug": "infant_deaths",
+          "group": "Mortality",
+          "description": "Number of children who die before their first birthday."
+        },
+        {
+          "name": "Infant mortality rate",
+          "slug": "infant_mortality_rate",
+          "group": "Mortality",
+          "description": "Share of newborns who die before reaching age 1."
+        },
+        {
+          "name": "Life expectancy",
+          "slug": "life_expectancy",
+          "group": "Mortality",
+          "description": "Average number of remaining years a person is expected to live at a given age."
+        },
+        {
+          "name": "Age structure",
+          "slug": "age_structure",
+          "group": "Age & sex structure",
+          "description": "Distribution of the population across age groups."
+        },
+        {
+          "name": "Dependency ratio",
+          "slug": "dependency_ratio",
+          "group": "Age & sex structure",
+          "description": "People in dependent age groups (children and older adults) per 100 working-age people."
+        },
+        {
+          "name": "Median age",
+          "slug": "median_age",
+          "group": "Age & sex structure",
+          "description": "Age that divides the population into two equally sized halves."
+        },
+        {
+          "name": "Net migration",
+          "slug": "net_migration",
+          "group": "Migration",
+          "description": "Annual number of immigrants minus emigrants."
+        },
+        {
+          "name": "Net migration rate",
+          "slug": "net_migration_rate",
+          "group": "Migration",
+          "description": "Net migration per 1,000 people per year."
+        },
+        {
+          "name": "Sex ratio",
+          "slug": "sex_ratio",
+          "group": "Age & sex structure",
+          "description": "Number of males per 100 females in the population."
+        }
+      ]
+    },
+    {
+      "name": "Sex",
+      "slug": "sex",
+      "choices": [
+        {
+          "name": "Both sexes",
+          "slug": "all"
+        },
+        {
+          "name": "Female",
+          "slug": "female"
+        },
+        {
+          "name": "Male",
+          "slug": "male"
+        }
+      ],
+      "presentation": {
+        "type": "toggle-buttons"
+      }
+    },
+    {
+      "name": "Age",
+      "slug": "age",
+      "choices": [
+        {
+          "name": "Total",
+          "slug": "all"
+        },
+        {
+          "name": "Under 1 year",
+          "slug": "under_1"
+        },
+        {
+          "name": "Under 5 years",
+          "slug": "under_5"
+        },
+        {
+          "name": "Under 15 years",
+          "slug": "under_15"
+        },
+        {
+          "name": "Under 25 years",
+          "slug": "under_25"
+        },
+        {
+          "name": "Total dependency ratio",
+          "slug": "total"
+        },
+        {
+          "name": "Youth dependency ratio",
+          "slug": "youth"
+        },
+        {
+          "name": "Old-age dependency ratio",
+          "slug": "old"
+        },
+        {
+          "name": "15–49 years",
+          "slug": "ages_15_49"
+        },
+        {
+          "name": "15–64 years",
+          "slug": "ages_15_64"
+        },
+        {
+          "name": "15+ years",
+          "slug": "ages_15_plus"
+        },
+        {
+          "name": "18+ years",
+          "slug": "ages_18_plus"
+        },
+        {
+          "name": "At age 1",
+          "slug": "at_age_1"
+        },
+        {
+          "name": "1–4 years",
+          "slug": "ages_1_4"
+        },
+        {
+          "name": "5–9 years",
+          "slug": "ages_5_9"
+        },
+        {
+          "name": "10–14 years",
+          "slug": "ages_10_14"
+        },
+        {
+          "name": "15–19 years",
+          "slug": "ages_15_19"
+        },
+        {
+          "name": "20–29 years",
+          "slug": "ages_20_29"
+        },
+        {
+          "name": "30–39 years",
+          "slug": "ages_30_39"
+        },
+        {
+          "name": "40–49 years",
+          "slug": "ages_40_49"
+        },
+        {
+          "name": "50–59 years",
+          "slug": "ages_50_59"
+        },
+        {
+          "name": "60–69 years",
+          "slug": "ages_60_69"
+        },
+        {
+          "name": "70–79 years",
+          "slug": "ages_70_79"
+        },
+        {
+          "name": "80–89 years",
+          "slug": "ages_80_89"
+        },
+        {
+          "name": "90–99 years",
+          "slug": "ages_90_99"
+        },
+        {
+          "name": "100+ years",
+          "slug": "ages_100_plus"
+        },
+        {
+          "name": "At birth",
+          "slug": "at_birth"
+        },
+        {
+          "name": "At age 5",
+          "slug": "at_age_5"
+        },
+        {
+          "name": "At age 10",
+          "slug": "at_age_10"
+        },
+        {
+          "name": "At age 15",
+          "slug": "at_age_15"
+        },
+        {
+          "name": "At age 20",
+          "slug": "at_age_20"
+        },
+        {
+          "name": "At age 30",
+          "slug": "at_age_30"
+        },
+        {
+          "name": "At age 40",
+          "slug": "at_age_40"
+        },
+        {
+          "name": "At age 50",
+          "slug": "at_age_50"
+        },
+        {
+          "name": "At age 60",
+          "slug": "at_age_60"
+        },
+        {
+          "name": "At age 70",
+          "slug": "at_age_70"
+        },
+        {
+          "name": "At age 80",
+          "slug": "at_age_80"
+        },
+        {
+          "name": "At age 90",
+          "slug": "at_age_90"
+        },
+        {
+          "name": "At age 100 and over",
+          "slug": "at_age_100_plus"
+        },
+        {
+          "name": "Women aged 10-14 years",
+          "slug": "women_aged_10_14"
+        },
+        {
+          "name": "Women aged 15-19 years",
+          "slug": "women_aged_15_19"
+        },
+        {
+          "name": "Women aged 20-24 years",
+          "slug": "women_aged_20_24"
+        },
+        {
+          "name": "Women aged 25-29 years",
+          "slug": "women_aged_25_29"
+        },
+        {
+          "name": "Women aged 30-34 years",
+          "slug": "women_aged_30_34"
+        },
+        {
+          "name": "Women aged 35-39 years",
+          "slug": "women_aged_35_39"
+        },
+        {
+          "name": "Women aged 40-44 years",
+          "slug": "women_aged_40_44"
+        },
+        {
+          "name": "Women aged 45-49 years",
+          "slug": "women_aged_45_49"
+        },
+        {
+          "name": "Women aged 50-54 years",
+          "slug": "women_aged_50_54"
+        },
+        {
+          "name": "None",
+          "slug": "none"
+        },
+        {
+          "name": "Aged 15",
+          "slug": "aged_15"
+        },
+        {
+          "name": "Aged 65",
+          "slug": "aged_65"
+        },
+        {
+          "name": "Aged 80",
+          "slug": "aged_80"
+        }
+      ]
+    },
+    {
+      "name": "Projection scenario",
+      "slug": "variant",
+      "choices": [
+        {
+          "name": "None",
+          "slug": "estimates",
+          "description": "Historical estimates only, without future projections"
+        },
+        {
+          "name": "Low",
+          "slug": "low",
+          "description": "Lower fertility than the medium variant"
+        },
+        {
+          "name": "Medium",
+          "slug": "medium",
+          "description": "UN's central projection"
+        },
+        {
+          "name": "High",
+          "slug": "high",
+          "description": "Higher fertility than the medium variant"
+        }
+      ],
+      "description": "Projection scenarios share the same mortality and migration assumptions but differ in their fertility assumptions.",
+      "presentation": {
+        "type": "toggle-buttons"
+      }
+    }
+  ],
+  "views": [
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      },
+      "indicators": {
+        "y": [
+          {
+            "id": 951674,
+            "display": {
+              "name": "all years"
+            },
+            "catalogPath": "grapher/un/2024-07-12/un_wpp/population#population__sex_all__age_all__variant_estimates"
+          }
+        ]
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "all",
+        "variant": "low",
+        "indicator": "population"
+      },
+      "indicators": {
+        "y": [
+          {
+            "id": 951679,
+            "display": {
+              "name": "all years"
+            },
+            "catalogPath": "grapher/un/2024-07-12/un_wpp/population#population__sex_all__age_all__variant_low"
+          },
+          {
+            "id": 951674,
+            "display": {
+              "name": "all years"
+            },
+            "catalogPath": "grapher/un/2024-07-12/un_wpp/population#population__sex_all__age_all__variant_estimates"
+          }
+        ]
+      }
+    }
+  ]
+}

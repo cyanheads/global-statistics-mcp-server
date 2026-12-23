@@ -1,7 +1,7 @@
 /**
  * @fileoverview Our World in Data as the captured responses show it, traps included: a view it can't
- * read is answered with another dataset and a 200, and a lookup with nothing to list with a page of
- * HTML. A test replaces single answers with {@link FakeUpstream.on}.
+ * read is answered with another dataset and a 200, and a missing indicator with a page of HTML. A
+ * test replaces single answers with {@link FakeUpstream.on}.
  * @module tests/helpers/owid-site
  */
 
@@ -13,10 +13,14 @@ import { readFixture } from './owid-fixtures.js';
 /** The one complete view of `electricity-mix` there are fixtures for. */
 export const SOLAR = 'electricity-mix?frequency=annual&metric=share_of_generation&source=solar';
 
+/** The one complete view of `population-and-demography` there are fixtures for. */
+export const BIRTHS =
+  'population-and-demography?age=all&indicator=births&sex=all&variant=estimates';
+
 export const metadataPath = (slug: string) => `/grapher/${slug}.metadata.json`;
 export const csvPath = (slug: string) => `/grapher/${slug}.csv`;
 export const configPath = (slug: string) => `/grapher/${slug}.config.json`;
-export const lookupPath = (slug: string) => `/v1/mdim-downloads/${slug}.metadata.json`;
+export const lookupPath = (slug: string) => `/multi-dim/${slug}.json`;
 export const recordPath = (id: number) => `/v1/indicators/${id}.metadata.json`;
 export const valuesPath = (id: number) => `/v1/indicators/${id}.data.json`;
 
@@ -31,6 +35,13 @@ export const csvFixture = (file: string): Reply => csv([readFixture(file)]);
 
 /** The site's 404 for a chart or view it doesn't publish. */
 export const notPublished: Reply = json(fixtureText('not-found.json'), { status: 404 });
+
+/** The site's 404 for the dimensions of a chart that has one view, or doesn't exist. */
+export const noDimensions: Reply = status(
+  404,
+  { 'content-type': 'text/plain;charset=UTF-8' },
+  'Not found',
+);
 
 /** The page the API host answers a path with when it has nothing there. */
 export const notFoundPage: Reply = status(
@@ -79,6 +90,25 @@ export function movedTo(path: string, view: string): Reply {
 /** The default view of `electricity-mix`, sent when no dimension is given. */
 const DEFAULT_VIEW_CSV = 'entity,code,year,total_generation__twh\nFrance,FRA,2000,532.56\n';
 
+/**
+ * What {@link BIRTHS} is answered with when some of its dimensions are left out: the same dataset,
+ * with only the ones given repeated. Any other choice isn't published.
+ */
+const birthsMetadata: Reply = (request) => {
+  const metadata = fixtureJson('population-and-demography.births.metadata.json');
+  const given = Object.keys(metadata.activeFilters).filter((name) =>
+    request.url.searchParams.has(name),
+  );
+  if (given.some((name) => request.url.searchParams.get(name) !== metadata.activeFilters[name])) {
+    return notPublished(request);
+  }
+  const activeFilters = Object.fromEntries(
+    given.map((name) => [name, metadata.activeFilters[name]]),
+  );
+  return json({ ...metadata, activeFilters })(request);
+};
+const birthsCsv = csvFixture('population-and-demography.births.csv');
+
 /** Puts every chart and indicator there are fixtures for in place. */
 export function serveOwid(upstream: FakeUpstream): FakeUpstream {
   const solarView = 'frequency=annual&metric=share_of_generation&source=solar';
@@ -86,7 +116,7 @@ export function serveOwid(upstream: FakeUpstream): FakeUpstream {
     upstream
       .on(metadataPath(slug), jsonFixture(`${slug}.metadata.json`))
       .on(configPath(slug), jsonFixture('maternal-mortality.config.json'))
-      .on(lookupPath(slug), notFoundPage);
+      .on(lookupPath(slug), noDimensions);
   }
   return upstream
     .on(csvPath('life-expectancy'), csvFixture('life-expectancy.csv'))
@@ -111,15 +141,32 @@ export function serveOwid(upstream: FakeUpstream): FakeUpstream {
     )
     .on(configPath('electricity-mix'), notPublished)
     .on(lookupPath('electricity-mix'), jsonFixture('electricity-mix.dimensions.json'))
+    .on(metadataPath('population-and-demography'), birthsMetadata)
+    .on(csvPath('population-and-demography'), birthsCsv)
+    .on(configPath('population-and-demography'), notPublished)
+    .on(
+      lookupPath('population-and-demography'),
+      jsonFixture('population-and-demography.dimensions.json'),
+    )
+    .on(
+      metadataPath('women-political-leaders'),
+      jsonFixture('women-political-leaders.metadata.json'),
+    )
+    .on(csvPath('women-political-leaders'), notPublished)
+    .on(configPath('women-political-leaders'), notPublished)
+    .on(
+      lookupPath('women-political-leaders'),
+      jsonFixture('women-political-leaders.dimensions.json'),
+    )
     .on(
       metadataPath('share-electricity-solar'),
       movedTo(metadataPath('electricity-mix'), solarView),
     )
     .on(csvPath('share-electricity-solar'), movedTo(csvPath('electricity-mix'), solarView))
-    .on(lookupPath('share-electricity-solar'), notFoundPage)
+    .on(lookupPath('share-electricity-solar'), noDimensions)
     .on(metadataPath('no-such-chart'), notPublished)
     .on(csvPath('no-such-chart'), notPublished)
-    .on(lookupPath('no-such-chart'), notFoundPage)
+    .on(lookupPath('no-such-chart'), noDimensions)
     .on(recordPath(1118466), jsonFixture('indicator-1118466.metadata.json'))
     .on(valuesPath(1118466), jsonFixture('indicator-1118466.data.json'))
     .on(recordPath(1325528), jsonFixture('indicator-1325528.metadata.json'))

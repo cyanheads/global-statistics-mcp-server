@@ -1,121 +1,148 @@
 {
-  "chart": {
+  "title": {
     "title": "Poverty",
-    "citation": "World Bank Poverty and Inequality Platform (2026)",
-    "originalChartUrl": "https://ourworldindata.org/grapher/poverty",
-    "selection": ["Mozambique", "Nigeria", "Bangladesh", "Indonesia", "Bolivia", "Poland"]
+    "titleVariant": "World Bank"
   },
   "dimensions": [
     {
-      "slug": "indicator",
       "name": "Indicator",
+      "slug": "indicator",
       "choices": [
         {
+          "name": "Share in poverty",
           "slug": "headcount_ratio",
-          "name": "Share in poverty"
+          "description": "The share of the population living below the selected poverty line"
         },
         {
+          "name": "Number in poverty",
           "slug": "headcount",
-          "name": "Number in poverty"
+          "description": "The number of people living below the selected poverty line"
         }
       ]
     },
     {
-      "slug": "poverty_line",
       "name": "Poverty line",
+      "slug": "poverty_line",
       "choices": [
         {
+          "name": "$1 a day",
           "slug": "_100",
-          "name": "$1 a day"
+          "group": "Individual poverty lines",
+          "description": "Around $30 per month"
         },
         {
+          "name": "$3 a day",
           "slug": "_300",
-          "name": "$3 a day"
+          "group": "Individual poverty lines",
+          "description": "The International Poverty Line set by the World Bank to measure extreme poverty (around $90 per month)"
         },
         {
+          "name": "$4.20 a day",
           "slug": "_420",
-          "name": "$4.20 a day"
+          "group": "Individual poverty lines",
+          "description": "Set by the World Bank to reflect national definitions in lower-middle-income countries (around $130 per month)"
         },
         {
+          "name": "$8.30 a day",
           "slug": "_830",
-          "name": "$8.30 a day"
+          "group": "Individual poverty lines",
+          "description": "Set by the World Bank to reflect national definitions in upper-middle-income countries (around $250 per month)"
         },
         {
+          "name": "$10 a day",
           "slug": "_1000",
-          "name": "$10 a day"
+          "group": "Individual poverty lines",
+          "description": "Around $300 per month"
         },
         {
+          "name": "$20 a day",
           "slug": "_2000",
-          "name": "$20 a day"
+          "group": "Individual poverty lines",
+          "description": "Around $600 per month"
         },
         {
+          "name": "$30 a day",
           "slug": "_3000",
-          "name": "$30 a day"
+          "group": "Individual poverty lines",
+          "description": "Around $900 per month"
         },
         {
+          "name": "$40 a day",
           "slug": "_4000",
-          "name": "$40 a day"
+          "group": "Individual poverty lines",
+          "description": "Around $1,200 per month"
         },
         {
+          "name": "Below each poverty line",
           "slug": "multiple_lines",
-          "name": "Below each poverty line"
+          "group": "Multiple poverty lines",
+          "description": "See how poverty has changed over time at eight poverty lines, from $1 to $40 a day"
         },
         {
+          "name": "Distribution between poverty lines",
           "slug": "distribution",
-          "name": "Distribution between poverty lines"
+          "group": "Multiple poverty lines",
+          "description": "See how the distribution of incomes has changed over time, or compare it across countries"
         }
-      ]
+      ],
+      "description": "In international dollars, adjusted for inflation and differences in living costs between countries."
     },
     {
-      "slug": "survey_comparability",
       "name": "Breaks in data",
+      "slug": "survey_comparability",
       "choices": [
         {
+          "name": "Don't show",
           "slug": "no_spells",
-          "name": "Don't show"
+          "description": "One line per country, better for making broad comparisons across several countries"
         },
         {
+          "name": "Show",
           "slug": "spells",
-          "name": "Show"
+          "description": "One line per comparable period, better for understanding trends within individual countries"
         }
-      ]
+      ],
+      "description": "The data provider reports where trends in countries are affected by changes in survey methods or by a switch between income and consumption data. These breaks can be shown in the chart."
     }
   ],
-  "columns": {
-    "Share of population in poverty ($3 a day, 2021 prices)": {
+  "views": [
+    {
       "dimensions": {
         "indicator": "headcount_ratio",
         "poverty_line": "_300",
         "survey_comparability": "no_spells"
       },
-      "url": "https://ourworldindata.org/grapher/poverty?indicator=headcount_ratio&poverty_line=_300&survey_comparability=no_spells",
-      "otherViews": [
-        {
-          "dimensions": {
-            "indicator": "headcount_ratio",
-            "poverty_line": "multiple_lines",
-            "survey_comparability": "no_spells"
-          },
-          "url": "https://ourworldindata.org/grapher/poverty?indicator=headcount_ratio&poverty_line=multiple_lines&survey_comparability=no_spells"
+      "indicators": {
+        "y": [
+          {
+            "id": 1317781,
+            "catalogPath": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_ratio__ppp_version_2021__poverty_line_300__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+          }
+        ],
+        "color": {
+          "id": 900801,
+          "catalogPath": "grapher/regions/2023-01-01/regions/regions#owid_region"
         }
-      ],
-      "titleShort": "Share of population in poverty ($3 a day)",
-      "titleLong": "Share of population in poverty ($3 a day)",
-      "descriptionShort": "Percentage of population living in households with an income or consumption below $3 per day.",
-      "descriptionProcessing": "For most countries in the dataset, estimates relate to disposable income or consumption, for all available years. Several countries, however, have a mix of income and consumption data points, with both data types sometimes available for particular years.\n\nIn most of our charts, we present the data with some data points dropped to present a single series for each country. This allows us to make readable visualizations that combine multiple countries. In choosing which data points to keep, we strike a balance between maintaining comparability over time and showing as long a time series as possible. As such, the exact approach varies across countries.",
-      "unit": "%",
-      "shortUnit": "%",
-      "timespan": "1963-2026",
-      "type": "Numeric",
-      "owidVariableId": 1317781,
-      "shortName": "headcount_ratio__ppp_version_2021__poverty_line_300__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
-      "lastUpdated": "2026-09-22",
-      "nextUpdate": "2027-03-21",
-      "citationShort": "World Bank Poverty and Inequality Platform (2026) – with major processing by Our World in Data",
-      "citationLong": "World Bank Poverty and Inequality Platform (2026) – with major processing by Our World in Data. “Share of population in poverty ($3 a day) – World Bank” [dataset]. World Bank Poverty and Inequality Platform, “World Bank Poverty and Inequality Platform (PIP) 20260922_2021, 20260922_2017” [original data].",
-      "fullMetadata": "https://api.ourworldindata.org/v1/indicators/1317781.metadata.json"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount_ratio",
+        "poverty_line": "_100",
+        "survey_comparability": "no_spells"
+      },
+      "indicators": {
+        "y": [
+          {
+            "id": 1317773,
+            "catalogPath": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_ratio__ppp_version_2021__poverty_line_100__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+          }
+        ],
+        "color": {
+          "id": 900801,
+          "catalogPath": "grapher/regions/2023-01-01/regions/regions#owid_region"
+        }
+      }
     }
-  },
-  "dateDownloaded": "2026-12-17",
-  "activeFilters": {}
+  ]
 }

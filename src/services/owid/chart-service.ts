@@ -95,8 +95,8 @@ const MetadataSchema = z.object({
     .transform((columns) => new Map(Object.entries(columns))),
 });
 
+/** The configuration of a multi-view chart, reduced to what a view is chosen from. */
 const DimensionsSchema = z.object({
-  chart: z.object({ title: optionalText }).nullish(),
   dimensions: z
     .array(
       z.object({
@@ -106,6 +106,7 @@ const DimensionsSchema = z.object({
       }),
     )
     .nullish(),
+  title: z.object({ title: optionalText }).nullish(),
 });
 
 /** Only whether there is a config matters: a chart with one view has one of its own. */
@@ -138,7 +139,7 @@ type KnownViews =
   /** The chart has several views, and the lookup has no list of them. */
   | { readonly kind: 'unlisted' };
 
-/** What the lookup alone says. Its 404 is the same page for a one-view chart and an unknown slug. */
+/** What the lookup alone says. Its 404 is the same for a chart with one view and an unknown slug. */
 type Lookup =
   KnownViews | { readonly kind: 'missing' } | { readonly error: McpError; readonly kind: 'failed' };
 
@@ -438,8 +439,9 @@ export class ChartService {
   }
 
   /**
-   * Asks for a multi-view chart's dimensions. It never throws for a failure of the upstream, since a
-   * chart can often be served without them.
+   * Asks for a multi-view chart's dimensions, in the file the site's own pages read them from. The
+   * API's `mdim-downloads` lists the same ones, but not for every chart. It never throws for a
+   * failure of the upstream, since a chart can often be served without them.
    */
   async #lookUp(slug: string, call: OwidCall): Promise<Lookup> {
     const known = this.#views.get(slug);
@@ -447,13 +449,13 @@ export class ChartService {
     try {
       return await this.#lookupLoads.run(slug, withinViewCheck(call), async (shared) => {
         const answer = await this.#client.getJson(
-          { host: 'api', path: `/v1/mdim-downloads/${slug}.metadata.json` },
+          { host: 'site', path: `/multi-dim/${slug}.json` },
           DimensionsSchema,
           shared,
         );
         if (answer.kind === 'missing') return { kind: 'missing' };
         if (answer.kind !== 'ok') throw refused(answer);
-        const { chart, dimensions } = answer.value;
+        const { dimensions, title } = answer.value;
         if (!dimensions || dimensions.length === 0) return { kind: 'missing' };
         const listed: KnownViews = {
           dimensions: dimensions.map(({ choices, name, slug: dimension }) => ({
@@ -462,7 +464,7 @@ export class ChartService {
             title: name,
           })),
           kind: 'listed',
-          title: chart?.title,
+          title: title?.title,
         };
         this.#views.set(slug, listed, approximateByteSize(listed));
         return listed;

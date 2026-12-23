@@ -1,0 +1,36 @@
+{
+  "chart": {
+    "subtitle": "",
+    "citation": "UN, World Population Prospects (2024)",
+    "originalChartUrl": "https://ourworldindata.org/grapher/population-and-demography?age=all&indicator=births&sex=all&variant=estimates&useColumnShortNames=true",
+    "selection": [
+      "China",
+      "India",
+      "United States",
+      "Indonesia",
+      "Pakistan",
+      "Nigeria",
+      "Brazil",
+      "Japan"
+    ]
+  },
+  "columns": {
+    "births__sex_all__age_all__variant_estimates": {
+      "titleShort": "Number of births",
+      "titleLong": "Number of births - UN WPP",
+      "descriptionShort": "Number of live births in a calendar year.",
+      "unit": "births",
+      "timespan": "1950-2023",
+      "type": "Numeric",
+      "owidVariableId": 950616,
+      "shortName": "births__sex_all__age_all__variant_estimates",
+      "lastUpdated": "2024-07-12",
+      "nextUpdate": "2027-07-12",
+      "citationShort": "UN, World Population Prospects (2024) – processed by Our World in Data",
+      "citationLong": "UN, World Population Prospects (2024) – processed by Our World in Data. “Number of births – UN WPP” [dataset]. United Nations, “World Population Prospects”; United Nations, “World Population Prospects – Interim Update” [original data].",
+      "fullMetadata": "https://api.ourworldindata.org/v1/indicators/950616.metadata.json"
+    }
+  },
+  "dateDownloaded": "2026-12-22",
+  "activeFilters": { "indicator": "births", "sex": "all", "age": "all", "variant": "estimates" }
+}

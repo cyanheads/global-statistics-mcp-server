@@ -28,7 +28,7 @@ import {
   lookupPath,
   metadataPath,
   newCall,
-  notFoundPage,
+  noDimensions,
   notPublished,
   restrictedCsv,
   SOLAR,
@@ -92,7 +92,7 @@ function answerWithDefault(activeFilters: Record<string, string>): void {
 }
 
 describe.each<[string, Reply]>([
-  ['answers with a 404', notFoundPage],
+  ['answers with a 404', noDimensions],
   ['answers with a 503', down],
   ['is blocked by the edge', blockedByEdge],
   ['sends another shape', garbage],
@@ -170,7 +170,7 @@ describe('when the dimension lookup has no list', () => {
   });
 
   it('keeps what the config says of a chart the lookup does not know', async () => {
-    upstream.on(lookupPath('electricity-mix'), notFoundPage);
+    upstream.on(lookupPath('electricity-mix'), noDimensions);
     expect((await done(describeChart(SOLAR))).notices).toEqual([UNCHECKED]);
     expect((await done(describeChart(SOLAR))).notices).toEqual([UNCHECKED]);
     expect(upstream.sent(lookupPath('electricity-mix'))).toHaveLength(1);
