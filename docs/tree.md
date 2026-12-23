@@ -1,6 +1,6 @@
 # global-statistics-mcp-server - Directory Structure
 
-Generated on: 2026-12-22 19:22:44
+Generated on: 2026-12-23 01:10:11
 
 ```text
 global-statistics-mcp-server/
@@ -25,6 +25,7 @@ global-statistics-mcp-server/
 │   └── settings.json
 ├── changelog/
 │   ├── 0.1.x/
+│   ├── 0.2.x/
 │   └── template.md
 ├── docs/
 │   └── design.md
@@ -135,6 +136,7 @@ global-statistics-mcp-server/
 │   ├── list-skills.ts
 │   ├── prune-musl-packages.ts
 │   ├── release-github.ts
+│   ├── review-group-names.ts
 │   └── tree.ts
 ├── skills/
 │   └── global-statistics-guide/
@@ -181,6 +183,7 @@ global-statistics-mcp-server/
 │   │   │   └── table-records.ts
 │   │   └── owid/
 │   │       ├── data/
+│   │       │   ├── country-groups.json
 │   │       │   └── regions.json
 │   │       ├── annotations.ts
 │   │       ├── byte-lru-cache.ts
@@ -235,6 +238,9 @@ global-statistics-mcp-server/
 │   │       ├── maternal-mortality.metadata.json
 │   │       ├── not-found.html
 │   │       ├── not-found.json
+│   │       ├── population-and-demography.births.csv
+│   │       ├── population-and-demography.births.metadata.json
+│   │       ├── population-and-demography.dimensions.json
 │   │       ├── population-with-un-projections.csv
 │   │       ├── population-with-un-projections.metadata.json
 │   │       ├── poverty-comparable-surveys.csv
@@ -251,7 +257,9 @@ global-statistics-mcp-server/
 │   │       ├── search-none.json
 │   │       ├── search-past-the-end.json
 │   │       ├── search-unknown-parameter.json
-│   │       └── unknown-topic.json
+│   │       ├── unknown-topic.json
+│   │       ├── women-political-leaders.dimensions.json
+│   │       └── women-political-leaders.metadata.json
 │   ├── helpers/
 │   │   ├── build-table.ts
 │   │   ├── dataset-tool.ts
@@ -307,6 +315,9 @@ global-statistics-mcp-server/
 │   │   │   ├── time-input.test.ts
 │   │   │   └── tool-switches.test.ts
 │   │   └── instructions.test.ts
+│   ├── scripts/
+│   │   ├── build-regions.test.ts
+│   │   └── review-group-names.test.ts
 │   ├── services/
 │   │   ├── canvas/
 │   │   │   └── column-names.test.ts

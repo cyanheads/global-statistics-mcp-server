@@ -1,6 +1,6 @@
 {
   "name": "@cyanheads/global-statistics-mcp-server",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "mcpName": "io.github.cyanheads/global-statistics-mcp-server",
   "description": "Search Our World in Data charts and indicators, compare countries over time, and rank them via MCP. STDIO or Streamable HTTP.",
   "type": "module",
