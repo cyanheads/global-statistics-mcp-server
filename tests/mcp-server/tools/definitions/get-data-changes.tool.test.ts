@@ -6,7 +6,12 @@
 
 import { describe, expect, it } from 'vitest';
 import { serveChart, type ToolInput, withOwid } from '../../../helpers/dataset-tool.js';
-import { type ChangeResult, readData, rowNames } from '../../../helpers/expected-data.js';
+import {
+  type ChangeResult,
+  type DataResult,
+  readData,
+  rowNames,
+} from '../../../helpers/expected-data.js';
 import { csv, json } from '../../../helpers/fake-upstream.js';
 import {
   csvFixture,
@@ -18,7 +23,7 @@ import {
   metadataPath,
   SOLAR,
 } from '../../../helpers/owid-site.js';
-import { COWS, serveCows } from '../../../helpers/small-chart.js';
+import { COUNTED, COWS, EXPECTED, serveCows, serveHerds } from '../../../helpers/small-chart.js';
 import { failOnUnhandledRejections } from '../../../helpers/virtual-time.js';
 
 const upstream = withOwid();
@@ -127,6 +132,28 @@ describe('the change in each named entity', () => {
     });
   });
 
+  it('has no percentage where the values go as far below zero as the start is above it', async () => {
+    serveValues(['France,FRA,1990,-1.5', 'France,FRA,2000,1.2', 'France,FRA,2020,1.8']);
+    const input = { dataset: LIFE, entities: ['France'], from: '2000' };
+    expect(await onlyChange(input)).toEqual({
+      change: 0.6,
+      end: { time: '2020', value: 1.8 },
+      percentChangeOmitted: 'crosses_zero',
+      start: { time: '2000', value: 1.2 },
+    });
+  });
+
+  it('has no percentage in a score that is below zero anywhere', async () => {
+    const lines = ['France,FRA,2000,2', 'France,FRA,2020,3', 'Peru,PER,2000,-1'];
+    serveValues(lines, { shortUnit: '', unit: '' });
+    expect(await onlyChange({ dataset: LIFE, entities: ['France'] })).toEqual({
+      change: 1,
+      end: { time: '2020', value: 3 },
+      percentChangeOmitted: 'no_true_zero',
+      start: { time: '2000', value: 2 },
+    });
+  });
+
   it('in a text column shows both labels and no change', async () => {
     serveValues(['France,FRA,1990,Closed autocracy', 'France,FRA,2020,3'], {
       type: 'Ordinal',
@@ -173,7 +200,7 @@ describe('the change in each named entity', () => {
       const page = await readData({ dataset: VS_GDP, ...input });
       expect(page).not.toHaveProperty('changes');
       expect(page).not.toHaveProperty('sharedPeriod');
-      expect(page.notice).toBeUndefined();
+      expect(page.notice ?? '').not.toMatch(/change|times differ/);
     }
   });
 
@@ -187,6 +214,43 @@ describe('the change in each named entity', () => {
       ['population_historical', 0],
     ]);
     expect(page.notice ?? '').not.toContain('left out');
+  });
+});
+
+describe('a former state', () => {
+  /** Who a row or a change says it is about. */
+  const whoIs = ({ code, entity, isFormer, kind }: ChangeResult | DataResult['rows'][number]) => ({
+    ...(code !== undefined && { code }),
+    entity,
+    ...(isFormer !== undefined && { isFormer }),
+    kind,
+  });
+
+  it('is marked in each of its rows and changes, and nothing else is', async () => {
+    serveCows(upstream(), [
+      ...['USSR,OWID_USS,1980,27', 'USSR,OWID_USS,1990,29', 'Russia,RUS,1980,14'],
+      ...['World,OWID_WRL,1980,450', 'Scotland,,1980,4', 'South Yemen,,1980,3'],
+    ]);
+    const entities = ['USSR', 'Russia', 'World', 'Scotland', 'South Yemen'];
+    const page = await readData({ dataset: COWS, entities });
+    const [russia, scotland, yemen, world] = [
+      { code: 'RUS', entity: 'Russia', kind: 'country' },
+      { entity: 'Scotland', kind: 'other' },
+      { entity: 'South Yemen', kind: 'other' },
+      { code: 'OWID_WRL', entity: 'World', kind: 'aggregate' },
+    ];
+    const ussr = { code: 'OWID_USS', entity: 'USSR', isFormer: true, kind: 'country' };
+    expect(page.rows.map(whoIs)).toEqual([russia, scotland, yemen, ussr, ussr, world]);
+    const results = page.changes?.flatMap((item) => item.results.map(whoIs)) ?? [];
+    expect(results).toHaveLength(5);
+    expect(results).toEqual(expect.arrayContaining([russia, scotland, yemen, ussr, world]));
+  });
+
+  it('is marked on the real chart when no entity is named, too', async () => {
+    serveChart(upstream(), VS_GDP);
+    const { rows } = await readData({ dataset: VS_GDP });
+    const marked = rows.filter((row) => 'isFormer' in row);
+    expect(rowNames({ rows: marked })).toEqual(['USSR 1950', 'USSR 2022']);
   });
 });
 
@@ -405,6 +469,263 @@ describe('a projection', () => {
     });
     expect(changes[PROJECTED]?.percentChange).toBe(0.153680324609);
     expect(page.notice).not.toContain('No change is given');
+    expect(page.notice).toBe(
+      'Start and end times differ, and no row has a value in more than one of these columns, so their changes have no period in common.',
+    );
+  });
+
+  it('has no change in a period without one, whatever was observed then', async () => {
+    serveChart(upstream(), POPULATION);
+    const input = { dataset: POPULATION, entities: ['France'], from: '1950', to: '2022' };
+    const alone = await readData({ ...input, columns: [PROJECTED] });
+    expect(alone.changes).toEqual([{ column: PROJECTED, results: [] }]);
+    expect(alone.columns.map(({ name }) => name)).toEqual([PROJECTED]);
+    expect(alone).toMatchObject({ rows: [], totalCount: 0 });
+    const both = await readData({ ...input, columns: [ESTIMATES, PROJECTED] });
+    expect(both.changes).toMatchObject([
+      { column: ESTIMATES, results: [{ change: 24394290 }] },
+      { column: PROJECTED, results: [] },
+    ]);
+    expect(both).not.toHaveProperty('sharedPeriod');
+    expect(both.notice).toBeUndefined();
+  });
+
+  it('starts at its own value when the period starts among the projections', async () => {
+    serveChart(upstream(), POPULATION);
+    const input = { dataset: POPULATION, entities: ['France'], from: '2024' };
+    const page = await readData({ ...input, columns: [PROJECTED] });
+    expect(page.changes?.[0]?.results[0]).toEqual({
+      change: 102272,
+      code: 'FRA',
+      end: { time: '2025', value: 66650804 },
+      entity: 'France',
+      kind: 'country',
+      percentChange: 0.153680324609,
+      start: { time: '2024', value: 66548532 },
+    });
+    expect(page.columns.map(({ name }) => name)).toEqual([PROJECTED]);
+    expect(page.credit.citations.flatMap(({ columns }) => columns)).toEqual([PROJECTED]);
+  });
+});
+
+describe('a projection with the observed column it continues', () => {
+  const names = ({ columns }: DataResult) => columns.map(({ name }) => name);
+  const credited = ({ credit }: DataResult) => credit.citations.flatMap(({ columns }) => columns);
+  const since2022 = { dataset: POPULATION, from: '2022' };
+  const FRANCE_FROM_ESTIMATE = {
+    change: 373392,
+    code: 'FRA',
+    end: { time: '2025', value: 66650804 },
+    entity: 'France',
+    kind: 'country',
+    percentChange: 0.563377459579,
+    start: { column: ESTIMATES, time: '2022', value: 66277412 },
+  };
+
+  it('is measured from the first value in the period, which can be observed', async () => {
+    serveChart(upstream(), POPULATION);
+    const columns = [ESTIMATES, PROJECTED];
+    const page = await readData({ ...since2022, columns, entities: ['France'] });
+    expect(page.changes).toEqual([
+      {
+        column: ESTIMATES,
+        results: [
+          {
+            change: 161416,
+            code: 'FRA',
+            end: { time: '2023', value: 66438828 },
+            entity: 'France',
+            kind: 'country',
+            percentChange: 0.243546021381,
+            start: { time: '2022', value: 66277412 },
+          },
+        ],
+      },
+      { column: PROJECTED, results: [FRANCE_FROM_ESTIMATE] },
+    ]);
+    // The estimates are a part of that change, not another period to compare it with.
+    expect(page).not.toHaveProperty('sharedPeriod');
+    expect(page.notice).toBeUndefined();
+    expect(names(page)).toEqual(columns);
+    expect(page.rows.map(({ time, values }) => [time, Object.keys(values)])).toEqual([
+      ['2022', [ESTIMATES]],
+      ['2023', [ESTIMATES]],
+      ['2024', [PROJECTED]],
+      ['2025', [PROJECTED]],
+    ]);
+  });
+
+  it('is described and credited with it when only the projection was asked for', async () => {
+    serveChart(upstream(), POPULATION);
+    const input = { ...since2022, columns: [PROJECTED], entities: ['France'] };
+    // `readData` checks that the table of rows has no column for the estimates.
+    const page = await readData(input);
+    expect(page.changes).toEqual([{ column: PROJECTED, results: [FRANCE_FROM_ESTIMATE] }]);
+    expect(page.rows.map(({ time, values }) => [time, values])).toEqual([
+      ['2024', { [PROJECTED]: 66548532 }],
+      ['2025', { [PROJECTED]: 66650804 }],
+    ]);
+    expect(page.totalCount).toBe(2);
+    expect(page.columns.map(({ isProjection, name }) => [name, isProjection])).toEqual([
+      [ESTIMATES, false],
+      [PROJECTED, true],
+    ]);
+    expect(credited(page).sort()).toEqual([ESTIMATES, PROJECTED].sort());
+
+    // The second page has no changes, and so nothing from the other column.
+    const next = await readData({ ...input, limit: 1, offset: 1 });
+    expect(names(next)).toEqual([PROJECTED]);
+    expect(credited(next)).toEqual([PROJECTED]);
+  });
+
+  it('is compared between entities over both columns', async () => {
+    serveHerds(upstream(), [
+      ...['Chad,TCD,2000,10,', 'Chad,TCD,2010,11,', 'Chad,TCD,2030,,12', 'Chad,TCD,2050,,14'],
+      ...['Peru,PER,2010,20,', 'Peru,PER,2030,,22', 'Peru,PER,2060,,25'],
+    ]);
+    const columns = [COUNTED, EXPECTED];
+    const input = { columns, dataset: COWS, entities: ['Chad', 'Peru'] };
+    const page = await readData({ ...input, from: '2000' });
+    expect(page.sharedPeriod).toEqual({ from: '2010', to: '2030' });
+    expect(page.notice).toBe(
+      'Start and end times differ. Pass from 2010 and to 2030 to measure every change over the same period.',
+    );
+    const same = await readData({ ...input, ...page.sharedPeriod });
+    expect(same.changes?.[1]?.results).toMatchObject([
+      { end: { time: '2030', value: 12 }, start: { column: COUNTED, time: '2010', value: 11 } },
+      { end: { time: '2030', value: 22 }, start: { column: COUNTED, time: '2010', value: 20 } },
+    ]);
+    expect(same).not.toHaveProperty('sharedPeriod');
+    expect(same.notice).toBeUndefined();
+  });
+
+  it('says so when no time could end the change of every entity', async () => {
+    serveHerds(upstream(), [
+      ...['Chad,TCD,2000,1,', 'Chad,TCD,2030,,2'],
+      ...['Peru,PER,2000,3,', 'Peru,PER,2040,,4'],
+    ]);
+    const input = { columns: [EXPECTED], dataset: COWS, entities: ['Chad', 'Peru'] };
+    const page = await readData({ ...input, from: '2000' });
+    expect(page).not.toHaveProperty('sharedPeriod');
+    expect(page.notice).toBe(
+      'Start and end times differ, and there is no time at which every change could end, since one in a projection ends at a projected value. Leave out what does not overlap to compare the rest over one period.',
+    );
+  });
+
+  it('shows the observed column among the rows when it was asked for, filled or not', async () => {
+    const rows = ['Chad,TCD,2030,,2', 'Peru,PER,2000,3,', 'Peru,PER,2030,,4'];
+    serveHerds(upstream(), rows);
+    const input = { dataset: COWS, entities: ['Chad', 'Peru'], from: '2000', limit: 1 };
+    // The one row is Chad's, which was never counted. `readData` checks the headings of the table.
+    const both = await readData({ ...input, columns: [COUNTED, EXPECTED] });
+    expect(rowNames(both)).toEqual(['Chad 2030']);
+    expect(both.changes?.[1]?.results[1]?.start.column).toBe(COUNTED);
+    const one = await readData({ ...input, columns: [EXPECTED] });
+    expect(names(one)).toEqual(names(both));
+  });
+
+  it('starts at its own value where both columns have one', async () => {
+    serveHerds(upstream(), ['Chad,TCD,2010,1,', 'Chad,TCD,2019,2,3', 'Chad,TCD,2050,,6']);
+    const input = { columns: [EXPECTED], dataset: COWS, entities: ['Chad'] };
+    const own = await readData({ ...input, from: '2019' });
+    expect(own.changes?.[0]?.results[0]?.start).toEqual({ time: '2019', value: 3 });
+    expect(names(own)).toEqual([EXPECTED]);
+    const observed = await readData({ ...input, from: '2010' });
+    expect(observed.changes?.[0]?.results[0]?.start).toEqual({
+      column: COUNTED,
+      time: '2010',
+      value: 1,
+    });
+  });
+
+  it('starts at the first projection when the period has no start', async () => {
+    serveHerds(upstream(), ['Chad,TCD,2010,1,', 'Chad,TCD,2030,,3', 'Chad,TCD,2050,,6']);
+    const input = { columns: [EXPECTED], dataset: COWS, entities: ['Chad'], to: '2050' };
+    const page = await readData(input);
+    expect(page.changes?.[0]?.results[0]).toMatchObject({
+      change: 3,
+      start: { time: '2030', value: 3 },
+    });
+    expect(page.changes?.[0]?.results[0]?.start).not.toHaveProperty('column');
+    expect(names(page)).toEqual([EXPECTED]);
+  });
+
+  it('has no percentage where the values of either go too far below zero', async () => {
+    const input = { columns: [EXPECTED], dataset: COWS, entities: ['Chad'] };
+    const start = 'Chad,TCD,2000,9,';
+    // The projection reaches as far below zero as the start is above it, and the counts never do.
+    serveHerds(upstream(), [start, 'Chad,TCD,2030,,-9', 'Chad,TCD,2050,,2']);
+    const page = await readData({ ...input, from: '2000' });
+    expect(page.changes?.[0]?.results[0]).toMatchObject({
+      change: -7,
+      percentChangeOmitted: 'crosses_zero',
+      start: { column: COUNTED },
+    });
+  });
+
+  it('has none where only the observed values do, unless it starts at a projection', async () => {
+    const input = { columns: [EXPECTED], dataset: COWS, entities: ['Chad'] };
+    const rows = ['Chad,TCD,1990,-30,', 'Chad,TCD,2000,9,', 'Chad,TCD,2030,,4', 'Chad,TCD,2050,,6'];
+    serveHerds(upstream(), rows);
+    const joined = await readData({ ...input, from: '2000' });
+    expect(joined.changes?.[0]?.results[0]).toMatchObject({
+      change: -3,
+      percentChangeOmitted: 'crosses_zero',
+    });
+    const own = await readData({ ...input, from: '2030' });
+    expect(own.changes?.[0]?.results[0]).toMatchObject({ change: 2, percentChange: 50 });
+  });
+
+  it('brings the notes of both columns, and warns of a break in either', async () => {
+    const note = { entities: ['Chad'], text: 'New census.', time: 2005 };
+    serveHerds(upstream(), ['Chad,TCD,2000,1,', 'Chad,TCD,2010,2,', 'Chad,TCD,2030,,3'], {
+      [COUNTED]: { annotations: [note] },
+    });
+    const input = { columns: [EXPECTED], dataset: COWS, entities: ['Chad'] };
+    const page = await readData({ ...input, from: '2000' });
+    expect(page.annotations).toEqual([
+      { columns: [COUNTED], entities: ['Chad'], from: '2005', text: 'New census.', to: '2005' },
+    ]);
+    expect(page.notice).toMatch(/^The change for Chad crosses a break in method/);
+    // Neither bears on a change that starts after the census.
+    const after = await readData({ ...input, from: '2010' });
+    expect(after.changes?.[0]?.results[0]?.start.column).toBe(COUNTED);
+    expect(after.annotations).toEqual([]);
+    expect(after.notice).toBeUndefined();
+  });
+
+  it('compares the seasons of the times it joins', async () => {
+    serveHerds(
+      upstream(),
+      ['Chad,TCD,2000-01,1,', 'Chad,TCD,2000-06,2,', 'Chad,TCD,2030-06,,3'],
+      {},
+      'month',
+    );
+    const input = { columns: [EXPECTED], dataset: COWS, entities: ['Chad'] };
+    expect((await readData({ ...input, from: '2000' })).notice).toBe(
+      'A change here runs from 2000-01 to 2030-06, two different parts of the year, so the seasons can account for some of it. Pass from 2000-06 to compare the same month.',
+    );
+    expect((await readData({ ...input, from: '2000-06' })).notice).toBeUndefined();
+  });
+
+  it.each([{ titleShort: 'Cattle' }, { unit: 'herds' }])(
+    'is measured alone where the observed column is of something else: %j',
+    async (other) => {
+      const rows = ['Chad,TCD,2000,1,', 'Chad,TCD,2030,,3', 'Chad,TCD,2050,,6'];
+      serveHerds(upstream(), rows, { [COUNTED]: other });
+      const input = { columns: [EXPECTED], dataset: COWS, entities: ['Chad'], from: '2000' };
+      const page = await readData(input);
+      expect(page.changes?.[0]?.results[0]?.start).toEqual({ time: '2030', value: 3 });
+      expect(names(page)).toEqual([EXPECTED]);
+    },
+  );
+
+  it('is not measured when only the latest value is read', async () => {
+    serveHerds(upstream(), ['Chad,TCD,2000,1,', 'Chad,TCD,2030,,3', 'Chad,TCD,2050,,6']);
+    const input = { columns: [EXPECTED], dataset: COWS, entities: ['Chad'], from: '2000' };
+    const latest = await readData({ ...input, latest_only: true });
+    expect(latest).not.toHaveProperty('changes');
+    expect(names(latest)).toEqual([EXPECTED]);
   });
 });
 
@@ -556,5 +877,50 @@ describe('a note on comparability', () => {
       },
     ]);
     expect((await readData({ dataset: DAILY, to: '2021-02-12' })).annotations).toEqual([]);
+  });
+});
+
+describe('a change that is not all real', () => {
+  it('because it crosses breaks in method is named in the notice', async () => {
+    const dataset = servePoverty('no_spells', 'poverty');
+    const page = await readData({ dataset, entities: ['India', 'Ethiopia'] });
+    expect(page.notice).toContain(
+      'The change for India crosses a break in method, so part of it can come from the new method and not from real change. annotations says when each break was.',
+    );
+    expect(page.annotations).toMatchObject([
+      { entities: ['India'], from: '2011' },
+      { entities: ['India'], from: '2022' },
+    ]);
+  });
+
+  it('because it runs from one season to another says how to compare the same month', async () => {
+    const rows = ['Chad,TCD,2015-01,1', 'Chad,TCD,2015-06,30', 'Chad,TCD,2026-06,35'];
+    serveCows(upstream(), rows, { kind: 'month' });
+    const input = { dataset: COWS, entities: ['Chad'] };
+    expect((await readData(input)).notice).toBe(
+      'A change here runs from 2015-01 to 2026-06, two different parts of the year, so the seasons can account for some of it. Pass from 2015-06 to compare the same month.',
+    );
+    expect((await readData({ ...input, from: '2015-06' })).notice).toBeUndefined();
+  });
+
+  it.each([
+    ['that month is the end', ['2026-01', '2026-06']],
+    ['the series begins after it', ['2015-08', '2026-06']],
+    ['it has no value', ['2015-01', '2015-08', '2026-06']],
+  ])('because of the season names no month to start in when %s', async (_, months) => {
+    // Peru has a value in every month asked about, so the dataset does write them.
+    const others = ['2015-06', '2026-06'].map((month) => `Peru,PER,${month},1`);
+    const rows = months.map((month, index) => `Chad,TCD,${month},${index}`);
+    serveCows(upstream(), [...rows, ...others], { kind: 'month' });
+    const { notice } = await readData({ dataset: COWS, entities: ['Chad'] });
+    expect(notice).toContain('Choose times in the same month of their years to rule that out.');
+    expect(notice).not.toContain('Pass from');
+  });
+
+  it('between places with other times advises on the month in general', async () => {
+    const rows = ['Chad,TCD,2015-01,1', 'Chad,TCD,2026-06,35', 'Peru,PER,2015-06,1'];
+    serveCows(upstream(), rows, { kind: 'month' });
+    const { notice } = await readData({ dataset: COWS, entities: ['Chad', 'Peru'] });
+    expect(notice).toContain('Choose times in the same month of their years to rule that out.');
   });
 });

@@ -36,7 +36,7 @@ export const searchIndicatorsTool = tool(TOOL, {
   input: z.object({
     query: searchText
       .regex(/\S/, 'Expected some words to look for')
-      .describe('What the indicator measures, such as "share of electricity from solar".'),
+      .describe('What the indicator measures, such as "average years of schooling".'),
     limit: limitInput.schema,
   }),
   output: z.object({

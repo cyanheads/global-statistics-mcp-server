@@ -118,8 +118,8 @@ describe('a record', () => {
     expect(entities).toEqual([
       { code: 'OWID_AFR', kind: 'aggregate', name: 'Africa' },
       { code: 'FRA', kind: 'country', name: 'France' },
-      { kind: 'other', name: 'Less developed regions, excluding China' },
-      { kind: 'other', name: 'Less developed regions, excluding least developed countries' },
+      { kind: 'aggregate', name: 'Less developed regions, excluding China' },
+      { kind: 'aggregate', name: 'Less developed regions, excluding least developed countries' },
       { code: 'OWID_WRL', kind: 'aggregate', name: 'World' },
     ]);
     expect(timeAxis.kind).toBe('year');

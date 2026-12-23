@@ -17,7 +17,7 @@ export const RANKING_RECOVERY = {
     'Choose a numeric column, or read the categories with globalstats_get_data. A category that only labels each entity, such as its region, needs a column with values beside it in columns.',
   column_required: 'Pass one of the column names in this message as column.',
   unknown_region:
-    'Use a region name suggested in this message, such as Africa, European Union (27) or High-income countries.',
+    'Use a region name suggested in this message, such as Africa, European Union (27) or High-income countries. For a group that is not a listed region, such as the G7, leave within out and name its members in entities: positions gives the value and rank of each.',
 } as const;
 
 /** `data.reason` of the errors a ranking declares. */

@@ -21,7 +21,7 @@ import {
   jsonFixture,
   lookupPath,
   metadataPath,
-  notFoundPage,
+  noDimensions,
   serveOwid,
 } from './owid-site.js';
 import { done } from './virtual-time.js';
@@ -67,7 +67,7 @@ export function serveChart(
     .on(metadataPath(slug), metadata)
     .on(csvPath(slug), csv)
     .on(configPath(slug), jsonFixture('maternal-mortality.config.json'))
-    .on(lookupPath(slug), notFoundPage);
+    .on(lookupPath(slug), noDimensions);
 }
 
 async function run(tool: AnyTool, input: ToolInput, signal?: AbortSignal) {
@@ -103,6 +103,6 @@ export function noticeOf({
   // It comes after the result, set off by two blank lines.
   const [, trailer = ''] = text.split('\n\n\n');
   if (notice === undefined) expect(trailer).not.toMatch(/^> /m);
-  else expect(readText(trailer)).toContain(`> ${notice}`);
+  else expect(readText(trailer)).toContain(`> ${notice.replaceAll('\n', '\n> ')}`);
   return notice;
 }

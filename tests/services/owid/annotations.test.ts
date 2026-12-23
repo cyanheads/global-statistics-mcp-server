@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   type AnnotationRecord,
+  crossesBreak,
   type EntitySpan,
   mergeAnnotations,
   parseEntityAnnotationsMap,
@@ -254,5 +255,32 @@ describe('scoping to a change', () => {
   it('keeps a year-long break on daily data that starts inside that year', () => {
     const spans = [span('India', '2020-03-01', '2021-03-01')];
     expect(kept(breakAt(2020), spans, { isChange: true, kind: 'day' })).toEqual(['Break.']);
+  });
+});
+
+describe('crossesBreak', () => {
+  const crosses = (record: AnnotationRecord, first: string, last: string) =>
+    crossesBreak(readAnnotations([record], 'year'), {
+      ...span('India', first, last),
+      isChange: true,
+    });
+
+  it.each([
+    ['a break between them', { text: 'x', time: 2012 }, true],
+    ['a break at the end', { text: 'x', time: 2020 }, true],
+    ['a break at the start', { text: 'x', time: 2010 }, false],
+    ['a break after both', { text: 'x', time: 2021 }, false],
+    ['a break elsewhere', { entities: ['Chad'], text: 'x', time: 2012 }, false],
+    ['a period that holds the end alone', { text: 'x', time: 2015, timeEnd: 2025 }, true],
+    ['a period that holds the start alone', { text: 'x', time: 2005, timeEnd: 2015 }, true],
+    ['a period that holds both', { text: 'x', time: 2005, timeEnd: 2025 }, false],
+    ['a period that holds neither', { text: 'x', time: 2012, timeEnd: 2015 }, false],
+    ['a note for every time', { text: 'x' }, false],
+  ])('with %s, between 2010 and 2020', (_, record, expected) => {
+    expect(crosses(record, '2010', '2020')).toBe(expected);
+  });
+
+  it('never for one observation, which has no other side', () => {
+    expect(crosses({ text: 'x', time: 2010 }, '2010', '2010')).toBe(false);
   });
 });

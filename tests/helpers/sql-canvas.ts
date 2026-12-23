@@ -5,8 +5,6 @@
  * @module tests/helpers/sql-canvas
  */
 
-// The canvas loads the engine on first use. This way no test's time goes to that.
-import '@duckdb/node-api';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Context, ContextState } from '@cyanheads/mcp-ts-core';
@@ -18,7 +16,9 @@ import {
 } from '@cyanheads/mcp-ts-core/canvas';
 import { McpError } from '@cyanheads/mcp-ts-core/errors';
 import { createMockContext, runToolContract } from '@cyanheads/mcp-ts-core/testing';
-import { expect, onTestFinished } from 'vitest';
+// Loaded here, and not by the canvas on first use, so that no test's time goes to that.
+import { DuckDBConnection } from '@duckdb/node-api';
+import { expect, onTestFinished, vi } from 'vitest';
 import {
   CANVAS_LIMITS,
   type CanvasBridge,
@@ -289,4 +289,27 @@ function withState(ctx: Context, state: ContextState): Context {
     },
   });
   return Object.create(ctx, { state: { enumerable: true, value: guarded } }) as Context;
+}
+
+/** Calls back once the engine has begun a query that starts with `SELECT count(*)`. */
+export function whenBegun(callback: () => void): void {
+  const { startStream } = DuckDBConnection.prototype;
+  vi.spyOn(DuckDBConnection.prototype, 'startStream').mockImplementation(async function (
+    this: DuckDBConnection,
+    sql,
+    ...rest
+  ) {
+    const begun = await startStream.call(this, sql, ...rest);
+    // Not when it is only parsed or described.
+    if (/(?:^|query\(')SELECT count\(\*\)/.test(sql)) setImmediate(callback);
+    return begun;
+  });
+}
+
+/** Puts the time limit of the next query in the test's hands. */
+export function holdDeadline() {
+  const deadline = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(deadline.signal);
+  const pass = () => deadline.abort(new DOMException('It took too long', 'TimeoutError'));
+  return { pass, timeout };
 }

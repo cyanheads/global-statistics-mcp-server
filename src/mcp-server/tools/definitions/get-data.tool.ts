@@ -8,12 +8,17 @@ import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { toolSwitches } from '@/config/server-config.js';
 import { getCanvasBridge } from '@/services/canvas/canvas-bridge.js';
 import { CANVAS_RECOVERY } from '@/services/canvas/canvas-errors.js';
-import { type EntitySpan, scopeAnnotations } from '@/services/owid/annotations.js';
+import { crossesBreak, type EntitySpan, scopeAnnotations } from '@/services/owid/annotations.js';
 import {
+  annotationsOn,
   type ColumnChanges,
+  changesToCompare,
+  columnsStartedIn,
   comparePeriods,
+  type EntityChange,
   measureChanges,
   originalTimeColumn,
+  startColumns,
 } from '@/services/owid/change.js';
 import { creditFor } from '@/services/owid/credit.js';
 import type { DataTable, TableColumn, TableEntity } from '@/services/owid/data-table.js';
@@ -27,6 +32,7 @@ import { getDatasetService, type LoadedDataset } from '@/services/owid/dataset-s
 import { type EntityMiss, resolveEntities } from '@/services/owid/entity-resolver.js';
 import { openCall } from '@/services/owid/owid-client.js';
 import {
+  countBegun,
   exampleTime,
   indexesInWindow,
   type Period,
@@ -35,6 +41,7 @@ import {
 import {
   firstRowWithValue,
   hasValue,
+  hasValueInAny,
   lastRowWithValue,
   pageRows,
   type RowSelection,
@@ -42,17 +49,22 @@ import {
   type TimeRange,
   timeLabel,
   type ValueTimes,
+  valuesLeftOut,
   valueTimes,
 } from '@/services/owid/row-selection.js';
 import { countInput } from '../count-input.js';
 import {
+  describeBreaks,
   describeEmptyColumns,
+  describeFutureRows,
   describeLatestProjections,
+  describeLeftOutValues,
   describeNoRows,
   describePaging,
   describePeriodComparison,
   describePinned,
   describeProjectionsAhead,
+  describeSeasons,
   describeStaging,
   describeUnmeasured,
   type NoRows,
@@ -101,7 +113,7 @@ export const getDataTool = tool(TOOL, {
         'Entities to read. Naming them adds changes, on the first page and without latest_only. Omit for all of them.',
       ),
     from: timeInput(
-      'First time to include, such as 1990, 2019-01, 2014-Q2, 2009-W40 or 2020-01-09. Years before 1 CE are negative. A time finer than the data, such as 2019-01 for yearly data, is refused. Omit to start at the first one.',
+      'First time to include, such as 1990, 2019-01, 2014-Q2, 2009-W40 or 2020-01-09. Years before 1 CE are negative. A time finer than the data, such as 2019-01 for yearly data, is refused. Omit to start at the first one. Set it to measure change from an observed value to a projection.',
     ),
     to: timeInput(
       'Last time to include, written like from. A year covers all of it, so 2020 ends on 2020-12-31 in daily data. Omit to end at the last one.',
@@ -110,7 +122,7 @@ export const getDataTool = tool(TOOL, {
       .boolean()
       .default(false)
       .describe(
-        'Return one row per entity: its last one with an observed value in the period, or its last projection when nothing was observed then. The times can differ between entities, and no changes are given.',
+        'Return one row per entity: its last one with an observed value in the period, or its last projection when nothing was observed then. A column that ends sooner is blank in that row, and notice names it. The times can differ between entities, and no changes are given.',
       ),
     columns: z
       .array(
@@ -121,7 +133,7 @@ export const getDataTool = tool(TOOL, {
       .max(100, 'Expected at most 100 columns')
       .optional()
       .describe(
-        'Columns to read. Omit for all of them except labels, such as the world region of each entity, and columns with no value for any named entity. Name a projection to get its change too.',
+        'Columns to read. Omit for all of them except labels, such as the world region of each entity, and columns with no value for any named entity. Name a projection to get its change too. With from set, that change starts at the first value in the period, which can be an observed one from the column with the same title and unit.',
       ),
     limit: limitInput.schema,
     offset: z
@@ -275,9 +287,17 @@ export const getDataTool = tool(TOOL, {
             entities: named.entities,
             namedColumns: input.columns ?? [],
             pinned: pinned.map(({ name }) => name),
+            startsInObserved: input.from !== undefined,
           })
         : undefined;
-    const comparison = measured && comparePeriods(table, measured.changes, selection.times);
+    const changes = measured?.changes ?? [];
+    const compared = changesToCompare(changes);
+    const comparison = measured && comparePeriods(table, compared, selection.times);
+    // The rows and the staged table keep to the columns asked for. A change can start in another.
+    const startedIn = columnsStartedIn(changes);
+    const described = table.columns.filter(
+      (column) => columns.includes(column) || startedIn.has(column.name),
+    );
 
     const { columns: columnNames, entities, from, latest_only, to } = input;
     const staged =
@@ -313,21 +333,47 @@ export const getDataTool = tool(TOOL, {
       ),
       describeUnmeasured(measured?.leftOut ?? []),
       ...(input.latest_only
-        ? [describeProjectedRows(selection, rows), describeLaterProjections(table, selection, rows)]
+        ? [
+            describeProjectedRows(selection, rows),
+            describeLaterProjections(table, selection, rows),
+            describeUnmarkedProjections(load.dataset, selection, rows),
+            describeLeftOutValues(valuesLeftOut(table, selection, rows), rows.length),
+          ]
         : []),
-      measured && comparison && describePeriodComparison(comparison, measured.changes),
+      comparison && describePeriodComparison(comparison, compared),
+      describeSeasons(
+        changes.flatMap(({ results }) =>
+          results.map(({ end, start }) => ({ end: end.time, start: start.time })),
+        ),
+        {
+          canStartAt: (time) => canAllStartAt(table, changes, time),
+          input: 'from',
+          kind: table.timeAxis.kind,
+        },
+      ),
+      describeBreaks(
+        changes.flatMap((item) =>
+          item.results.flatMap((result) => {
+            const span = changeSpan(table, result);
+            return crossesBreak(annotationsOn(item, result.start), span) ? [span.entity] : [];
+          }),
+        ),
+      ),
     ]);
 
     return {
       ...describeData(load, {
-        annotations: scopeAnnotations(columns, spansOf(table, rows, measured?.changes ?? [])),
-        columns,
-        credit: creditFor(load.dataset.url, columns),
+        annotations: scopeAnnotations(described, [
+          ...rowSpans(table, rows),
+          ...changes.flatMap(({ results }) => results.map((result) => changeSpan(table, result))),
+        ]),
+        columns: described,
+        credit: creditFor(load.dataset.url, described),
         unmatched: named?.misses ?? [],
       }),
       rows: rows.map((row) => describeRow(table, columns, row)),
       withoutRows,
-      ...(measured && { changes: measured.changes.map((item) => describeChanges(table, item)) }),
+      ...(measured && { changes: changes.map((item) => describeChanges(table, item)) }),
       ...(comparison?.kind === 'shared' && {
         sharedPeriod: { from: comparison.from, to: comparison.to },
       }),
@@ -430,7 +476,9 @@ function findPinned(table: DataTable, columns: readonly TableColumn[]): readonly
 
 /**
  * Measures change in the columns where it means something. A pinned column repeats one value, so it
- * would show no change where nothing is known. A projection is measured only when asked for.
+ * would show no change where nothing is known. A projection is measured only when asked for, and from
+ * an observed value only when the caller chose where the period starts: how a projection runs is
+ * otherwise a question about its own values.
  *
  * @returns The changes, and the names of the projections left out.
  */
@@ -441,14 +489,17 @@ function measureNamedChanges(
     readonly entities: readonly number[];
     readonly namedColumns: readonly string[];
     readonly pinned: readonly string[];
+    readonly startsInObserved: boolean;
   },
 ): { readonly changes: readonly ColumnChanges[]; readonly leftOut: readonly string[] } {
-  const { entities, namedColumns, pinned } = options;
+  const { entities, namedColumns, pinned, startsInObserved } = options;
   const comparable = columns.filter(({ name }) => !pinned.includes(name));
   const isWanted = ({ name, role }: TableColumn): boolean =>
     role !== 'projection' || namedColumns.includes(name);
   return {
-    changes: measureChanges(table, comparable.filter(isWanted), entities, times),
+    changes: measureChanges(table, comparable.filter(isWanted), entities, times, {
+      startsInObserved,
+    }),
     leftOut: comparable.filter((column) => !isWanted(column)).map(({ name }) => name),
   };
 }
@@ -485,19 +536,45 @@ function describeLaterProjections(
   );
 }
 
-/** The times the result shows for each entity: those of its rows, and the two of each change. */
-function spansOf(
-  table: DataTable,
+/** Speaks up when an observed column has values for times that had not begun when it was read. */
+function describeUnmarkedProjections(
+  { retrievedAt, table }: LoadedDataset,
+  { columns, entities }: RowSelection,
   rows: readonly number[],
+): string | undefined {
+  const observed = columns.filter(({ role }) => role === 'observation');
+  const begun = countBegun(table.timeAxis, retrievedAt);
+  const future = rows
+    .filter((row) => (table.rowTime[row] as number) >= begun && hasValueInAny(observed, row))
+    .map((row) => table.rowTime[row] as number);
+  if (future.length === 0) return;
+  const last = future.reduce((a, b) => Math.max(a, b));
+  const ahead = { end: table.timeAxis.periods.length, start: begun };
+  return describeFutureRows(
+    { last: timeLabel(table, last), rowCount: future.length },
+    rows.length,
+    valueTimes(table, { columns, entities, times: ahead })?.nearestBefore,
+  );
+}
+
+/** Whether every one of some changes has a value to start at, at a time. */
+function canAllStartAt(
+  table: DataTable,
   changes: readonly ColumnChanges[],
-): readonly EntitySpan[] {
-  const { periods } = table.timeAxis;
-  const spanOf = (entity: number, start: number, end: number, isChange: boolean): EntitySpan => ({
-    entity: (table.entities[entity] as TableEntity).name,
-    first: periods[start] as Period,
-    isChange,
-    last: periods[end] as Period,
-  });
+  label: string,
+): boolean {
+  const time = table.timeAxis.periods.findIndex((period) => period.label === label);
+  if (time < 0) return false;
+  return changes.every((item) =>
+    item.results.every(({ entity }) => {
+      const { end, start } = rowsInRange(table, entity, { end: time + 1, start: time });
+      return firstRowWithValue(startColumns(item), start, end) !== undefined;
+    }),
+  );
+}
+
+/** The first and last time that the rows show for each entity. */
+function rowSpans(table: DataTable, rows: readonly number[]): readonly EntitySpan[] {
   // Rows come in time order, so an entity's first one here is its earliest.
   const listed = new Map<number, { end: number; start: number }>();
   for (const row of rows) {
@@ -505,10 +582,25 @@ function spansOf(
     const time = table.rowTime[row] as number;
     listed.set(entity, { end: time, start: listed.get(entity)?.start ?? time });
   }
-  return [
-    ...[...listed].map(([entity, { end, start }]) => spanOf(entity, start, end, false)),
-    ...changes.flatMap(({ results }) =>
-      results.map(({ entity, times }) => spanOf(entity, times.start, times.end, true)),
-    ),
-  ];
+  return [...listed].map(([entity, times]) => ({
+    ...spanOf(table, entity, times),
+    isChange: false,
+  }));
+}
+
+/** The two times of a change. */
+function changeSpan(table: DataTable, { entity, times }: EntityChange): EntitySpan {
+  return { ...spanOf(table, entity, times), isChange: true };
+}
+
+function spanOf(
+  { entities, timeAxis: { periods } }: DataTable,
+  entity: number,
+  { end, start }: { readonly end: number; readonly start: number },
+): Omit<EntitySpan, 'isChange'> {
+  return {
+    entity: (entities[entity] as TableEntity).name,
+    first: periods[start] as Period,
+    last: periods[end] as Period,
+  };
 }

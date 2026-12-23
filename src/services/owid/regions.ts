@@ -1,10 +1,11 @@
 /**
  * @fileoverview The bundled regions table: which places are countries, what else they are called,
- * and which countries a region holds.
+ * and which countries a region holds. Beside it, the names of the groups of countries it lacks.
  * @module services/owid/regions
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
+import countryGroups from './data/country-groups.json' with { type: 'json' };
 import regionsFile from './data/regions.json' with { type: 'json' };
 
 /** What a dataset entity is, for telling countries from aggregates. */
@@ -61,8 +62,10 @@ const ALIASES: Readonly<Record<string, readonly string[]>> = {
   HKG: [
     'China, Hong Kong SAR',
     'China, Hong Kong Special Administrative Region',
+    'Hong Kong SAR',
     'Hong Kong SAR, China',
   ],
+  IRL: ['Republic of Ireland'],
   IRN: ['Iran (Islamic Republic of)', 'Iran, Islamic Rep.', 'Islamic Republic of Iran'],
   KGZ: ['Kyrgyz Republic'],
   KOR: ['Korea (Republic of)', 'Korea, Rep.', 'Korea, Republic of', 'Republic of Korea'],
@@ -70,6 +73,7 @@ const ALIASES: Readonly<Record<string, readonly string[]>> = {
   MAC: [
     'China, Macao SAR',
     'China, Macao Special Administrative Region',
+    'Macao SAR',
     'Macao SAR, China',
     'Macau',
   ],
@@ -77,9 +81,11 @@ const ALIASES: Readonly<Record<string, readonly string[]>> = {
   MKD: ['Macedonia', 'Republic of North Macedonia'],
   MMR: ['Burma'],
   NLD: ['Holland', 'Kingdom of the Netherlands', 'Netherlands (Kingdom of the)'],
+  OECD_MEMBERS: ['OECD'],
   OWID_EU27: ['EU', 'EU27', 'EU-27', 'European Union'],
   OWID_KOS: ['XK', 'XKX'],
   OWID_USS: ['Soviet Union', 'Union of Soviet Socialist Republics'],
+  OWID_WRL: ['Global'],
   PCN: ['Pitcairn Islands'],
   PRK: [
     "Democratic People's Republic of Korea",
@@ -91,6 +97,7 @@ const ALIASES: Readonly<Record<string, readonly string[]>> = {
     'Occupied Palestinian Territory',
     'Palestine, State of',
     'Palestinian Territories',
+    'Palestinian Territory',
     'State of Palestine',
     'West Bank and Gaza',
   ],
@@ -139,10 +146,23 @@ for (const region of regions) {
   }
 }
 
+/**
+ * Groups of countries that datasets have and the table lacks, sorted by hand from the names on charts:
+ * `scripts/review-group-names.ts` has the rules. Nothing says which countries they hold.
+ */
+export const groupNames: ReadonlySet<string> = new Set(countryGroups);
+/** Where two spellings have one form, the file lists the one on more charts first, and it wins here. */
+const groupNameByForm = new Map(
+  countryGroups.toReversed().map((name) => [normalizeName(name), name]),
+);
+
 /** Countries and territories that exist now, in code order. */
 export const currentCountries: readonly Region[] = regions.filter(
   (region) => region.type === 'country' && !region.isHistorical,
 );
+
+/** The name of every place in the table, in code order. */
+export const placeNames: readonly string[] = regions.map(({ name }) => name);
 
 /** Every region with members, in code order: the values a "within this region" filter accepts. */
 export const regionGroups: readonly Region[] = regions.filter(
@@ -150,14 +170,26 @@ export const regionGroups: readonly Region[] = regions.filter(
 );
 
 /**
- * The form names are compared in: case, accents, repeated spaces and the curliness of apostrophes
- * don't count. Punctuation does, since a qualifier in parentheses names a different entity.
+ * Text with the punctuation that names are published with, for text pasted from a page or a document:
+ * every dash becomes a hyphen, curly apostrophes become straight, and invisible characters, such as a
+ * soft hyphen or a direction mark, are dropped. The minus sign isn't in Unicode's class of dashes.
+ */
+export function plainPunctuation(text: string): string {
+  return text
+    .replace(/\p{Cf}+/gu, '')
+    .replace(/[\p{Pd}\u2212]/gu, '-')
+    .replace(/[\u2018\u2019\u02bc]/g, "'");
+}
+
+/**
+ * The form names are compared in: case, accents, repeated spaces and what {@link plainPunctuation}
+ * evens out don't count. Other punctuation does, since a qualifier in parentheses names a different
+ * entity.
  */
 export function normalizeName(name: string): string {
-  return name
+  return plainPunctuation(name)
     .normalize('NFD')
     .replace(/\p{M}+/gu, '')
-    .replace(/[\u2018\u2019\u02bc]/g, "'")
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();
@@ -191,26 +223,95 @@ export function lookUpPlace(text: string): Region | undefined {
   return byLooseName.get(looseName(text));
 }
 
-/** Kind of a dataset entity. Anything the table doesn't list is `other`. */
-export function kindOf(region: Region | undefined): EntityKind {
+/** The names of at most three letters that people write in a sentence. Other codes are words too. */
+const SHORT_NAMES: ReadonlySet<string> = new Set(['DRC', 'EU', 'UAE', 'UK', 'US', 'USA']);
+
+/** The most words a place's name is looked for in. */
+const MAX_NAME_WORDS = 6;
+
+const WORLD = byCode.get('OWID_WRL')?.name;
+
+/**
+ * The names of the places in running text, such as the words of a search. The longest name wins, so
+ * "South Africa" isn't also Africa. World is left out: a subject has it in its name more often than
+ * not. So is "the", without which "in the" would be read as the code of India.
+ */
+export function findPlaces(text: string): readonly string[] {
+  const words = plainPunctuation(text)
+    .split(/[\s,;:?!()"]+/)
+    .filter((word) => word && !/^the$/i.test(word));
+  const places = new Set<string>();
+  for (let start = 0; start < words.length; ) {
+    let length = Math.min(MAX_NAME_WORDS, words.length - start);
+    for (; length > 0; length--) {
+      const place = placeNamed(words.slice(start, start + length));
+      if (place === undefined) continue;
+      if (place !== WORLD) places.add(place);
+      break;
+    }
+    start += Math.max(length, 1);
+  }
+  return [...places];
+}
+
+/**
+ * The place that these words together name. A group that the table lacks counts when one of its words
+ * is a place, as in "Sub-Saharan Africa", which isn't Africa. The others read like any words: "high
+ * income" is one of them.
+ */
+function placeNamed(words: readonly string[]): string | undefined {
+  const lookUpWords = (name: string) =>
+    name.length > 3 || SHORT_NAMES.has(name) ? lookUpPlace(name)?.name : undefined;
+  const name = words.join(' ');
+  return lookUpWords(name) ?? (words.some(lookUpWords) ? findGroupName(name) : undefined);
+}
+
+/**
+ * A group of countries that the table lacks, under a name some dataset has for it. A name that is
+ * one of those stays as it is, and any other gets the commonest spelling. `undefined` for a name that
+ * isn't known to be such a group, which it can still be.
+ */
+export function findGroupName(name: string): string | undefined {
+  return groupNames.has(name) ? name : groupNameByForm.get(normalizeName(name));
+}
+
+/**
+ * Kind of a dataset entity.
+ *
+ * @param region - Its record in the table. It decides when there is one.
+ * @param name - Without a record, what tells a group of countries from anything else.
+ */
+export function kindOf(region: Region | undefined, name: string): EntityKind {
   switch (region?.type) {
     case 'country':
-      return 'country';
-    case 'aggregate':
-    case 'continent':
-    case 'income_group':
-      return 'aggregate';
+    case 'other':
+      return region.type;
+    case undefined:
+      return findGroupName(name) === undefined ? 'other' : 'aggregate';
     default:
-      return 'other';
+      return 'aggregate';
   }
 }
 
 /**
- * The countries in a region, former states included, in code order. World lists continents and the
- * high-income group lists the Channel Islands, so nested regions are opened; places of kind `other`,
- * such as Somaliland in Africa, are left out.
+ * Whether a dataset with these entities is about countries: it has at least as many of them as of
+ * entities that the table lacks or calls `other`. A group of countries that the table lacks is one of
+ * the latter here, although it is an aggregate: three countries among regions such as "Asia (excl.
+ * China)" don't make a dataset about countries.
+ *
+ * @param records - What {@link findRegion} gave for each entity.
  */
-export function memberCountries(region: Region): readonly Region[] {
+export function isAboutCountries(records: readonly (Region | undefined)[]): boolean {
+  const countries = records.filter((record) => record?.type === 'country').length;
+  const others = records.filter((record) => !record || record.type === 'other').length;
+  return countries > 0 && countries >= others;
+}
+
+/**
+ * The codes of everything in a region. World lists continents and the high-income group lists the
+ * Channel Islands, so nested regions are opened.
+ */
+export function memberCodes(region: Region): ReadonlySet<string> {
   const seen = new Set<string>();
   const open = (codes: readonly string[]): void => {
     for (const code of codes) {
@@ -220,5 +321,14 @@ export function memberCountries(region: Region): readonly Region[] {
     }
   };
   open(region.members);
-  return regions.filter((member) => member.type === 'country' && seen.has(member.code));
+  return seen;
+}
+
+/**
+ * The countries in a region, former states included, in code order. Places of kind `other`, such as
+ * Somaliland in Africa, are left out.
+ */
+export function memberCountries(region: Region): readonly Region[] {
+  const codes = memberCodes(region);
+  return regions.filter(({ code, type }) => type === 'country' && codes.has(code));
 }

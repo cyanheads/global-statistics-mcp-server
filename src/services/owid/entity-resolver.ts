@@ -129,6 +129,11 @@ export function suggestNames(input: string, names: readonly string[]): readonly 
     .map(({ name }) => name);
 }
 
+/** Whether two names are within two edits of each other. */
+export function isNearSpelling(a: string, b: string): boolean {
+  return editDistance(normalizeName(a), normalizeName(b)) <= MAX_EDITS;
+}
+
 function groupIndexes(
   entities: readonly NamedEntity[],
   keyOf: (entity: NamedEntity) => string,
@@ -154,23 +159,30 @@ function wordsOf(normalized: string): Set<string> {
   return new Set(words.filter((word) => word.length > 1 && !FILLER_WORDS.has(word)));
 }
 
-/** Levenshtein distance, or anything over {@link MAX_EDITS} once it can't be within it. */
+/**
+ * Edits between two texts, or anything over {@link MAX_EDITS} once it can't be within it. Two letters
+ * that changed places are one edit, since that is how names are most often mistyped.
+ */
 function editDistance(a: string, b: string): number {
   if (Math.abs(a.length - b.length) > MAX_EDITS) return MAX_EDITS + 1;
+  let beforeLast: readonly number[] = [];
   let previous = Array.from({ length: b.length + 1 }, (_, column) => column);
   for (let row = 1; row <= a.length; row++) {
     const current = [row];
     for (let column = 1; column <= b.length; column++) {
       const substitution =
         (previous[column - 1] as number) + (a[row - 1] === b[column - 1] ? 0 : 1);
+      const isSwap = a[row - 1] === b[column - 2] && a[row - 2] === b[column - 1];
       current.push(
         Math.min(
+          isSwap ? (beforeLast[column - 2] as number) + 1 : substitution,
           substitution,
           (previous[column] as number) + 1,
           (current[column - 1] as number) + 1,
         ),
       );
     }
+    beforeLast = previous;
     previous = current;
   }
   return previous[b.length] as number;

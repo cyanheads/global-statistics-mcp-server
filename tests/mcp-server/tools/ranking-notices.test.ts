@@ -6,15 +6,18 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  describeBelowZero,
   describeEmptyTime,
+  describeFormerStates,
   describeGroupChange,
   describeLeftOut,
   describeNeverValued,
   describeOwnTimes,
-  describePercentageRanking,
   describeTimeChoice,
+  describeUnrankable,
   type RankingWords,
 } from '@/mcp-server/tools/ranking-notices.js';
+import type { PercentChangeOmission } from '@/services/owid/change.js';
 import type { RankingGroup, RankingTime, TimeCoverage } from '@/services/owid/ranking.js';
 import { lookUpPlace, type Region } from '@/services/owid/regions.js';
 
@@ -50,17 +53,23 @@ const picked = (label: string, coverage?: TimeCoverage): RankingTime => ({
 
 describe('describeGroupChange', () => {
   it('says nothing about the group that was asked for', () => {
-    expect(describeGroupChange(undefined)).toBeUndefined();
+    expect(describeGroupChange(undefined, true)).toBeUndefined();
   });
 
   it('has a reason for each other group', () => {
-    expect(describeGroupChange('within')).toBe(
+    expect(describeGroupChange('within', true)).toBe(
       'within ranks the countries of a region, so group was not used.',
     );
-    expect(describeGroupChange('no_countries')).toBe(
+    expect(describeGroupChange('no_countries', false)).toBe(
       'This dataset has no countries, so everything in it is ranked.',
     );
-    expect(describeGroupChange('few_countries')).toBe(
+    expect(describeGroupChange('few_countries', true)).toBe(
+      'Most entities in this dataset are not countries, so everything in it is ranked. Set within to World to rank only the countries.',
+    );
+  });
+
+  it('gives no way to rank only the countries when none has a rank', () => {
+    expect(describeGroupChange('few_countries', false)).toBe(
       'Most entities in this dataset are not countries, so everything in it is ranked.',
     );
   });
@@ -74,7 +83,7 @@ describe('describeTimeChoice', () => {
 
   it('names the newer time that was passed over', () => {
     expect(describeTimeChoice('time', solar, words())).toBe(
-      '2025 has values for 91 of the 214 countries that ever have one, so 2024 was used; pass time 2025 to rank it anyway. A higher max_age_years counts older values too, which can make a later time the one used.',
+      '2025 has values for 91 of the 214 countries that ever have one, so 2024 was used; pass time 2025 to rank it anyway. A higher max_age_years also ranks countries by older values, which can make a later time the one used.',
     );
     expect(describeTimeChoice('change_from', solar, words('aggregates'), '2020s')).toBe(
       '2025 has values for 91 of the 214 aggregates that ever have one, so 2024 was used; pass change_from 2025 to measure from it anyway.',
@@ -142,9 +151,76 @@ describe('a group with nothing to rank', () => {
   });
 
   it('has no percentages of percentages', () => {
-    expect(describePercentageRanking()).toBe(
+    expect(describeUnrankable('percentage')).toBe(
       'No percent change is given for a column of percentages, because it would be mistaken for percentage points. Set rank_by to change to rank by percentage points.',
     );
+  });
+
+  it('has none where zero is a convention', () => {
+    expect(describeUnrankable('temperature')).toBe(
+      'No percent change is given for temperatures in °C or °F, because their zero is not an absence of heat. Set rank_by to change to rank by degrees.',
+    );
+    expect(describeUnrankable('score')).toBe(
+      'No percent change is given for a score that goes below 0, because its zero is a convention and not an absence of anything. Set rank_by to change to rank by points.',
+    );
+  });
+});
+
+describe('describeBelowZero', () => {
+  const leftOut = (...reasons: (PercentChangeOmission | undefined)[]) =>
+    reasons.map((reason, entity) => ({
+      entity,
+      ...(reason && { change: { change: 1, percentChangeOmitted: reason } }),
+    }));
+
+  it('counts who starts below zero and who starts too close to it, and no one else', () => {
+    const mixed = leftOut('crosses_zero', 'zero_base', undefined, 'negative_base', 'single_time');
+    expect(describeBelowZero(mixed, words())).toBe(
+      '2 countries are left out because their values go below 0, where a percent change would mislead. Set rank_by to change to rank them too.',
+    );
+    expect(describeBelowZero(leftOut('crosses_zero'), words('aggregates'))).toBe(
+      '1 aggregate is left out because its values go below 0, where a percent change would mislead. Set rank_by to change to rank it too.',
+    );
+  });
+
+  it('says nothing when all are left out for other reasons, or none is', () => {
+    expect(describeBelowZero(leftOut('zero_base', undefined), words())).toBeUndefined();
+    expect(describeBelowZero(leftOut('no_true_zero', 'percentage_unit'), words())).toBeUndefined();
+    expect(describeBelowZero([], words())).toBeUndefined();
+  });
+});
+
+describe('describeFormerStates', () => {
+  const former = (name: string) => ({ isFormer: true, kind: 'country', name }) as const;
+  const country = (name: string) => ({ kind: 'country', name }) as const;
+  const world = { kind: 'aggregate', name: 'World' } as const;
+  const scotland = { kind: 'other', name: 'Scotland' } as const;
+
+  it('names every one that is ranked beside a country of today, in the order of the ranking', () => {
+    expect(
+      describeFormerStates([
+        ...[country('China'), former('USSR'), country('Russia')],
+        ...[former('West Germany'), former('Sudan (former)')],
+      ]),
+    ).toBe(
+      'These ranked countries no longer exist: USSR, West Germany, Sudan (former). Where the countries that replaced one are ranked too, the same place is counted twice and the ranks after it are shifted. Their rows have isFormer.',
+    );
+  });
+
+  it('names a single one in the singular, wherever it stands', () => {
+    const sentence =
+      'This ranked country no longer exists: USSR. Where the countries that replaced it are ranked too, the same place is counted twice and the ranks after it are shifted. Its row has isFormer.';
+    expect(describeFormerStates([world, former('USSR'), country('Russia')])).toBe(sentence);
+    expect(describeFormerStates([country('Russia'), scotland, former('USSR')])).toBe(sentence);
+  });
+
+  it.each([
+    ['nobody is ranked', []],
+    ['only countries of today are', [country('Russia'), country('Germany'), world]],
+    ['only former states are', [former('USSR'), former('Yugoslavia')]],
+    ['a former state stands beside no country', [former('USSR'), world, scotland]],
+  ])('says nothing when %s', (_, ranked) => {
+    expect(describeFormerStates(ranked)).toBeUndefined();
   });
 });
 

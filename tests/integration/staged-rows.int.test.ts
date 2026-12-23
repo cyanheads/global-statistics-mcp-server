@@ -77,6 +77,7 @@ describe('values', () => {
       ['entity', 'VARCHAR'],
       ['code', 'VARCHAR'],
       ['kind', 'VARCHAR'],
+      ['is_former', 'BOOLEAN'],
       ['time', 'VARCHAR'],
       ['year', 'INTEGER'],
       ['whole', 'DOUBLE'],
@@ -111,21 +112,45 @@ describe('values', () => {
 });
 
 describe('entities', () => {
-  it('have their code and kind, and no code where there is none', async () => {
+  it('have their code and kind, no code where there is none, and always say if they are former', async () => {
     const caller = anyone();
     const names = ['Kosovo', 'France', 'USSR', 'World', 'Africa', 'High-income countries'];
-    const others = ['ASEAN (Ember)', 'International shipping'];
+    const others = ['ASEAN (Ember)', 'International shipping', 'South Yemen'];
     const rows = [...names, ...others].map((name) => [name, '2000', 1] as const);
     const { name } = await caller.stage(buildTable([numberColumn('n')], rows));
-    expect(await caller.rows(`SELECT entity, code, kind FROM ${name} ORDER BY entity`)).toEqual([
-      { code: null, entity: 'ASEAN (Ember)', kind: 'other' },
-      { code: 'OWID_AFR', entity: 'Africa', kind: 'aggregate' },
-      { code: 'FRA', entity: 'France', kind: 'country' },
-      { code: 'OWID_HIC', entity: 'High-income countries', kind: 'aggregate' },
-      { code: null, entity: 'International shipping', kind: 'other' },
-      { code: 'OWID_KOS', entity: 'Kosovo', kind: 'country' },
-      { code: 'OWID_USS', entity: 'USSR', kind: 'country' },
-      { code: 'OWID_WRL', entity: 'World', kind: 'aggregate' },
+    const sql = `SELECT entity, code, kind, is_former AS former FROM ${name} ORDER BY entity`;
+    expect(await caller.rows(sql)).toEqual([
+      { code: null, entity: 'ASEAN (Ember)', former: false, kind: 'aggregate' },
+      { code: 'OWID_AFR', entity: 'Africa', former: false, kind: 'aggregate' },
+      { code: 'FRA', entity: 'France', former: false, kind: 'country' },
+      { code: 'OWID_HIC', entity: 'High-income countries', former: false, kind: 'aggregate' },
+      { code: null, entity: 'International shipping', former: false, kind: 'other' },
+      { code: 'OWID_KOS', entity: 'Kosovo', former: false, kind: 'country' },
+      // It isn't in the regions table under this name.
+      { code: null, entity: 'South Yemen', former: false, kind: 'other' },
+      { code: 'OWID_USS', entity: 'USSR', former: true, kind: 'country' },
+      { code: 'OWID_WRL', entity: 'World', former: false, kind: 'aggregate' },
+    ]);
+  });
+
+  it('keep apart from a dataset’s own column of the same name, whatever that holds', async () => {
+    const caller = anyone();
+    const own = [textColumn('is_former'), numberColumn('Is_Former'), numberColumn('n')];
+    const table = buildTable(own, [
+      ['France', '2000', 'yes', 7, 1],
+      ['USSR', '2000', 'no', 8, 2],
+    ]);
+    const { columns, name } = await caller.stage(table);
+    expect(columns).toEqual([
+      { column: 'is_former_2', name: 'is_former' },
+      { column: 'Is_Former_3', name: 'Is_Former' },
+      { column: 'n', name: 'n' },
+    ]);
+    expect(
+      await caller.rows(`SELECT is_former, is_former_2, is_former_3 AS third, n FROM ${name}`),
+    ).toEqual([
+      { is_former: false, is_former_2: 'yes', n: 1, third: 7 },
+      { is_former: true, is_former_2: 'no', n: 2, third: 8 },
     ]);
   });
 });
@@ -160,7 +185,7 @@ describe('times', () => {
       times.map(([time]) => time),
     );
     const { columns, rows } = await caller.query(`SELECT * FROM ${name} ORDER BY year`);
-    expect(columns).toEqual(['entity', 'code', 'kind', 'time', 'year', 'n']);
+    expect(columns).toEqual(['entity', 'code', 'kind', 'is_former', 'time', 'year', 'n']);
     expect(rows.map(({ time, year }) => [time, year])).toEqual(times);
   });
 
@@ -203,7 +228,9 @@ describe('times', () => {
       times.map(([time]) => time),
     );
     const { columns, rows } = await caller.query(`SELECT * FROM ${name} ORDER BY period_start`);
-    expect(columns).toEqual(['entity', 'code', 'kind', 'time', 'year', 'period_start', 'n']);
+    expect(columns).toEqual([
+      ...['entity', 'code', 'kind', 'is_former', 'time', 'year', 'period_start', 'n'],
+    ]);
     expect(rows.map(({ period_start, time, year }) => [time, year, period_start])).toEqual(times);
     expect(Object.fromEntries(await typesOf(caller, name))).toMatchObject({ period_start: 'DATE' });
   });

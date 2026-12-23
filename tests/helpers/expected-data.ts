@@ -11,6 +11,8 @@ import {
   type CreditResult,
   creditPart,
   type DatasetHeading,
+  type EntityResult,
+  entityShown,
   headingFields,
   labeled,
   listed,
@@ -22,19 +24,13 @@ import { readParts } from './markdown-reader.js';
 
 type Value = number | string;
 
-interface EntityResult {
-  readonly code?: string;
-  readonly entity: string;
-  readonly kind: string;
-}
-
 /** One result of `changes[]`. */
 export interface ChangeResult extends EntityResult {
   readonly change?: number;
   readonly end: { readonly time: string; readonly value: Value };
   readonly percentChange?: number;
   readonly percentChangeOmitted?: string;
-  readonly start: { readonly time: string; readonly value: Value };
+  readonly start: { readonly column?: string; readonly time: string; readonly value: Value };
 }
 
 /** What `structuredContent` holds. */
@@ -78,7 +74,7 @@ const cell = (value: Value | undefined): string => (value === undefined ? '' : S
 /** Reads data that must be there. Both surfaces are known to hold the same once it returns. */
 export async function readData(input: ToolInput): Promise<DataResult> {
   const data = await answer<DataResult>(getDataTool, input);
-  expectSameData(data);
+  expectSameData(data, input.columns as string[] | undefined);
   noticeOf(data);
   return data.result;
 }
@@ -87,12 +83,21 @@ export async function readData(input: ToolInput): Promise<DataResult> {
 export const rowNames = ({ rows }: Pick<DataResult, 'rows'>): string[] =>
   rows.map(({ entity, time }) => `${entity} ${time}`);
 
-/** Every value of the result is in the text, under its label, and nothing else is. */
-export function expectSameData({ result, text }: Answer<DataResult>): void {
+/**
+ * Every value of the result is in the text, under its label, and nothing else is.
+ *
+ * @param asked - The columns the call named. The rows show no other, whatever `columns` lists.
+ */
+export function expectSameData(
+  { result, text }: Answer<DataResult>,
+  asked: readonly string[] = [],
+): void {
   const { changes, columns, nextOffset, rows, sharedPeriod, unmatched, withoutRows } = result;
   const [body = '', trailer = ''] = text.split('\n\n\n');
-  const names = columns.map(({ name }) => name);
-  const who = ({ code, entity, kind }: EntityResult) => [entity, cell(code), kind];
+  const names = columns
+    .map(({ name }) => name)
+    .filter((name) => asked.length === 0 || asked.includes(name));
+  for (const { values } of rows) expect(names).toEqual(expect.arrayContaining(Object.keys(values)));
 
   expect(readParts(body)).toEqual({
     [result.title]: part({
@@ -147,24 +152,31 @@ export function expectSameData({ result, text }: Answer<DataResult>): void {
         ]),
       }),
       ...Object.fromEntries(
-        changes.map(({ changeUnit, column, results }) => [
-          `Change over the period > ${column}`,
-          part({
-            fields: labeled(['Change unit', changeUnit]),
-            paragraphs: results.length === 0 ? ['No named entity has a value in the period.'] : [],
-            table: [
-              [
-                ...['Entity', 'Code', 'Kind', 'Start', 'Start value', 'End', 'End value'],
-                ...['Change', 'Percent change', 'Percent change omitted'],
-              ],
-              ...results.map((one) => [
-                ...who(one),
-                ...[one.start.time, one.start.value, one.end.time, one.end.value].map(cell),
-                ...[one.change, one.percentChange, one.percentChangeOmitted].map(cell),
-              ]),
-            ].slice(0, results.length === 0 ? 0 : undefined),
-          }),
-        ]),
+        changes.map(({ changeUnit, column, results }) => {
+          const isElsewhere = results.some(({ start }) => start.column !== undefined);
+          return [
+            `Change over the period > ${column}`,
+            part({
+              fields: labeled(['Change unit', changeUnit]),
+              paragraphs:
+                results.length === 0 ? ['No named entity has a value in the period.'] : [],
+              table: [
+                [
+                  ...['Entity', 'Code', 'Kind', 'Start', 'Start value'],
+                  ...(isElsewhere ? ['Start column'] : []),
+                  ...['End', 'End value', 'Change', 'Percent change', 'Percent change omitted'],
+                ],
+                ...results.map((one) => [
+                  ...entityShown(one),
+                  ...[one.start.time, one.start.value].map(cell),
+                  ...(isElsewhere ? [cell(one.start.column)] : []),
+                  ...[one.end.time, one.end.value].map(cell),
+                  ...[one.change, one.percentChange, one.percentChangeOmitted].map(cell),
+                ]),
+              ].slice(0, results.length === 0 ? 0 : undefined),
+            }),
+          ];
+        }),
       ),
     }),
     Rows: part({
@@ -177,7 +189,7 @@ export function expectSameData({ result, text }: Answer<DataResult>): void {
           : [
               ['Entity', 'Code', 'Kind', 'Time', ...names],
               ...rows.map((row) => [
-                ...who(row),
+                ...entityShown(row),
                 row.time,
                 ...names.map((name) => cell(row.values[name])),
               ]),

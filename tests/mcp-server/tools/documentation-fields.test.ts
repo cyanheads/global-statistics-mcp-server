@@ -90,7 +90,6 @@ describe('the text of a description', () => {
       .on(
         lookupPath('odd'),
         json({
-          chart: { title: BLOCKS },
           dimensions: [
             {
               choices: [
@@ -101,6 +100,7 @@ describe('the text of a description', () => {
               slug: 'x_y',
             },
           ],
+          title: { title: BLOCKS },
         }),
       );
     const { view } = await readDocumentation({ dataset: 'odd' });
@@ -147,7 +147,10 @@ describe('the text of a description', () => {
             url: 'https://ourworldindata.org/grapher/a',
           },
           dataset: 'a',
-          entities: choices.map((name) => ({ code: value, kind: 'other', name })),
+          entities: choices.map((name, index) => ({
+            ...{ code: value, kind: index === 0 ? 'other' : 'country', name },
+            ...(index === 1 && { isFormer: true }),
+          })),
           producers: [{ citation: title, columns, license: { name: value }, url: value }],
           title,
           url: 'https://ourworldindata.org/grapher/a',

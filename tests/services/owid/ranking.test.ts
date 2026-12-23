@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { measureChanges } from '@/services/owid/change.js';
 import type { NumberColumn } from '@/services/owid/data-table.js';
 import type { TimeKind } from '@/services/owid/periods.js';
 import {
@@ -77,7 +78,7 @@ function pick(ranked: RankedColumn, ask: Ask = {}) {
   const { before, maxAgeYears = 0, time } = ask;
   const picked = chooseTime(ranked, groupFor(ranked, ask), {
     asked: time === undefined ? undefined : read(time, ranked),
-    before: before === undefined ? undefined : read(before, ranked).day,
+    before: before === undefined ? undefined : read(before, ranked),
     maxAgeYears,
   });
   return picked && { coverage: picked.coverage, label: picked.label };
@@ -148,12 +149,32 @@ describe('chooseGroup', () => {
     expect(group).not.toHaveProperty('notInDataset');
   });
 
+  it('takes a group that the regions table lacks as an aggregate too', () => {
+    const grouped = rankable(
+      present('Peru', 'World', 'Sub-Saharan Africa (SDG)', 'OECD average', 'Rest of World'),
+    );
+    const group = groupFor(grouped, { group: 'aggregates' });
+    expect(namesOf(grouped, group.entities)).toEqual([
+      'OECD average',
+      'Sub-Saharan Africa (SDG)',
+      'World',
+    ]);
+  });
+
   it('takes everything when asked to, and still knows the countries that are absent', () => {
     const group = groupFor(mixed, { group: 'all' });
     expect(group).toMatchObject({ name: 'all' });
     expect(group.entities).toHaveLength(6);
     expect(group.notInDataset).toHaveLength(246);
     expect(group).not.toHaveProperty('changedBecause');
+  });
+
+  it('knows the former states in whatever is ranked, and there are none among aggregates', () => {
+    const formerIn = (ask: Ask) => namesOf(mixed, groupFor(mixed, ask).formerStates);
+    expect(formerIn({ group: 'all' })).toEqual(['USSR']);
+    expect(formerIn({ group: 'aggregates' })).toEqual([]);
+    expect(formerIn({ within: 'Europe' })).toEqual(['USSR']);
+    expect(formerIn({ within: 'Africa' })).toEqual([]);
   });
 
   describe('for a dataset that is not about countries', () => {
@@ -192,6 +213,20 @@ describe('chooseGroup', () => {
       const group = groupFor(even, {});
       expect(group.name).toBe('countries');
       expect(namesOf(even, group.entities)).toEqual(['Chad', 'Peru']);
+    });
+
+    it('takes everything in one of regions beside the three countries they leave out', () => {
+      const plastics = rankable(
+        present(
+          ...['Americas (excl. USA)', 'Asia (excl. China and India)', 'China', 'Europe', 'India'],
+          ...['Middle East & North Africa', 'Oceania', 'Sub-Saharan Africa'],
+          ...['United States', 'World'],
+        ),
+      );
+      const group = groupFor(plastics, {});
+      expect(group).toMatchObject({ changedBecause: 'few_countries', name: 'all' });
+      expect(group.entities).toHaveLength(10);
+      expect(group).not.toHaveProperty('notInDataset');
     });
 
     it('doesn’t count aggregates against the countries', () => {
@@ -474,6 +509,26 @@ describe('chooseTime', () => {
     });
   });
 
+  describe('for the start of a change since a year', () => {
+    const months = (...rows: [string, string][]) =>
+      rankable(
+        rows.map(([name, time]): LiteralRow => [name, time, 1]),
+        'month',
+      );
+
+    it('takes the same month as the end, over a later one', () => {
+      const ranked = months(['Chad', '2020-03'], ['Chad', '2020-12'], ['Chad', '2021-03']);
+      expect(pick(ranked, { before: '2021-03', time: '2020' })?.label).toBe('2020-03');
+      expect(pick(ranked, { before: '2021-04', time: '2020' })?.label).toBe('2020-12');
+    });
+
+    it('takes the later one when too few have the same month', () => {
+      const later = ['Chad', 'Fiji', 'Peru'].map((name): [string, string] => [name, '2020-12']);
+      const ranked = months(['Chad', '2020-03'], ...later, ['Chad', '2021-03']);
+      expect(pick(ranked, { before: '2021-03', time: '2020' })?.label).toBe('2020-12');
+    });
+  });
+
   describe('with older values let in', () => {
     const surveys = rankable([
       ['Chad', '2010', 1],
@@ -564,7 +619,7 @@ describe('rankEntities', () => {
   });
 
   describe('by change', () => {
-    const changing = rankable([
+    const rows: LiteralRow[] = [
       ['Chad', '2000', 10],
       ['Chad', '2020', 15],
       ['Cuba', '2000', 100],
@@ -576,7 +631,8 @@ describe('rankEntities', () => {
       ['Peru', '2020', 1],
       ['Togo', '2000', 7],
       ['USSR', '2020', 60],
-    ]);
+    ];
+    const changing = rankable(rows, 'year', { unit: 'cows' });
     const since = { changeFrom: '2000', time: '2020' };
 
     it('orders by the difference, and leaves out who has none', () => {
@@ -599,6 +655,23 @@ describe('rankEntities', () => {
         ranked: ['1 Chad', '2 Cuba'],
         withoutChange: ['Fiji', 'Mali', 'Peru'],
         withoutValue: ['Togo'],
+      });
+    });
+
+    it('leaves out who was as far below zero as it starts above it, before the start or not', () => {
+      const early: LiteralRow[] = [
+        ['Chad', '1990', -9],
+        ['Cuba', '1990', -100],
+      ];
+      const crossing = rankable([...rows, ...early], 'year', { unit: 'cows' });
+      expect(rank(crossing, { ...since, rankBy: 'percent_change' })).toMatchObject({
+        ranked: ['1 Chad'],
+        withoutChange: ['Cuba', 'Fiji', 'Mali', 'Peru'],
+      });
+      const score = rankable(rows);
+      expect(rank(score, { ...since, rankBy: 'percent_change' })).toMatchObject({
+        ranked: [],
+        withoutChange: ['Chad', 'Cuba', 'Fiji', 'Mali', 'Peru'],
       });
     });
 
@@ -710,6 +783,89 @@ describe('rankEntities', () => {
   });
 });
 
+describe('a projection that continues an observed column', () => {
+  const cows = { title: 'Cows', unit: 'cows' };
+  const table = buildTable(
+    [
+      numberColumn('counted', cows),
+      numberColumn('expected__projected', { ...cows, role: 'projection' }),
+    ],
+    [
+      ['Chad', '1990', -3, null],
+      ['Chad', '2000', 5, null],
+      ['Chad', '2010', 6, 7],
+      ['Chad', '2020', null, 9],
+      ['Fiji', '2000', 2, null],
+      ['Fiji', '2020', null, -4],
+      ['Mali', '2010', null, 1],
+      ['Mali', '2020', null, 4],
+      ['Peru', '1990', 1, null],
+      ['Peru', '2010', 3, null],
+      ['Peru', '2020', null, 6],
+      ['Togo', '2000', 8, null],
+    ],
+  );
+  const ranked = atOwnTimes(table, table.columns[1] as NumberColumn) as RankedColumn;
+  const at = (label: string) => table.timeAxis.periods.findIndex((one) => one.label === label);
+
+  it('comes with that column, which is not itself paired with anything', () => {
+    expect(ranked.observed?.name).toBe('counted');
+    expect(atOwnTimes(table, table.columns[0] as NumberColumn)).not.toHaveProperty('observed');
+  });
+
+  it('gives each entity the change that measureChanges gives it, from every start', () => {
+    for (const from of ['1990', '2000', '2010']) {
+      const times = { end: at('2020') + 1, start: at(from) };
+      const entities = [...table.entities.keys()];
+      const [changes] = measureChanges(table, [ranked.column], entities, times, {
+        startsInObserved: true,
+      });
+      const request = requestFor(ranked, { changeFrom: from, time: '2020' });
+      const standings = entities.map((entity) => measureStanding(ranked, entity, request));
+      // Both read one change where the entity has a value at the very time asked for.
+      const sameStart = standings.filter(({ change }) => change !== undefined);
+      expect(sameStart.length).toBeGreaterThan(1);
+      for (const { change, entity, start } of sameStart) {
+        const other = changes?.results.find((result) => result.entity === entity);
+        expect(other).toMatchObject({
+          ...change,
+          start: { time: start?.time, value: start?.value },
+        });
+        expect(other?.start.column).toBe(start?.column);
+      }
+    }
+  });
+
+  it('starts at its own value where both have one, and says so when it does not', () => {
+    const start = (name: string, changeFrom: string) =>
+      measureStanding(
+        ranked,
+        indexOf(ranked, name),
+        requestFor(ranked, { changeFrom, time: '2020' }),
+      ).start;
+    expect(start('Chad', '2010')).toEqual({ time: '2010', timeIndex: at('2010'), value: 7 });
+    expect(start('Peru', '2010')).toEqual({
+      column: 'counted',
+      time: '2010',
+      timeIndex: at('2010'),
+      value: 3,
+    });
+    expect(start('Togo', '1990')).toBeUndefined();
+  });
+
+  it('looks for the nearest start in both columns, and for the nearest value in its own', () => {
+    const near = (name: string, question: Question) => {
+      const request = requestFor(ranked, question);
+      return nearestTimes(ranked, measureStanding(ranked, indexOf(ranked, name), request), request);
+    };
+    expect(near('Peru', { changeFrom: '2000', time: '2020' })).toEqual({
+      nearestAfter: '2010',
+      nearestBefore: '1990',
+    });
+    expect(near('Peru', { changeFrom: '2000', time: '2010' })).toEqual({ nearestAfter: '2020' });
+  });
+});
+
 describe('an entity without a rank', () => {
   const gaps = rankable([
     ['Chad', '2000', 1],
@@ -769,6 +925,8 @@ describe('findOutsiders', () => {
     ['Africa', '2020', null],
     ['Scotland', '1990', 1],
     ['Atlantis', '2020', null],
+    ['Mali', '2020', 1],
+    ['Somaliland', '2020', 1],
   ]);
   const outside = (ask: Ask) => {
     const { aggregates, others } = findOutsiders(mixed, groupFor(mixed, ask));
@@ -776,13 +934,30 @@ describe('findOutsiders', () => {
   };
 
   it('finds who has a value at any time and is no country', () => {
-    expect(outside({})).toEqual([['World'], ['Scotland']]);
-    // Chad is outside South America, and is a country.
-    expect(outside({ within: 'South America' })).toEqual([['World'], ['Scotland']]);
+    expect(outside({})).toEqual([['World'], ['Scotland', 'Somaliland']]);
+  });
+
+  it('names only what is in the region when there is one', () => {
+    expect(outside({ within: 'South America' })).toEqual([['World'], []]);
+    expect(outside({ within: 'Africa' })).toEqual([['World'], ['Somaliland']]);
+  });
+
+  it('counts a group that the regions table lacks as an aggregate', () => {
+    const grouped = rankable(
+      present('Chad', 'Peru', 'Mali', 'World', 'Least developed countries', 'Scotland'),
+    );
+    for (const within of [undefined, 'Africa']) {
+      const { aggregates, others } = findOutsiders(
+        grouped,
+        groupFor(grouped, within === undefined ? {} : { within }),
+      );
+      expect(namesOf(grouped, aggregates)).toEqual(['Least developed countries', 'World']);
+      expect(namesOf(grouped, others)).toEqual(within === undefined ? ['Scotland'] : []);
+    }
   });
 
   it('leaves out who is ranked', () => {
-    expect(outside({ group: 'aggregates' })).toEqual([[], ['Scotland']]);
+    expect(outside({ group: 'aggregates' })).toEqual([[], ['Scotland', 'Somaliland']]);
     expect(outside({ group: 'all' })).toEqual([[], []]);
   });
 

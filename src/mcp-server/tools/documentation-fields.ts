@@ -20,7 +20,9 @@ import {
   annotationsField,
   creditField,
   dataFields,
+  entityFields,
   headingFields,
+  kindText,
   renderAnnotations,
   renderCredit,
   renderHeading,
@@ -79,8 +81,12 @@ const coverageField = z
       .describe('Entities that are countries or territories, former ones included.'),
     aggregatesCount: z
       .number()
-      .describe('Entities that are groups, such as World, continents and income groups.'),
-    otherCount: z.number().describe('Entities that are neither, such as US states.'),
+      .describe(
+        'Entities that are groups of countries, such as World, continents and income groups.',
+      ),
+    otherCount: z
+      .number()
+      .describe('Entities that are neither, such as US states, or not known to be groups.'),
   })
   .describe(
     'Times and entities that the indicators behind the columns have values for. A chart can leave some of them out, and not every entity has a value at every time. Labels and the columns in columnsWithoutRecord are not counted.',
@@ -176,7 +182,10 @@ const entitiesField = z
         code: z.string().optional().describe('ISO alpha-3 or OWID_ code.'),
         kind: z
           .enum(['aggregate', 'country', 'other'])
-          .describe('country, aggregate for a group such as World, or other.'),
+          .describe(
+            'country, also for a state that no longer exists (isFormer), aggregate for a group of countries such as World, or other.',
+          ),
+        isFormer: entityFields.isFormer,
       })
       .describe('An entity.'),
   )
@@ -196,7 +205,7 @@ export const documentationOutput = z.object({
     .boolean()
     .optional()
     .describe(
-      'False when a producer does not let Our World in Data re-share the values, so that the data tools cannot return them. Absent when it is not known for every column.',
+      'False when a producer does not let Our World in Data re-share the values, so that the data tools cannot return them. True does not mean that they are free to reuse: license in producers has the terms. Absent when it is not known for every column.',
     ),
   view: viewField.optional(),
   coverage: coverageField.optional(),
@@ -403,9 +412,9 @@ function renderProducers(text: MarkdownBuilder, producers: Documentation['produc
 function renderEntities(text: MarkdownBuilder, entities: Documentation['entities']): void {
   if (!entities) return;
   text.h3(`Entities of the indicators (${entities.length})`).list(
-    entities.map(({ code: entityCode, kind, name }) => {
+    entities.map(({ code: entityCode, name, ...what }) => {
       const suffix = entityCode === undefined ? '' : ` (${code(entityCode)})`;
-      return `${code(name)}${suffix}: ${kind}`;
+      return `${code(name)}${suffix}: ${kindText(what)}`;
     }),
   );
 }

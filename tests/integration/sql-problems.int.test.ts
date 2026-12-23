@@ -18,8 +18,8 @@ const caller = openCanvas({}, afterAll).caller();
 let life: string;
 let gdp: string;
 
-const LIFE_COLUMNS = 'entity, code, kind, time, year, life, source';
-const GDP_COLUMNS = 'entity, code, kind, time, year, gdp';
+const LIFE_COLUMNS = 'entity, code, kind, is_former, time, year, life, source';
+const GDP_COLUMNS = 'entity, code, kind, is_former, time, year, gdp';
 
 beforeAll(async () => {
   const lifeTable = buildTable(

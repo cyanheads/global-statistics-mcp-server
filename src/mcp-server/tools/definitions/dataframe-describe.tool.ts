@@ -78,7 +78,7 @@ const tableSchema = z.object({
         .describe('A column of the table.'),
     )
     .describe(
-      'Columns of the table. year is a number, time is the text the dataset writes, and period_start, on data finer than a year, is a date.',
+      'Columns of the table. is_former is true for a country that no longer exists, such as the USSR, and false in every other row. year is a number, time is the text the dataset writes, and period_start, on data finer than a year, is a date.',
     ),
   annotations: annotationsField,
   credit: creditField,

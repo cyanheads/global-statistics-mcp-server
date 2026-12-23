@@ -8,8 +8,9 @@ import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { markdown, markdownLink } from '@cyanheads/mcp-ts-core/utils';
 import { toolSwitches } from '@/config/server-config.js';
 import { DATASET_RECOVERY } from '@/services/owid/dataset-errors.js';
+import { isNearSpelling, suggestNames } from '@/services/owid/entity-resolver.js';
 import { openCall } from '@/services/owid/owid-client.js';
-import { normalizeName } from '@/services/owid/regions.js';
+import { findPlaces, groupNames, normalizeName, placeNames } from '@/services/owid/regions.js';
 import {
   type ChartSearchPage,
   getSearchService,
@@ -36,7 +37,7 @@ export const searchChartsTool = tool(TOOL, {
   annotations: { readOnlyHint: true, openWorldHint: true, idempotentHint: true },
   input: z.object({
     query: blankAsUnset(searchText.optional()).describe(
-      'Words to look for, such as "child mortality". Omit it to browse.',
+      'Words to look for, such as "child mortality". Put places in countries and not here, where "population of Nigeria" finds nothing. Omit it to browse.',
     ),
     countries: z
       .array(placeText.describe('A country or region: its English name, ISO code, or OWID_ code.'))
@@ -162,6 +163,7 @@ export const searchChartsTool = tool(TOOL, {
     };
     const found = await getSearchService().searchCharts(search, openCall(ctx));
     const hasNextPage = input.page + 1 < found.pageCount;
+    const places = findPlaces(input.query ?? '');
 
     ctx.enrich.total(found.totalCount);
     ctx.enrich({
@@ -174,7 +176,8 @@ export const searchChartsTool = tool(TOOL, {
     setNotice(ctx, [
       served.notice,
       describeOmitted(found),
-      describeEmptyPage(search, found),
+      describeEmptyPage(search, found, places),
+      describePlaces(places, found),
       describeUnmatchedNames(found),
       describeReach(found, hasNextPage),
     ]);
@@ -219,10 +222,15 @@ function describeOmitted({ omittedCount }: ChartSearchPage): string | undefined 
   return `${matches} missing from this page, because the globalstats tools can't read that kind of chart.`;
 }
 
-/** Why a page came back empty, with the one change most likely to help. */
+/**
+ * Why a page came back empty, with the one change most likely to help.
+ *
+ * @param places - Those named in the query, which {@link describePlaces} then gives advice on.
+ */
 function describeEmptyPage(
   { page, requireAllCountries, topic }: SearchedWith,
   { countries, hits, omittedCount, pageCount }: ChartSearchPage,
+  places: readonly string[],
 ): string | undefined {
   if (hits.length + omittedCount > 0) return;
   if (page >= pageCount && pageCount > 0) {
@@ -242,9 +250,13 @@ function describeEmptyPage(
       ? ''
       : ` with these countries: ${countries.map(({ name }) => name).join('; ')}`;
   const unlisted = countries.filter(({ isKnown }) => !isKnown).map(({ name }) => name);
-  const spelling = unlisted.length === 0 ? '' : ` Possibly misspelled: ${unlisted.join('; ')}.`;
-  const retry = filters.map((filter) => `without ${filter}`).join(', or ');
-  return `No chart${within} matched${covering}.${spelling} Call again ${retry}.`;
+  const spelling =
+    unlisted.length === 0
+      ? ''
+      : ` Possibly misspelled: ${unlisted.map(withSuggestions).join('; ')}.`;
+  const outcome = `No chart${within} matched${covering}.${spelling}`;
+  if (places.length > 0) return outcome;
+  return `${outcome} Call again ${filters.map((filter) => `without ${filter}`).join(', or ')}.`;
 }
 
 /**
@@ -260,8 +272,32 @@ function describeUnmatchedNames({ countries, hits }: ChartSearchPage): string | 
     ({ isKnown, name }) => !isKnown && !matched.has(normalizeName(name)),
   );
   if (unmatched.length === 0) return;
-  const names = unmatched.map(({ name }) => name).join('; ');
+  const names = unmatched.map(({ name }) => withSuggestions(name)).join('; ');
   return `No chart on this page covers ${names}. Check the spelling in countries.`;
+}
+
+/** Groups count only for a near spelling: so many share a word that they would crowd out countries. */
+function withSuggestions(name: string): string {
+  const groups = [...groupNames].filter((group) => isNearSpelling(name, group));
+  const similar = suggestNames(name, [...placeNames, ...groups]);
+  return similar.length === 0 ? name : `${name} (did you mean ${similar.join(' or ')}?)`;
+}
+
+/**
+ * Says to move places out of the query. The search takes them for words that a chart has to have, so
+ * they leave out the main charts on a subject, and often all of them. Turkey can also be the meat and
+ * Guinea the worm, so this is only a condition.
+ */
+function describePlaces(
+  places: readonly string[],
+  { countries }: ChartSearchPage,
+): string | undefined {
+  if (places.length === 0) return;
+  const given = new Set(countries.map(({ name }) => name));
+  const advice = places.every((name) => given.has(name))
+    ? 'take it out of query'
+    : 'pass it in countries instead';
+  return `The search matches query as words, so a place there hides charts that cover it but don't name it. If you mean a place by ${places.join(', ')}, ${advice}.`;
 }
 
 /** Matches that exist, or probably do, and that no page can show. */

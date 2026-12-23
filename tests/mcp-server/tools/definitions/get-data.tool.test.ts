@@ -6,7 +6,7 @@
 
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { runToolContract } from '@cyanheads/mcp-ts-core/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDataTool } from '@/mcp-server/tools/definitions/get-data.tool.js';
 import {
   answer,
@@ -28,6 +28,7 @@ import {
   metadataPath,
   SOLAR,
 } from '../../../helpers/owid-site.js';
+import { COWS, serveCows } from '../../../helpers/small-chart.js';
 import { failOnUnhandledRejections } from '../../../helpers/virtual-time.js';
 
 const upstream = withOwid();
@@ -336,7 +337,7 @@ describe('named entities', () => {
       },
       {
         entity: 'Less developed regions, excluding China',
-        kind: 'other',
+        kind: 'aggregate',
         time: '2023',
         values: { life_expectancy_0: 70.2206 },
       },
@@ -589,10 +590,133 @@ describe('the latest value', () => {
     ]);
     expect(later.notice).toMatch(PROJECTIONS);
 
-    // Someone who asks for the projections knows what they are.
+    // Someone who asks for the projections by name knows what they are.
     const asked = await readData({ columns: [PROJECTED], dataset: POPULATION, latest_only: true });
     expect(rowNames(asked)[0]).toBe('France 2025');
     expect(asked.notice).toBeUndefined();
+  });
+
+  describe('of several columns', () => {
+    const LEFT_OUT = /earlier values are left out/;
+    const BOTH = { columns: ['life_expectancy_0', 'gdp_per_capita'], latest_only: true };
+    beforeEach(() => serveChart(upstream(), VS_GDP));
+
+    it('says which end sooner, in how many rows, and how to read them', async () => {
+      const input = { dataset: VS_GDP, entities: ['France', 'Georgia'], ...BOTH };
+      const page = await readData(input);
+      expect(page.rows.map(({ entity, time, values }) => [entity, time, values])).toEqual([
+        ['France', '2023', { life_expectancy_0: 83.3253 }],
+        ['Georgia', '2023', { life_expectancy_0: 74.4965 }],
+      ]);
+      expect(page.notice).toBe(
+        'Each row shows one time, so earlier values are left out: gdp_per_capita in 2 of these rows (up to 2022). Name it alone in columns to read its own latest values.',
+      );
+
+      // Following the notice gives every value it counted.
+      const alone = await readData({ ...input, columns: ['gdp_per_capita'] });
+      expect(alone.rows.map(({ time, values }) => [time, values.gdp_per_capita])).toEqual([
+        ['2022', 39065.71],
+        ['2022', 14360.359],
+      ]);
+      expect(alone.notice).toBeUndefined();
+    });
+
+    it('says so when it is one row of many, and of the rows on the page alone', async () => {
+      const input = { dataset: VS_GDP, ...BOTH };
+      // Côte d'Ivoire, France, Georgia and World have an older one. Three entities have only one of
+      // the two, whatever the time.
+      expect((await readData(input)).notice).toContain('gdp_per_capita in 4 of these rows');
+      const last = await readData({ ...input, limit: 5, offset: 4 });
+      expect(rowNames(last)).toEqual([
+        ...['USSR 2022', 'Western offshoots (Maddison) 2022', 'World 2023'],
+      ]);
+      expect(last.notice).toContain('gdp_per_capita in 1 of these rows (up to 2022)');
+    });
+
+    it('speaks of one row as one row', async () => {
+      const page = await readData({ dataset: VS_GDP, entities: ['France'], ...BOTH });
+      expect(page.notice).toBe(
+        'The row shows one time, so earlier values are left out: gdp_per_capita (up to 2022). Name it alone in columns to read its own latest values.',
+      );
+    });
+
+    it.each<[string, ToolInput]>([
+      ['both values are in the row', { ...BOTH, to: '2022' }],
+      ['the period has only one of them', { ...BOTH, from: '2023' }],
+      ['one column was asked for', { ...BOTH, columns: ['gdp_per_capita'] }],
+      ['every row was asked for', { ...BOTH, latest_only: false }],
+      ['the page is past the end', { ...BOTH, offset: 9 }],
+      ['the other column is a label', { ...BOTH, columns: ['gdp_per_capita', 'owid_region'] }],
+    ])('says nothing of it when %s', async (_, input) => {
+      const page = await readData({ dataset: VS_GDP, entities: ['France', 'Georgia'], ...input });
+      expect(page.notice ?? '').not.toMatch(LEFT_OUT);
+    });
+
+    it('names three columns and counts the rest', async () => {
+      const columns = Object.fromEntries(['a', 'b', 'c', 'd', 'e', 'f'].map((name) => [name, {}]));
+      serveCows(upstream(), ['Chad,TCD,2000,1,1,1,1,1,', 'Chad,TCD,2001,,,,,,2'], { columns });
+      const { notice } = await readData({ dataset: COWS, latest_only: true });
+      expect(notice).toBe(
+        'The row shows one time, so earlier values are left out: a (up to 2000), b (up to 2000), c (up to 2000) and 2 more columns. Name one of these columns alone in columns to read its own latest values.',
+      );
+    });
+  });
+
+  describe('for a time still to come', () => {
+    const row = (entity: string, year: number) => `${entity},,${year},${year}`;
+
+    it('is called a projection, though the column is not marked as one', async () => {
+      serveCows(upstream(), [row('Chad', 2020), row('Chad', 2100), row('Peru', 2100)]);
+      const page = await readData({ dataset: COWS, latest_only: true });
+      expect(rowNames(page)).toEqual(['Chad 2100', 'Peru 2100']);
+      expect(page.notice).toBe(
+        'These rows are for times still to come (up to 2100), so their values are projections, although the column names do not say so. Pass to 2020 to leave such times out.',
+      );
+      expect(rowNames(await readData({ dataset: COWS, latest_only: true, to: '2020' }))).toEqual([
+        'Chad 2020',
+      ]);
+    });
+
+    it('is told from the rest of the page', async () => {
+      const rows = [row('Chad', 2026), row('Peru', 2027), row('Togo', 1990)];
+      serveCows(upstream(), rows);
+      const { notice } = await readData({ dataset: COWS, latest_only: true });
+      expect(notice).toBe(
+        '1 of these rows is for a time still to come (2027), so its values are projections, although the column names do not say so. Pass to 2026 to leave such times out.',
+      );
+    });
+
+    it('gives no earlier time when there is none', async () => {
+      serveCows(upstream(), [row('Chad', 2050)]);
+      const { notice } = await readData({ dataset: COWS, latest_only: true });
+      expect(notice).toBe(
+        'The row is for a time still to come (2050), so its values are projections, although the column names do not say so.',
+      );
+    });
+
+    it('gives the last earlier time that has a value to read', async () => {
+      const goats = ['Chad,TCD,2024,,1', 'Peru,PER,2024,,1'];
+      const cows = ['Chad,TCD,2020,5,', 'Chad,TCD,2100,9,', 'Peru,PER,2100,8,'];
+      serveCows(upstream(), [...cows, ...goats], { columns: { cows: {}, goats: {} } });
+      const input = { columns: ['cows'], dataset: COWS, latest_only: true };
+      expect((await readData(input)).notice).toContain('Pass to 2020 to leave such times out.');
+      const peru = await readData({ ...input, entities: ['Peru'] });
+      expect(peru.notice).toContain('still to come (2100)');
+      expect(peru.notice).not.toContain('to leave such times out');
+    });
+
+    it.each<[string, string, string, boolean]>([
+      ['the year that is under way', 'year', '2026', false],
+      ['a month that is under way', 'month', '2026-12', false],
+      ['the next month', 'month', '2027-01', true],
+      ['today', 'day', '2026-12-22', false],
+      ['tomorrow', 'day', '2026-12-23', true],
+      ['the decade that is under way', 'decade', '2020', false],
+    ])('or not: %s', async (_, kind, time, isFuture) => {
+      serveCows(upstream(), [`Chad,TCD,${time},5`], { kind });
+      const { notice = '' } = await readData({ dataset: COWS, latest_only: true });
+      expect(notice.includes('still to come')).toBe(isFuture);
+    });
   });
 });
 

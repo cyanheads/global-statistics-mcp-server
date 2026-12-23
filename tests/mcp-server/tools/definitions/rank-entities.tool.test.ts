@@ -25,7 +25,14 @@ import {
   metadataPath,
   SOLAR,
 } from '../../../helpers/owid-site.js';
-import { COWS, type SmallColumn, serveCows } from '../../../helpers/small-chart.js';
+import {
+  COUNTED,
+  COWS,
+  EXPECTED,
+  type SmallColumn,
+  serveCows,
+  serveHerds,
+} from '../../../helpers/small-chart.js';
 import { failOnUnhandledRejections } from '../../../helpers/virtual-time.js';
 
 const upstream = withOwid();
@@ -86,7 +93,7 @@ describe('the time', () => {
     expect(ranking.time).toBe('2020');
     expect(valuesOf(ranking)).toEqual(['1 Fiji 4 (2020)', '2 Chad 2 (2020)']);
     expect(ranking.notice).toContain(
-      '2021 has values for 1 of the 4 countries that ever have one, so 2020 was used; pass time 2021 to rank it anyway. A higher max_age_years counts older values too, which can make a later time the one used.',
+      '2021 has values for 1 of the 4 countries that ever have one, so 2020 was used; pass time 2021 to rank it anyway. A higher max_age_years also ranks countries by older values, which can make a later time the one used.',
     );
 
     // Following the notice does what it says.
@@ -226,6 +233,70 @@ describe('the time', () => {
       // One that was asked for is still shown.
       expect((await rankCows({ time: '2020' })).time).toBe('2020');
     });
+  });
+});
+
+describe('a time still to come', () => {
+  const ROWS = ['Chad,TCD,2020,5', 'Chad,TCD,2100,9', 'Peru,PER,2020,7', 'Peru,PER,2100,8'];
+  const FUTURE =
+    '2100 is still to come, so the values for it are projections, although the column name does not say so. Set time to an earlier one, such as 2020, to avoid that.';
+
+  it('is said to hold projections, whether it was picked or asked for', async () => {
+    serveCows(upstream(), ROWS);
+    for (const input of [{}, { time: '2100' }]) {
+      const ranking = await rankCows(input);
+      expect(ranking).toMatchObject({ rankedCount: 2, time: '2100' });
+      expect(ranking.notice).toContain(FUTURE);
+    }
+    expect((await rankCows({ time: '2020' })).notice ?? '').not.toContain('still to come');
+  });
+
+  it('needs no word in a column that is marked as a projection', async () => {
+    serveHerds(upstream(), ['Chad,TCD,2020,5,', 'Chad,TCD,2100,,9']);
+    const { isProjection } = (await rankCows({ column: EXPECTED })).columns[0] ?? {};
+    expect(isProjection).toBe(true);
+    expect((await rankCows({ column: EXPECTED })).notice ?? '').not.toContain('still to come');
+  });
+
+  it('needs no word when every value let in is from before it', async () => {
+    serveHerds(upstream(), ['Chad,TCD,2020,5,', 'Chad,TCD,2100,,9']);
+    const ranking = await rankCows({ column: COUNTED, max_age_years: 90, time: '2100' });
+    expect(ranking).toMatchObject({ rankedCount: 1, rows: [{ time: '2020' }] });
+    expect(ranking.notice ?? '').not.toContain('still to come');
+  });
+
+  it('needs a word when only some of the values let in are from before it', async () => {
+    serveCows(upstream(), ['Chad,TCD,2020,5', 'Peru,PER,2100,9']);
+    const ranking = await rankCows({ max_age_years: 90, time: '2100' });
+    expect(ranking.rankedCount).toBe(2);
+    expect(ranking.notice).toContain('2100 is still to come');
+  });
+
+  it('is advised against with a time that ranks somebody, if there is one', async () => {
+    const goats = ['Chad,TCD,2024,,1', 'Peru,PER,2024,,1'];
+    const cows = ['Chad,TCD,2020,5,', 'Chad,TCD,2100,9,', 'Peru,PER,2100,8,'];
+    serveCows(upstream(), [...cows, ...goats], { columns: { cows: {}, goats: {} } });
+    const { notice } = await rankCows({ column: 'cows' });
+    expect(notice).toContain('Set time to an earlier one, such as 2020, to avoid that.');
+    const peru = await rankCows({ column: 'cows', within: 'South America' });
+    expect(peru.notice).toContain('2100 is still to come');
+    expect(peru.notice).not.toContain('Set time to an earlier one');
+  });
+
+  it('is not advised against with a time that the change could not start before', async () => {
+    serveCows(upstream(), [...ROWS, 'Chad,TCD,2050,6', 'Peru,PER,2050,6']);
+    for (const change_from of ['2020', '2050']) {
+      const { notice } = await rankCows({ change_from, rank_by: 'change' });
+      expect(notice).toContain('2100 is still to come, so the values for it are projections');
+      expect(notice).not.toContain('Set time to an earlier one');
+    }
+  });
+
+  it('says nothing of values when there are none', async () => {
+    serveHerds(upstream(), ['Chad,TCD,2020,5,', 'Chad,TCD,2100,,9']);
+    const { notice, rankedCount } = await rankCows({ column: COUNTED, time: '2100' });
+    expect(rankedCount).toBe(0);
+    expect(notice ?? '').not.toContain('still to come');
   });
 });
 
@@ -373,6 +444,208 @@ describe('change since an earlier time', () => {
     });
   });
 
+  describe('in degrees', () => {
+    it('has no percentage to rank by, and the notice points to change', async () => {
+      const rows = ['Chad,TCD,2000,20', 'Chad,TCD,2020,22', 'Peru,PER,2000,0.1', 'Peru,PER,2020,1'];
+      serveCows(upstream(), rows, { columns: { warmth: { shortUnit: '°C', unit: '°C' } } });
+      const ranking = await rankCows({ change_from: '2000', rank_by: 'percent_change' });
+      expect(ranking).toMatchObject({ rankedCount: 0, rows: [] });
+      expect(ranking.notice).toBe(
+        "No percent change is given for temperatures in °C or °F, because their zero is not an absence of heat. Set rank_by to change to rank by degrees. The dataset does not cover 246 of today's countries and territories. Set include_missing to name them.",
+      );
+      const byChange = await rankCows({ change_from: '2000', rank_by: 'change' });
+      expect(byChange).not.toHaveProperty('changeUnit');
+      expect(changesOf(byChange)).toEqual({
+        Chad: { change: 2, percentChangeOmitted: 'no_true_zero', start: '20 (2000)' },
+        Peru: { change: 0.9, percentChangeOmitted: 'no_true_zero', start: '0.1 (2000)' },
+      });
+    });
+  });
+
+  describe('in a measure that goes below zero', () => {
+    /** Chad starts well above zero, Fiji as far above it as it was below, and Peru below it. */
+    const BALANCES = [
+      ...['Chad,TCD,1990,-1', 'Chad,TCD,2000,10', 'Chad,TCD,2020,15'],
+      ...['Fiji,FJI,1990,-2', 'Fiji,FJI,2000,2', 'Fiji,FJI,2020,90'],
+      ...['Peru,PER,2000,-3', 'Peru,PER,2020,4'],
+    ];
+    const BELOW_ZERO =
+      '2 countries are left out because their values go below 0, where a percent change would mislead. Set rank_by to change to rank them too.';
+    const since = { change_from: '2000', include_missing: true, within: 'World' };
+
+    it('leaves out who starts too close to zero, says why, and counts them in the notice', async () => {
+      serveCows(upstream(), BALANCES);
+      const input = { ...since, entities: ['Fiji'], rank_by: 'percent_change' };
+      const ranking = await rankCows(input);
+      expect(ranksOf(ranking)).toEqual(['1 Chad']);
+      expect(ranking.leftOut.missing?.slice(0, 2)).toEqual([
+        {
+          code: 'FJI',
+          entity: 'Fiji',
+          percentChangeOmitted: 'crosses_zero',
+          reason: 'no_change',
+        },
+        {
+          code: 'PER',
+          entity: 'Peru',
+          percentChangeOmitted: 'negative_base',
+          reason: 'no_change',
+        },
+      ]);
+      expect(ranking.positions).toEqual([
+        {
+          change: 88,
+          code: 'FJI',
+          entity: 'Fiji',
+          kind: 'country',
+          percentChangeOmitted: 'crosses_zero',
+          reason: 'no_change',
+          start: { time: '2000', value: 2 },
+          time: '2020',
+          value: 90,
+        },
+      ]);
+      expect(ranking.notice).toBe(BELOW_ZERO);
+      const counted = await rankCows({ ...input, include_missing: false });
+      expect(counted.notice).toContain(BELOW_ZERO);
+      expect(counted.notice).toContain('No percent change since 2000 can be given for 2 countries');
+    });
+
+    it('says the same when nobody is left to rank', async () => {
+      serveCows(upstream(), BALANCES.slice(3));
+      const ranking = await rankCows({ ...since, rank_by: 'percent_change' });
+      expect(ranking).toMatchObject({ rankedCount: 0, rows: [] });
+      expect(ranking.notice).toBe(BELOW_ZERO);
+    });
+
+    it.each(['change', 'value'])('ranks all of them by %s, without that sentence', async (by) => {
+      serveCows(upstream(), BALANCES);
+      const ranking = await rankCows({ ...since, rank_by: by });
+      expect(ranking.rankedCount).toBe(3);
+      expect(changesOf(ranking)).toEqual({
+        Chad: { change: 5, percentChange: 50, start: '10 (2000)' },
+        Fiji: { change: 88, percentChangeOmitted: 'crosses_zero', start: '2 (2000)' },
+        Peru: { change: 7, percentChangeOmitted: 'negative_base', start: '-3 (2000)' },
+      });
+      expect(ranking.notice).toBeUndefined();
+    });
+
+    it('has no percentage for anyone in a score, and the notice points to change', async () => {
+      serveCows(upstream(), BALANCES, { columns: { score: { unit: '' } } });
+      const ranking = await rankCows({ ...since, rank_by: 'percent_change' });
+      expect(ranking).toMatchObject({ rankedCount: 0, rows: [] });
+      expect(ranking.leftOut.missing?.slice(0, 3)).toMatchObject(
+        ['Chad', 'Fiji', 'Peru'].map((entity) => ({
+          entity,
+          percentChangeOmitted: 'no_true_zero',
+        })),
+      );
+      expect(ranking.notice).toBe(
+        'No percent change is given for a score that goes below 0, because its zero is a convention and not an absence of anything. Set rank_by to change to rank by points.',
+      );
+      expect(ranksOf(await rankCows({ ...since, rank_by: 'change' }))).toEqual([
+        ...['1 Fiji', '2 Peru', '3 Chad'],
+      ]);
+    });
+  });
+
+  describe('across a break in method', () => {
+    const note = (time: number, ...entities: string[]) => ({ entities, text: 'New survey.', time });
+    const rows = ['Chad,TCD', 'Mali,MLI', 'Peru,PER', 'Fiji,FJI'].flatMap((place) => [
+      `${place},2000,1`,
+      `${place},2020,2`,
+    ]);
+
+    it('names who has one, and counts more than three', async () => {
+      const annotations = [note(2010, 'Chad', 'Mali'), note(2000, 'Peru')];
+      serveCows(upstream(), rows, { columns: { cows: { annotations } } });
+      expect((await rankCows({ change_from: '2000' })).notice).toMatch(
+        /^The changes for Chad and Mali cross a break in method, so part of each can come from the new method and not from real change\. annotations says when each break was\./,
+      );
+      // Only what is shown counts: the first page has Chad alone.
+      expect((await rankCows({ change_from: '2000', limit: 1 })).notice).toMatch(
+        /^The change for Chad crosses a break in method, so part of it can come/,
+      );
+      expect((await rankCows()).notice).not.toContain('break in method');
+    });
+
+    it('counts more than three', async () => {
+      const annotations = [note(2010, 'Chad', 'Fiji', 'Mali', 'Peru')];
+      serveCows(upstream(), rows, { columns: { cows: { annotations } } });
+      expect((await rankCows({ change_from: '2000' })).notice).toMatch(
+        /^The changes for 4 of these entities cross a break in method/,
+      );
+    });
+  });
+
+  describe('in months', () => {
+    /** The herd grows by one each month of a year and starts over in January. */
+    const months = ['2000', '2001'].flatMap((year) =>
+      ['01', '06', '12'].flatMap((month) => [
+        `Chad,TCD,${year}-${month},${month}`,
+        `Peru,PER,${year}-${month},${month}`,
+      ]),
+    );
+    const untilJune = months.filter((row) => !row.includes('2001-12'));
+
+    it('since a year starts in the same month of it', async () => {
+      serveCows(upstream(), untilJune, { kind: 'month' });
+      const ranking = await rankCows({ change_from: '2000' });
+      expect(ranking).toMatchObject({ changeFrom: '2000-06', time: '2001-06' });
+      expect(changesOf(ranking).Chad?.change).toBe(0);
+      expect(ranking.notice).not.toContain('parts of the year');
+    });
+
+    it('since another month warns of the seasons', async () => {
+      serveCows(upstream(), untilJune, { kind: 'month' });
+      const ranking = await rankCows({ change_from: '2000-12' });
+      expect(ranking.notice).toMatch(
+        /^A change here runs from 2000-12 to 2001-06, two different parts of the year, so the seasons can account for some of it\. Pass change_from 2000-06 to compare the same month\./,
+      );
+    });
+
+    it.each([
+      ['that month is the one ranked at', '2001-01'],
+      ['nobody has a value in it', '2000-12'],
+    ])('names no month to start in when %s', async (_, change_from) => {
+      const rows = untilJune.filter((row) => !row.includes('2000-06'));
+      serveCows(upstream(), rows, { kind: 'month' });
+      const ranking = await rankCows({ change_from });
+      expect(ranking).toMatchObject({ changeFrom: change_from, time: '2001-06' });
+      expect(ranking.notice).toContain(
+        'Choose times in the same month of their years to rule that out.',
+      );
+      expect(ranking.notice).not.toContain('Pass change_from');
+    });
+
+    it.each([
+      [1, 'Choose times in the same month of their years to rule that out.'],
+      [2, 'Pass change_from 2000-06 to compare the same month.'],
+    ])(
+      'names a month to start in once half of them have a value in it: %i of 3',
+      async (count, advice) => {
+        const places = ['Chad,TCD', 'Mali,MLI', 'Peru,PER'];
+        serveCows(
+          upstream(),
+          places.flatMap((place, index) =>
+            (index < count ? ['2000-06', '2000-12', '2001-06'] : ['2000-12', '2001-06']).map(
+              (month) => `${place},${month},1`,
+            ),
+          ),
+          { kind: 'month' },
+        );
+        expect((await rankCows({ change_from: '2000-12' })).notice).toContain(advice);
+      },
+    );
+
+    it('since a month nobody has a value in says nothing of seasons', async () => {
+      serveCows(upstream(), untilJune, { kind: 'month' });
+      const ranking = await rankCows({ change_from: '2000-11' });
+      expect(ranking.leftOut.withoutChangeCount).toBe(2);
+      expect(ranking.notice).not.toContain('parts of the year');
+    });
+  });
+
   describe('from a time', () => {
     it('that is picked in a longer period, before the one ranked at', async () => {
       const days = ['2020-02-01', '2020-03-01', '2020-04-01'];
@@ -392,10 +665,10 @@ describe('change since an earlier time', () => {
     it('that a newer one was passed over for, which the notice says', async () => {
       const lines = [
         ...['Chad,TCD,2020-01-01,1', 'Peru,PER,2020-01-01,2', 'Mali,MLI,2020-01-01,3'],
-        ...['Chad,TCD,2020-06-01,4', 'Chad,TCD,2021-01-01,5', 'Peru,PER,2021-01-01,6'],
+        ...['Chad,TCD,2020-06-01,4', 'Chad,TCD,2021-01-02,5', 'Peru,PER,2021-01-02,6'],
       ];
       serveCows(upstream(), lines, { kind: 'day' });
-      const ranking = await rankCows({ change_from: '2020', time: '2021-01-01' });
+      const ranking = await rankCows({ change_from: '2020', time: '2021-01-02' });
       expect(ranking.changeFrom).toBe('2020-01-01');
       expect(ranking.notice).toContain(
         '2020-06-01 has values for 1 of the 3 countries that ever have one, so 2020-01-01 was used; pass change_from 2020-06-01 to measure from it anyway.',
@@ -414,6 +687,213 @@ describe('change since an earlier time', () => {
       const byChange = await rankCows({ change_from: '2010', rank_by: 'change' });
       expect(byChange).toMatchObject({ eligibleCount: 6, rankedCount: 0, rows: [] });
     });
+  });
+});
+
+describe('the change to a projection from an observed value', () => {
+  /** Chad and Peru were counted until 2020. Mali was never counted, and Fiji has no projection. */
+  const COUNTS = [
+    ...['Chad,TCD,2000,10,', 'Chad,TCD,2020,20,', 'Chad,TCD,2030,,30', 'Chad,TCD,2050,,15'],
+    ...['Peru,PER,2000,40,', 'Peru,PER,2020,50,', 'Peru,PER,2030,,60', 'Peru,PER,2050,,20'],
+    ...['Mali,MLI,2030,,5', 'Mali,MLI,2050,,6'],
+    'Fiji,FJI,2000,7,',
+    ...['World,OWID_WRL,2000,57,', 'World,OWID_WRL,2050,,41'],
+  ];
+  const rankHerds = (input: ToolInput = {}) =>
+    rankCows({ column: EXPECTED, time: '2050', ...input });
+  const columnsOf = ({ columns, credit }: RankingResult) => [
+    columns.map(({ isProjection, name }) => [name, isProjection]),
+    credit.citations.flatMap(({ columns: names }) => names),
+  ];
+
+  it('is ranked, and each start names the column it is from', async () => {
+    serveHerds(upstream(), COUNTS);
+    const input = { change_from: '2000', entities: ['World', 'Mali'], include_missing: true };
+    const ranking = await rankHerds({ ...input, order: 'lowest', rank_by: 'change' });
+    expect(ranking).toMatchObject({ changeFrom: '2000', column: EXPECTED, time: '2050' });
+    expect(ranksOf(ranking)).toEqual(['1 Peru', '2 Chad']);
+    expect(ranking.rows.map(({ change, percentChange, start }) => [change, percentChange, start]))
+      // -20 of 40, and 5 of 10
+      .toEqual([
+        [-20, -50, { column: COUNTED, time: '2000', value: 40 }],
+        [5, 50, { column: COUNTED, time: '2000', value: 10 }],
+      ]);
+    expect(ranking.positions).toMatchObject([
+      { change: -16, entity: 'World', start: { column: COUNTED, value: 57 } },
+      // Its only values are projections, and the first of them is the nearest to 2000.
+      { entity: 'Mali', nearestAfter: '2030', reason: 'no_change', value: 6 },
+    ]);
+    expect(ranking.leftOut.missing?.slice(0, 2)).toEqual([
+      { code: 'FJI', entity: 'Fiji', reason: 'no_value' },
+      { code: 'MLI', entity: 'Mali', nearestAfter: '2030', reason: 'no_change' },
+    ]);
+    expect(columnsOf(ranking)).toEqual([
+      [
+        [EXPECTED, true],
+        [COUNTED, false],
+      ],
+      expect.arrayContaining([EXPECTED, COUNTED]),
+    ]);
+  });
+
+  it('is shown beside the value when the ranking is by value, on every page', async () => {
+    serveHerds(upstream(), COUNTS);
+    const first = await rankHerds({ change_from: '2020', limit: 2 });
+    expect(changesOf(first)).toMatchObject({
+      Chad: { change: -5, start: '20 (2020)' },
+      Peru: { change: -30, start: '50 (2020)' },
+    });
+    // Mali alone is on the second page, where the columns and the credit are still those of all.
+    const second = await rankHerds({ change_from: '2020', limit: 2, offset: 2 });
+    expect(changesOf(second)).toEqual({ Mali: {} });
+    expect(columnsOf(second)).toEqual(columnsOf(first));
+  });
+
+  it('starts at a projection where there is one, and is then in one column', async () => {
+    serveHerds(upstream(), COUNTS);
+    const ranking = await rankHerds({ change_from: '2030', rank_by: 'change' });
+    expect(changesOf(ranking)).toMatchObject({
+      Chad: { change: -15, percentChange: -50 },
+      Mali: { change: 1, percentChange: 20 },
+      Peru: { change: -40 },
+    });
+    for (const { start } of ranking.rows) expect(start).not.toHaveProperty('column');
+    expect(ranking.columns.map(({ name }) => name)).toEqual([EXPECTED]);
+  });
+
+  it('is nobody’s from before the first count, whose time the notice gives', async () => {
+    serveHerds(upstream(), COUNTS);
+    const input = { change_from: '1999', entities: ['Chad', 'Mali'], rank_by: 'change' };
+    const ranking = await rankHerds(input);
+    expect(ranking).toMatchObject({ rankedCount: 0, rows: [] });
+    expect(ranking.notice).toContain(
+      'No country has a value at 1999 to measure change from. The nearest time with values is 2000.',
+    );
+    expect(ranking.positions).toMatchObject([
+      { entity: 'Chad', nearestAfter: '2000' },
+      { entity: 'Mali', nearestAfter: '2030' },
+    ]);
+    expect(ranking.columns.map(({ name }) => name)).toEqual([EXPECTED]);
+  });
+
+  it('is not measured when the observed column is ranked, which leads to the projection', async () => {
+    serveHerds(upstream(), COUNTS);
+    const ranking = await rankCows({ change_from: '2000', rank_by: 'change', time: '2050' });
+    expect(ranking).toMatchObject({ column: COUNTED, rankedCount: 0 });
+    expect(ranking.notice).toContain(`Other columns do have values then: ${EXPECTED}.`);
+  });
+
+  it('counts both columns when it picks a time in a longer period', async () => {
+    const rows = [
+      ...['Chad,TCD,2020-01-01,1,', 'Peru,PER,2020-01-01,2,', 'Chad,TCD,2020-06-01,,3'],
+      ...['Chad,TCD,2021-03-01,,4', 'Peru,PER,2021-03-01,,5', 'Mali,MLI,2021-03-01,,6'],
+    ];
+    serveHerds(upstream(), rows, {}, 'day');
+    const ranking = await rankHerds({ change_from: '2020', time: '2021-03-01' });
+    expect(ranking.changeFrom).toBe('2020-01-01');
+    expect(ranking.notice).toContain(
+      '2020-06-01 has values for 1 of the 3 countries that ever have one, so 2020-01-01 was used',
+    );
+  });
+
+  it('starts at the latest value in reach of either column with max_age_years', async () => {
+    serveHerds(upstream(), COUNTS);
+    const ranking = await rankHerds({ change_from: '2031', max_age_years: 11 });
+    expect(changesOf(ranking).Chad?.start).toBe('30 (2030)');
+    const earlier = await rankHerds({ change_from: '2029', max_age_years: 9 });
+    expect(earlier.rows.map(({ entity, start }) => [entity, start])).toEqual([
+      ['Peru', { column: COUNTED, time: '2020', value: 50 }],
+      ['Chad', { column: COUNTED, time: '2020', value: 20 }],
+      ['Mali', undefined],
+    ]);
+  });
+
+  it('never starts after the value it runs to', async () => {
+    // The counts go on after the only projection, which is all there is to rank.
+    serveHerds(upstream(), ['Chad,TCD,2010,,5', 'Chad,TCD,2012,9,', 'Peru,PER,2010,,6']);
+    const input = { change_from: '2013', max_age_years: 10, time: '2014' };
+    const ranking = await rankHerds({ ...input, entities: ['Chad'] });
+    expect(ranking.positions).toEqual([
+      {
+        code: 'TCD',
+        entity: 'Chad',
+        kind: 'country',
+        percentChangeOmitted: 'single_time',
+        rank: 2,
+        start: { time: '2010', value: 5 },
+        time: '2010',
+        value: 5,
+      },
+    ]);
+  });
+
+  it('has a percentage only where the values of both columns allow one', async () => {
+    const rows = [
+      ...['Chad,TCD,2000,10,', 'Chad,TCD,2030,,-10', 'Chad,TCD,2050,,15'],
+      ...['Fiji,FJI,1990,-10,', 'Fiji,FJI,2000,10,', 'Fiji,FJI,2050,,15'],
+      ...['Peru,PER,2000,10,', 'Peru,PER,2030,,-9', 'Peru,PER,2050,,15'],
+    ];
+    serveHerds(upstream(), rows);
+    const input = { change_from: '2000', include_missing: true, rank_by: 'percent_change' };
+    const ranking = await rankHerds(input);
+    expect(ranksOf(ranking)).toEqual(['1 Peru']);
+    expect(ranking.leftOut.missing?.slice(0, 2)).toMatchObject([
+      { entity: 'Chad', percentChangeOmitted: 'crosses_zero' },
+      { entity: 'Fiji', percentChangeOmitted: 'crosses_zero' },
+    ]);
+  });
+
+  it('has none for anyone in a score that was ever counted below zero', async () => {
+    const score = { [COUNTED]: { unit: '' }, [EXPECTED]: { unit: '' } };
+    serveHerds(upstream(), ['Chad,TCD,1990,-1,', ...COUNTS], score);
+    const ranking = await rankHerds({ change_from: '2000', rank_by: 'percent_change' });
+    expect(ranking).toMatchObject({ rankedCount: 0, rows: [] });
+    expect(ranking.notice).toMatch(/^No percent change is given for a score that goes below 0/);
+  });
+
+  it('is in percentage points for a percentage', async () => {
+    const share = { [COUNTED]: { unit: '%' }, [EXPECTED]: { unit: '%' } };
+    serveHerds(upstream(), COUNTS, share);
+    const ranking = await rankHerds({ change_from: '2000', rank_by: 'change' });
+    expect(ranking.changeUnit).toBe('percentage points');
+    expect(changesOf(ranking).Chad).toEqual({
+      change: 5,
+      percentChangeOmitted: 'percentage_unit',
+      start: '10 (2000)',
+    });
+  });
+
+  it('brings the notes of both columns, and warns of a break in either', async () => {
+    const annotations = [{ entities: ['Chad'], text: 'New census.', time: 2010 }];
+    serveHerds(upstream(), COUNTS, { [COUNTED]: { annotations } });
+    const across = await rankHerds({ change_from: '2000' });
+    expect(across.annotations).toEqual([
+      { columns: [COUNTED], entities: ['Chad'], from: '2010', text: 'New census.', to: '2010' },
+    ]);
+    expect(across.notice).toMatch(/^The change for Chad crosses a break in method/);
+    const after = await rankHerds({ change_from: '2020' });
+    expect(after.annotations).toEqual([]);
+    expect(after.notice).not.toContain('break in method');
+  });
+
+  it('is measured for France on the real chart', async () => {
+    serveChart(upstream(), POPULATION);
+    const column = 'population__sex_all__age_all__variant_medium__projected';
+    const observed = 'population__sex_all__age_all__variant_estimates';
+    const input = { change_from: '2023', column, dataset: POPULATION, time: '2025' };
+    expect((await readRanking(input)).rows).toEqual([
+      {
+        change: 211976,
+        code: 'FRA',
+        entity: 'France',
+        kind: 'country',
+        percentChange: 0.319054393916,
+        rank: 1,
+        start: { column: observed, time: '2023', value: 66438828 },
+        time: '2025',
+        value: 66650804,
+      },
+    ]);
   });
 });
 
@@ -569,13 +1049,26 @@ describe('the column', () => {
     expect(valuesOf(projected)).toEqual(['1 France 66650804 (2025)']);
   });
 
-  it('never measures a projection against an observation', async () => {
+  it('measures a projection from its own value when it has one at the start', async () => {
     serveChart(upstream(), POPULATION);
     const column = 'population__sex_all__age_all__variant_medium__projected';
-    const input = { change_from: '2023', column, dataset: POPULATION, time: '2025' };
+    const input = { change_from: '2024', column, dataset: POPULATION, time: '2025' };
     const ranking = await readRanking(input);
-    expect(changesOf(ranking)).toEqual({ France: {} });
-    expect(ranking.leftOut.withoutChangeCount).toBe(1);
+    expect(ranking.rows).toEqual([
+      {
+        change: 102272,
+        code: 'FRA',
+        entity: 'France',
+        kind: 'country',
+        percentChange: 0.153680324609,
+        rank: 1,
+        start: { time: '2024', value: 66548532 },
+        time: '2025',
+        value: 66650804,
+      },
+    ]);
+    expect(ranking.columns.map(({ name }) => name)).toEqual([column]);
+    expect(ranking.credit.citations.flatMap(({ columns }) => columns)).toEqual([column]);
   });
 
   it('is a projection when the dataset has nothing else', async () => {

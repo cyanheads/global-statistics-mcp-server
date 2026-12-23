@@ -104,7 +104,7 @@ describe('unknownRegion', () => {
         input,
         reason: 'unknown_region',
         recovery: {
-          hint: 'Use a region name suggested in this message, such as Africa, European Union (27) or High-income countries.',
+          hint: 'Use a region name suggested in this message, such as Africa, European Union (27) or High-income countries. For a group that is not a listed region, such as the G7, leave within out and name its members in entities: positions gives the value and rank of each.',
         },
       },
     });

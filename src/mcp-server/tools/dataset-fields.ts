@@ -97,7 +97,13 @@ export const entityFields = {
   kind: z
     .enum(['aggregate', 'country', 'other'])
     .describe(
-      'country, aggregate for regions, continents, income groups and World, or other for anything else.',
+      'country, also for a state that no longer exists (isFormer), aggregate for a group of countries such as World, a continent or an income group, or other for anything else: a part of a country, a remainder such as Rest of World, or a group that is not known to be one.',
+    ),
+  isFormer: z
+    .boolean()
+    .optional()
+    .describe(
+      'True for a country that no longer exists, such as the USSR. The countries that replaced it can have values for the same times, so adding up every country counts the place twice. Absent on everything else, and on a former state under a name this server does not know, whose kind is other.',
     ),
 };
 
@@ -219,8 +225,14 @@ export function describeCredit({ citations, ...rest }: Credit): z.infer<typeof c
 }
 
 /** Fills {@link entityFields}. */
-export function describeEntity({ code: entityCode, kind, name }: TableEntity): EntityFields {
-  return { entity: name, ...(entityCode !== undefined && { code: entityCode }), kind };
+export function describeEntity(entity: TableEntity): EntityFields {
+  const { code: entityCode, isFormer, kind, name } = entity;
+  return {
+    entity: name,
+    ...(entityCode !== undefined && { code: entityCode }),
+    kind,
+    ...(isFormer && { isFormer }),
+  };
 }
 
 function describeColumn(column: ColumnSpec): DataFields['columns'][number] {
@@ -293,8 +305,13 @@ export function renderDataContext(text: MarkdownBuilder, result: DataFields): vo
 export const ENTITY_HEADINGS: readonly string[] = ['Entity', 'Code', 'Kind'];
 
 /** Table cells for {@link entityFields}. */
-export function entityCells({ code: entityCode, entity, kind }: EntityFields): string[] {
-  return [escapeOneLine(entity), escapeOneLine(entityCode ?? ''), kind];
+export function entityCells({ code: entityCode, entity, ...what }: EntityFields): string[] {
+  return [escapeOneLine(entity), escapeOneLine(entityCode ?? ''), kindText(what)];
+}
+
+/** An entity's kind as text, with the mark of a former state. */
+export function kindText({ isFormer, kind }: Pick<EntityFields, 'isFormer' | 'kind'>): string {
+  return isFormer ? `${kind} (former)` : kind;
 }
 
 /** Renders {@link annotationsField}, or nothing when there are none. */

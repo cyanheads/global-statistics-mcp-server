@@ -184,6 +184,23 @@ export function yearsBefore(day: number, years: number): number {
   return dayNumber(year, date.month, Math.min(date.day, daysInMonth(year, date.month)));
 }
 
+/**
+ * The part of a time's spelling after its year: `-11` for `2026-11`, and nothing for a year. Two
+ * times with one part are at the same point of their years.
+ */
+export function partOfYear(label: string): string {
+  return label.replace(/^-?\d+/, '');
+}
+
+/**
+ * The time in the year of one label and at the point of the year of another, such as `2000-11` for
+ * `2000-01` and `2026-11`. `undefined` when that year has none, as with week 53.
+ */
+export function atSamePartOfYear(label: string, other: string): string | undefined {
+  const text = `${label.slice(0, label.length - partOfYear(label).length)}${partOfYear(other)}`;
+  return parsePeriod(text)?.label;
+}
+
 /** Read one caller-supplied time for a dataset whose times are of the given unit. */
 export function readTime(input: string, kind: TimeKind): PeriodResult {
   const period = parsePeriod(input);
@@ -247,6 +264,19 @@ export function indexesInWindow(
     end: firstAfter((period) => period.anchorDay <= window.endDay),
     start: firstAfter((period) => period.anchorDay < window.startDay),
   };
+}
+
+/** The length of one day number. */
+export const MS_PER_DAY = 86_400_000;
+
+/**
+ * How many of an axis's periods have begun at an instant, such as when a dataset was read. Those after
+ * them are still to come, whatever the dataset calls its values.
+ */
+export function countBegun({ periods }: TimeAxis, instant: string): number {
+  const day = Math.floor(Date.parse(instant) / MS_PER_DAY);
+  const next = periods.findIndex(({ startDay }) => startDay > day);
+  return next < 0 ? periods.length : next;
 }
 
 function monthsPeriod(

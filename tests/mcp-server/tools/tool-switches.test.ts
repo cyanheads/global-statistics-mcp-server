@@ -19,7 +19,7 @@ import { serveOwid } from '../../helpers/owid-site.js';
 const DEFINITIONS = new URL('../../../src/mcp-server/tools/definitions/', import.meta.url);
 
 /** Anything a caller could take for an offer of SQL. */
-const SQL_WORDS = /dataframe|\bSQL\b|\bstag(?:e|ed|es|ing)\b|\bdf_|duckdb|canvas/i;
+const SQL_WORDS = /dataframe|\bSQL\b|\bstag(?:e|ed|es|ing)\b|\bdf_|duckdb|canvas|is_former/i;
 
 /** The most rows or hits each tool with a `limit` returns. */
 const CAPS = {

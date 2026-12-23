@@ -49,6 +49,15 @@ export interface ValueTimes {
   readonly nearestBefore?: string;
 }
 
+/** A column whose latest values some rows leave out, being from other times than the rows. */
+export interface LeftOutColumn {
+  /** The last time a value left out is from. */
+  readonly last: string;
+  readonly name: string;
+  /** How many of the rows leave one out. */
+  readonly rowCount: number;
+}
+
 /** How the dataset writes a time, from its index in the table's periods. */
 export function timeLabel({ timeAxis }: DataTable, time: number): string {
   return (timeAxis.periods[time] as Period).label;
@@ -59,6 +68,12 @@ export function hasValue(column: TableColumn, row: number): boolean {
   return column.valueType === 'number'
     ? !Number.isNaN(column.values[row])
     : column.codes[row] !== NO_LABEL;
+}
+
+/** Whether one of several columns has a value in a row. */
+export function hasValueInAny(columns: readonly TableColumn[], row: number): boolean {
+  for (const column of columns) if (hasValue(column, row)) return true;
+  return false;
 }
 
 /** Calls `visit` with each selected row, in table order: by entity name, then time. */
@@ -76,7 +91,7 @@ export function visitRows(
       if (row !== undefined) visit(row);
       continue;
     }
-    for (let row = start; row < end; row++) if (hasAnyValue(columns, row)) visit(row);
+    for (let row = start; row < end; row++) if (hasValueInAny(columns, row)) visit(row);
   }
 }
 
@@ -95,6 +110,37 @@ export function pageRows(
   return { rows, total };
 }
 
+/**
+ * The observed columns that have no value in some of the latest rows, and one for the same entity
+ * earlier in the period: a column that ends sooner than another. The one that is missing from the most
+ * rows comes first.
+ *
+ * @param rows - Rows of a selection with `latestOnly`.
+ */
+export function valuesLeftOut(
+  table: DataTable,
+  { columns, times }: Pick<RowSelection, 'columns' | 'times'>,
+  rows: readonly number[],
+): readonly LeftOutColumn[] {
+  return columns
+    .filter(({ role }) => role === 'observation')
+    .flatMap((column): LeftOutColumn[] => {
+      const earlier = rows.flatMap((row) => {
+        if (hasValue(column, row)) return [];
+        const { start } = rowsInRange(table, table.rowEntity[row] as number, times);
+        const last = lastRowWithValue([column], start, row);
+        return last === undefined ? [] : [table.rowTime[last] as number];
+      });
+      if (earlier.length === 0) return [];
+      const last = timeLabel(
+        table,
+        earlier.reduce((a, b) => Math.max(a, b)),
+      );
+      return [{ last, name: column.name, rowCount: earlier.length }];
+    })
+    .toSorted((a, b) => b.rowCount - a.rowCount);
+}
+
 /** An entity's rows in a range of periods, as a half-open range of row numbers. */
 export function rowsInRange(table: DataTable, entity: number, times: TimeRange): TimeRange {
   const from = table.entityRows[entity] as number;
@@ -109,7 +155,7 @@ export function firstRowWithValue(
   start: number,
   end: number,
 ): number | undefined {
-  for (let row = start; row < end; row++) if (hasAnyValue(columns, row)) return row;
+  for (let row = start; row < end; row++) if (hasValueInAny(columns, row)) return row;
   return;
 }
 
@@ -119,7 +165,7 @@ export function lastRowWithValue(
   start: number,
   end: number,
 ): number | undefined {
-  for (let row = end - 1; row >= start; row--) if (hasAnyValue(columns, row)) return row;
+  for (let row = end - 1; row >= start; row--) if (hasValueInAny(columns, row)) return row;
   return;
 }
 
@@ -159,11 +205,6 @@ function selectedEntities(
   { entities }: Pick<RowSelection, 'entities'>,
 ): Iterable<number> {
   return entities ?? table.entities.keys();
-}
-
-function hasAnyValue(columns: readonly TableColumn[], row: number): boolean {
-  for (const column of columns) if (hasValue(column, row)) return true;
-  return false;
 }
 
 /** The first row in `from`–`to`, all of one entity, whose period is at `time` or later. */

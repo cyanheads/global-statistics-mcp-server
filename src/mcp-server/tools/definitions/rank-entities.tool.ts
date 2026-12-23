@@ -7,8 +7,14 @@
 import { tool, z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { toolSwitches } from '@/config/server-config.js';
-import { type EntitySpan, scopeAnnotations } from '@/services/owid/annotations.js';
-import { changeUnitOf, originalTimeColumn } from '@/services/owid/change.js';
+import { crossesBreak, type EntitySpan, scopeAnnotations } from '@/services/owid/annotations.js';
+import {
+  annotationsOn,
+  changeUnitOf,
+  originalTimeColumn,
+  percentChangeBarrier,
+  startColumns,
+} from '@/services/owid/change.js';
 import { creditFor } from '@/services/owid/credit.js';
 import type { NumberColumn, TableColumn, TableEntity } from '@/services/owid/data-table.js';
 import {
@@ -20,7 +26,7 @@ import {
 import { getDatasetService, type LoadedDataset } from '@/services/owid/dataset-service.js';
 import { resolveEntities } from '@/services/owid/entity-resolver.js';
 import { openCall } from '@/services/owid/owid-client.js';
-import { exampleTime, type Period } from '@/services/owid/periods.js';
+import { countBegun, exampleTime, type Period } from '@/services/owid/periods.js';
 import {
   type AskedTime,
   atOwnTimes,
@@ -29,6 +35,7 @@ import {
   hasAnyValue,
   measureStanding,
   type RankedColumn,
+  type Ranking,
   type RankingGroup,
   type RankingRequest,
   rankEntities,
@@ -46,7 +53,12 @@ import { lookUpPlace, type Region } from '@/services/owid/regions.js';
 import { valueTimes } from '@/services/owid/row-selection.js';
 import { blankAsUnset } from '../blank-as-unset.js';
 import { countInput } from '../count-input.js';
-import { describePaging } from '../data-notices.js';
+import {
+  describeBreaks,
+  describeFutureTime,
+  describePaging,
+  describeSeasons,
+} from '../data-notices.js';
 import { datasetInput, describeData } from '../dataset-fields.js';
 import { noticeTrailer, setNotice } from '../notice.js';
 import {
@@ -57,13 +69,15 @@ import {
   renderRankEntities,
 } from '../rank-entities-output.js';
 import {
+  describeBelowZero,
   describeEmptyTime,
+  describeFormerStates,
   describeGroupChange,
   describeLeftOut,
   describeNeverValued,
   describeOwnTimes,
-  describePercentageRanking,
   describeTimeChoice,
+  describeUnrankable,
   type RankingWords,
 } from '../ranking-notices.js';
 import { columnText, placeText } from '../text-input.js';
@@ -96,13 +110,13 @@ export const rankEntitiesTool = tool(TOOL, {
       'Time to rank at, such as 2023, 2019-01, 2014-Q2, 2009-W40 or 2020-01-09. Years before 1 CE are negative. A time finer than the data is refused. A longer one, such as a year for daily data, stands for the latest time in it at which at least half of the ranked entities have a value. Omit for the latest such time in the dataset.',
     ),
     change_from: timeInput(
-      "Earlier time to measure change from, written like time. Adds each entity's value then and its change since.",
+      "Earlier time to measure change from, written like time. Adds each entity's value then and its change since. A year for monthly data stands for the month of time in that year when at least half of the ranked entities have a value then, and otherwise for the latest month in which half do. When column is a projection with no value then, the start is read from the observed column with the same title and unit, so population in 2050 can be compared with 2000.",
     ),
     rank_by: z
       .enum(['value', 'change', 'percent_change'])
       .default('value')
       .describe(
-        'What to order by. change and percent_change need change_from. Use change for percentages, which have no percent_change.',
+        'What to order by. change and percent_change need change_from. Use change for percentages, for temperatures in °C or °F and for scores that go below 0, none of which have a percent_change. Use it too for balances that can be negative, such as net migration, where percent_change leaves out every entity that starts below 0 or close to it.',
       ),
     max_age_years: z
       .number()
@@ -121,10 +135,10 @@ export const rankEntitiesTool = tool(TOOL, {
       .enum(['countries', 'aggregates', 'all'])
       .default('countries')
       .describe(
-        'What to rank: countries and territories, aggregates (World, continents, income groups and other regions), or all entities together. Not used with within, which ranks countries.',
+        'What to rank: countries and territories (former states such as the USSR too), aggregates (World, continents, income groups and other regions), or all entities together. Not used with within, which ranks countries.',
       ),
     within: blankAsUnset(placeText.optional()).describe(
-      'A region whose countries to rank, by name or code: Africa, European Union (27), High-income countries, Africa (WHO). Its current members are used for every time.',
+      'A region whose countries to rank, by name or code: Africa, European Union (27), High-income countries, Africa (WHO). Its current members are used for every time. For a group that is not a listed region, such as the G7, name its members in entities instead.',
     ),
     entities: z
       .array(
@@ -283,7 +297,12 @@ export const rankEntitiesTool = tool(TOOL, {
     }
     const changeFrom =
       asked.changeFrom &&
-      chooseTime(ranked, group, { asked: asked.changeFrom, before: time?.day, maxAgeYears });
+      chooseTime(ranked, group, {
+        asked: asked.changeFrom,
+        before: time,
+        columns: startColumns(ranked),
+        maxAgeYears,
+      });
     const request: RankingRequest = { changeFrom, group, order, rankBy, time };
     const ranking = rankEntities(ranked, request);
 
@@ -293,25 +312,66 @@ export const rankEntitiesTool = tool(TOOL, {
     const nextOffset = page.length > 0 && pageEnd < total ? pageEnd : undefined;
     const { matches, misses } = resolveEntities(input.entities ?? [], table.entities);
     const named = matches.map(({ entityIndex }) => entityIndex);
+    const namedStandings = named.map((entity) => measureStanding(ranked, entity, request));
+    // Every page has the columns and the credit of the whole ranking, whoever is on it.
+    const isStartedElsewhere = [
+      ...ranking.ranked,
+      ...(ranking.withoutChange ?? []),
+      ...namedStandings,
+    ].some(({ start }) => start?.column !== undefined);
+    const read: readonly [NumberColumn, ...NumberColumn[]] =
+      isStartedElsewhere && ranked.observed ? [column, ranked.observed] : [column];
 
     if (nextOffset !== undefined) ctx.enrich({ nextOffset });
     const words: RankingWords = { group, maxAgeYears };
-    const isPercentage = rankBy === 'percent_change' && changeUnitOf(column) !== undefined;
+    const barrier =
+      rankBy === 'percent_change'
+        ? // The observed column can be what leaves nobody with a percentage.
+          (percentChangeBarrier([column]) ?? (total === 0 ? percentChangeBarrier(read) : undefined))
+        : undefined;
+    const rankedEntities = ranking.ranked.map(
+      ({ entity }) => table.entities[entity] as TableEntity,
+    );
+    const shown = [...page, ...namedStandings];
+    const measured = [...ranking.ranked, ...namedStandings].filter(hasChange);
     setNotice(ctx, [
       served.notice,
       ...load.notices,
-      describeGroupChange(group.changedBecause),
+      describeGroupChange(
+        group.changedBecause,
+        rankedEntities.some(({ kind }) => kind === 'country'),
+      ),
       table === rowTable ? undefined : describeOwnTimes(column.name, table.timeAxis.kind),
       describeTimeChoice('time', time, words, periodOf(asked.time)),
+      describeUnmarkedProjections(ranked, request, ranking, load.dataset.retrievedAt),
       describeTimeChoice('change_from', changeFrom, words, periodOf(asked.changeFrom)),
       ...describeGaps(ranked, request, words, table === rowTable ? rowTable.columns : []),
-      isPercentage ? describePercentageRanking() : undefined,
+      barrier && describeUnrankable(barrier),
+      rankBy === 'percent_change'
+        ? describeBelowZero(ranking.withoutChange ?? [], words)
+        : undefined,
+      describeFormerStates(rankedEntities),
+      describeSeasons(
+        measured.map(({ start, value }) => ({ end: value.time, start: start.time })),
+        {
+          canStartAt: (label) => canHalfStartAt(ranked, measured, label),
+          input: 'change_from',
+          kind: table.timeAxis.kind,
+        },
+      ),
+      describeBreaks(
+        shown.flatMap((standing) => {
+          const span = spanOf(ranked, standing);
+          const notes = standing.start ? annotationsOn(ranked, standing.start) : [];
+          return span?.isChange && crossesBreak(notes, span) ? [span.entity] : [];
+        }),
+      ),
       input.include_missing
         ? undefined
         : describeLeftOut(
             {
               // None of them can have one, and naming them all would not help.
-              withoutChange: isPercentage ? undefined : ranking.withoutChange?.length,
+              withoutChange: barrier ? undefined : ranking.withoutChange?.length,
               withoutValue: ranking.withoutValue.length,
             },
             {
@@ -324,13 +384,15 @@ export const rankEntitiesTool = tool(TOOL, {
       describePaging({ canStage: false, nextOffset, offset: input.offset, total }),
     ]);
 
-    const shown = [...page, ...named.map((entity) => measureStanding(ranked, entity, request))];
     const changeUnit = changeFrom && changeUnitOf(column);
     return {
       ...describeData(load, {
-        annotations: scopeAnnotations([column], spansOf(ranked, shown)),
-        columns: [column],
-        credit: creditFor(load.dataset.url, [column]),
+        annotations: scopeAnnotations(
+          read,
+          shown.flatMap((standing) => spanOf(ranked, standing) ?? []),
+        ),
+        columns: read,
+        credit: creditFor(load.dataset.url, read),
         unmatched: misses,
       }),
       timeKind: table.timeAxis.kind,
@@ -352,6 +414,51 @@ export const rankEntitiesTool = tool(TOOL, {
 
   format: (result) => [{ type: 'text', text: renderRankEntities(result) }],
 });
+
+/**
+ * Speaks up when values ranked are for a time that had not begun when they were read. With older
+ * values let in, those at a time still to come can all be from before it.
+ */
+function describeUnmarkedProjections(
+  ranked: RankedColumn,
+  { changeFrom, group, time }: RankingRequest,
+  ranking: Ranking,
+  retrievedAt: string,
+): string | undefined {
+  const { column, table } = ranked;
+  if (!time || column.role !== 'observation') return;
+  const begun = countBegun(table.timeAxis, retrievedAt);
+  if (!ranking.ranked.some(({ value }) => value.timeIndex >= begun)) return;
+  const { anchorDay: day, label } = table.timeAxis.periods[begun] as Period;
+  const earlier = chooseTime(ranked, group, { before: { day, label }, maxAgeYears: 0 });
+  // A change has to start before the time ranked at.
+  const isUsable = earlier && (!changeFrom || changeFrom.day < earlier.day);
+  return describeFutureTime(time.label, isUsable ? earlier.label : undefined);
+}
+
+/** A standing with a change, and so with both of its values. */
+type ChangedStanding = Standing & Required<Pick<Standing, 'change' | 'start' | 'value'>>;
+
+function hasChange(standing: Standing): standing is ChangedStanding {
+  return standing.change !== undefined;
+}
+
+/** Whether at least half of some entities have a value to start a change at, at a time. */
+function canHalfStartAt(
+  ranked: RankedColumn,
+  standings: readonly Standing[],
+  label: string,
+): boolean {
+  const { table } = ranked;
+  const time = table.timeAxis.periods.findIndex((period) => period.label === label);
+  if (time < 0) return false;
+  const able = standings.filter(({ entity }) =>
+    startColumns(ranked).some((column) =>
+      hasAnyValue({ column, table }, entity, { end: time + 1, start: time }),
+    ),
+  );
+  return able.length * 2 >= standings.length;
+}
 
 /** The region a caller names, which must have countries to rank. */
 function findRegionGroup(input: string): Region {
@@ -413,19 +520,22 @@ function describeGaps(
   columns: readonly TableColumn[],
 ): readonly (string | undefined)[] {
   const { column, table } = ranked;
-  const selection = { columns: [column], entities: group.entities };
+  const { entities } = group;
   const isEmptyAt = (
     { span }: NonNullable<RankingRequest['time']>,
-    candidate: NumberColumn = column,
+    candidates: readonly NumberColumn[],
   ): boolean =>
-    !group.entities.some((entity) => hasAnyValue({ column: candidate, table }, entity, span));
+    !candidates.some((candidate) =>
+      entities.some((entity) => hasAnyValue({ column: candidate, table }, entity, span)),
+    );
 
-  if (!valueTimes(table, { ...selection, times: { end: 0, start: 0 } })) {
+  if (!valueTimes(table, { columns: [column], entities, times: { end: 0, start: 0 } })) {
     return [describeNeverValued(words)];
   }
   const describe = (input: 'change_from' | 'time', at: RankingRequest['time']) => {
-    if (!at || !isEmptyAt(at)) return;
-    const times = valueTimes(table, { ...selection, times: at.span });
+    const counted = input === 'change_from' ? startColumns(ranked) : [column];
+    if (!at || !isEmptyAt(at, counted)) return;
+    const times = valueTimes(table, { columns: counted, entities, times: at.span });
     if (!times) return;
     const others =
       input === 'time'
@@ -433,7 +543,7 @@ function describeGaps(
             .filter(isNumeric)
             // A pinned column has values on rows of times that they aren't from.
             .filter((other) => !originalTimeColumn(other, columns))
-            .filter((other) => other.name !== column.name && !isEmptyAt(at, other))
+            .filter((other) => other.name !== column.name && !isEmptyAt(at, [other]))
             .map(({ name }) => name)
         : [];
     return describeEmptyTime(input, at.label, times, words, others);
@@ -446,20 +556,19 @@ function describeWithin({ memberCount, region }: NonNullable<RankingGroup['withi
   return { name, code, definedBy, memberCount };
 }
 
-/** The times a result shows for each entity: its value, and its start when change is measured. */
-function spansOf({ table }: RankedColumn, standings: readonly Standing[]): readonly EntitySpan[] {
+/** The times a result shows for an entity: its value, and its start when change is measured. */
+function spanOf(
+  { table }: RankedColumn,
+  { entity, start, value }: Standing,
+): EntitySpan | undefined {
   const { periods } = table.timeAxis;
-  return standings.flatMap(({ entity, start, value }) => {
-    const first = start ?? value;
-    const last = value ?? start;
-    if (!first || !last) return [];
-    return [
-      {
-        entity: (table.entities[entity] as TableEntity).name,
-        first: periods[first.timeIndex] as Period,
-        isChange: first !== last,
-        last: periods[last.timeIndex] as Period,
-      },
-    ];
-  });
+  const first = start ?? value;
+  const last = value ?? start;
+  if (!first || !last) return;
+  return {
+    entity: (table.entities[entity] as TableEntity).name,
+    first: periods[first.timeIndex] as Period,
+    isChange: first !== last,
+    last: periods[last.timeIndex] as Period,
+  };
 }

@@ -370,7 +370,47 @@ describe('a page with no chart', () => {
     upstream.on(PATH, nothing);
     const notice = noticeOf(await find({ countries: ['France', 'Germny', 'Atlantis'] }));
     expect(notice).toContain('France; Germny; Atlantis');
-    expect(notice).toMatch(/misspelled: Germny; Atlantis\./);
+    expect(notice).toMatch(/misspelled: Germny \(did you mean Germany\?\); Atlantis\./);
+  });
+
+  it.each([
+    ['Middle income countries', 'Middle-income countries or '],
+    ['Sub Saharan Africa', 'Sub-Saharan Africa or '],
+    // A group that only shares a word doesn't crowd out a place.
+    ['Micronesia', 'Micronesia (FAO) or Micronesia (UN M49) or Micronesia (country)?'],
+  ])('suggests a group spelled nearly like %j before other places', async (name, first) => {
+    upstream.on(PATH, nothing);
+    expect(noticeOf(await find({ countries: [name] }))).toContain(
+      `Possibly misspelled: ${name} (did you mean ${first}`,
+    );
+  });
+
+  it('does not call a group of countries misspelled', async () => {
+    upstream.on(PATH, nothing);
+    expect(noticeOf(await find({ countries: ['sub-saharan africa'] }))).toBe(
+      'No chart matched with these countries: Sub-Saharan Africa. Call again without countries.',
+    );
+  });
+
+  const AS_WORDS =
+    "The search matches query as words, so a place there hides charts that cover it but don't name it.";
+
+  it.each([
+    [
+      { query: 'homicide rate in Brazil vs Mexico' },
+      `No chart matched. Try fewer or broader words, or globalstats_search_indicators, which matches by meaning. ${AS_WORDS} If you mean a place by Brazil, Mexico, pass it in countries instead.`,
+    ],
+    [
+      { countries: ['NGA'], query: 'population of Nigeria' },
+      `No chart matched with these countries: Nigeria. ${AS_WORDS} If you mean a place by Nigeria, take it out of query.`,
+    ],
+    [
+      { countries: ['Sub-Saharan Africa'], query: 'poverty in Sub-Saharan Africa' },
+      `No chart matched with these countries: Sub-Saharan Africa. ${AS_WORDS} If you mean a place by Sub-Saharan Africa, take it out of query.`,
+    ],
+  ])('for a query that names places says where they go: %j', async (input, notice) => {
+    upstream.on(PATH, nothing);
+    expect(noticeOf(await find(input))).toBe(notice);
   });
 
   it('because its matches cannot be read does not claim that nothing matched', async () => {
@@ -392,10 +432,24 @@ describe('a page with something missing', () => {
     expect(noticeOf(result)).toMatch(/^1 match is missing from this page/);
   });
 
+  it('says so of a query that names a place, though charts matched', async () => {
+    upstream.on(PATH, page({}, [hit('a')]));
+    expect(noticeOf(await find({ query: 'life expectancy Japan' }))).toMatch(
+      /^The search matches query as words.* by Japan, pass it in countries instead\.$/,
+    );
+  });
+
+  it('says so of a place written with another dash than its own', async () => {
+    upstream.on(PATH, page({}, [hit('a')]));
+    expect(noticeOf(await find({ query: 'life expectancy guinea\u2013bissau' }))).toMatch(
+      / by Guinea-Bissau, pass it in countries instead\.$/,
+    );
+  });
+
   it('points at a misspelled country beside a good one', async () => {
     upstream.on(PATH, page({}, [hit('a', ['France', 'Peru'])]));
     const notice = noticeOf(await find({ countries: ['France', 'Germny'] }));
-    expect(notice).toContain('No chart on this page covers Germny.');
+    expect(notice).toContain('No chart on this page covers Germny (did you mean Germany?).');
     expect(notice).not.toContain('France');
   });
 
@@ -405,8 +459,17 @@ describe('a page with something missing', () => {
   });
 
   it('has nothing to say of an unlisted name that a chart does cover', async () => {
-    upstream.on(PATH, page({}, [hit('a', ['France', 'ASEAN (Ember)'])]));
-    expect(noticeOf(await find({ countries: ['France', 'asean (ember)'] }))).toBeUndefined();
+    upstream.on(PATH, page({}, [hit('a', ['France', 'Rest of World'])]));
+    expect(noticeOf(await find({ countries: ['France', 'rest of world'] }))).toBeUndefined();
+  });
+
+  it('has nothing to say of a group of countries it knows and no chart covers', async () => {
+    upstream.on(PATH, page({}, [hit('a', ['France'])]));
+    const result = await find({ countries: ['France', 'asean (ember)'] });
+    expect(sent().countries).toBe('France~ASEAN (Ember)');
+    expect(result.found.effectiveCountries).toEqual(['France', 'ASEAN (Ember)']);
+    expect(readText(result.text)).toContain('**Countries searched:** France, ASEAN (Ember)');
+    expect(noticeOf(result)).toBeUndefined();
   });
 
   it('puts everything it has to say in one notice', async () => {

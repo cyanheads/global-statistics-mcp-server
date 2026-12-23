@@ -10,6 +10,10 @@ import { csv, type FakeUpstream, json } from './fake-upstream.js';
 /** The `dataset` value of the chart. */
 export const COWS = 'cows';
 
+/** The columns of {@link serveHerds}: cows counted so far, and the projection that goes on from it. */
+export const COUNTED = 'cows_counted';
+export const EXPECTED = 'cows_expected__projected';
+
 /** What a test can say about a column. Anything else is as a chart of cows would have it. */
 export interface SmallColumn {
   readonly annotations?: readonly object[];
@@ -68,4 +72,20 @@ export function serveCows(
   };
   const file = [['entity', 'code', kind, ...names].join(','), ...rows].join('\n');
   serveChart(upstream, COWS, { csv: csv([file]), metadata: json(metadata) });
+}
+
+/**
+ * Puts a chart in place whose projection continues its observed column: they share a title and a unit.
+ *
+ * @param rows - Lines of CSV: entity, code, time, cows counted, cows expected.
+ * @param columns - What either column has besides.
+ */
+export function serveHerds(
+  upstream: FakeUpstream,
+  rows: readonly string[],
+  columns: Readonly<Record<string, SmallColumn>> = {},
+  kind = 'year',
+): void {
+  const pair = [COUNTED, EXPECTED].map((name) => [name, { titleShort: 'Cows', ...columns[name] }]);
+  serveCows(upstream, rows, { columns: Object.fromEntries(pair), kind });
 }

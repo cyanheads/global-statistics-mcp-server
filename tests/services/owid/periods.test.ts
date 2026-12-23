@@ -7,10 +7,13 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  atSamePartOfYear,
+  countBegun,
   coveredPeriods,
   formatDay,
   indexesInWindow,
   type ParsedPeriod,
+  type Period,
   parseDay,
   parsePeriod,
   periodOfDay,
@@ -429,5 +432,35 @@ describe('yearsBefore', () => {
 
   it('gives the day number that the runtime’s calendar gives', () => {
     expect(yearsBefore(utcDay(2026, 12, 22), 27)).toBe(utcDay(1999, 12, 22));
+  });
+});
+
+describe('atSamePartOfYear', () => {
+  it.each([
+    ['2015-01', '2026-06', '2015-06'],
+    ['-0044-Q1', '2026-Q3', '-0044-Q3'],
+    ['2021-W02', '2020-W53', undefined],
+    ['2021-03-01', '2020-02-29', undefined],
+    ['1990', '2020', '1990'],
+  ])('puts %s at the point of the year of %s', (label, other, expected) => {
+    expect(atSamePartOfYear(label, other)).toBe(expected);
+  });
+});
+
+describe('countBegun', () => {
+  it.each<[TimeKind, string[], number]>([
+    ['year', ['2025', '2026', '2027'], 2],
+    ['decade', ['2010', '2020', '2030'], 2],
+    ['quarter', ['2026-Q4', '2027-Q1'], 1],
+    ['month', ['2026-12', '2027-01'], 1],
+    // The week of 2026-12-22 began on the Monday before.
+    ['week', ['2026-W51', '2026-W52', '2026-W53'], 2],
+    ['day', ['2026-12-21', '2026-12-22', '2026-12-23'], 2],
+    ['year', ['2050', '2100'], 0],
+    ['year', ['1990'], 1],
+    ['year', [], 0],
+  ])('counts each %s of %j that has begun, even if it is not over', (kind, labels, expected) => {
+    const periods = labels.map((label) => readAxisLabel(label, kind) as Period);
+    expect(countBegun({ kind, periods }, '2026-12-22T23:59:59.999Z')).toBe(expected);
   });
 });

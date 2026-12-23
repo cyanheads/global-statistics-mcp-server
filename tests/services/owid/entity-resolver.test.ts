@@ -30,6 +30,12 @@ const ENTITIES: readonly NamedEntity[] = [
   { code: 'OWID_WRL', name: 'World' },
 ];
 
+it('suggests a name with two letters swapped and one missing', () => {
+  expect(suggestNames('Untied Sates', ['United States', 'United Kingdom', 'France'])).toEqual([
+    'United States',
+  ]);
+});
+
 const named = (...names: string[]): NamedEntity[] => names.map((name) => ({ name }));
 
 /** The one entity an input resolves to, by name. */
@@ -52,8 +58,26 @@ describe('matching', () => {
     ['Côte d’Ivoire', "Cote d'Ivoire"],
     ['less developed regions, excluding china', 'Less developed regions, excluding China'],
     ['Africa (EI)', 'Africa (EI)'],
+    ['Fr\u00adance', 'France'],
   ])('by name: %j', (input, name) => {
     expect(match(input)).toBe(name);
+  });
+
+  it('by name whichever side has the unusual dash or an invisible character', () => {
+    const entities = named('Guinea-Bissau', '1.5x/year between 1950\u20132010', 'Swe\u200bden');
+    expect(match('Guinea\u2013Bissau', entities)).toBe('Guinea-Bissau');
+    expect(match('1.5x/year between 1950-2010', entities)).toBe('1.5x/year between 1950\u20132010');
+    expect(match('Sweden', entities)).toBe('Swe\u200bden');
+  });
+
+  it('by the exact name of two that only the kind of dash tells apart', () => {
+    const entities = named('1950-2010', '1950\u20132010');
+    expect(match('1950-2010', entities)).toBe('1950-2010');
+    expect(match('1950\u20132010', entities)).toBe('1950\u20132010');
+    expect(miss('1950\u20142010', entities)).toMatchObject({
+      reason: 'unknown',
+      suggestions: ['1950-2010', '1950\u20132010'],
+    });
   });
 
   it.each([
@@ -180,6 +204,17 @@ describe('misses', () => {
     });
   });
 
+  it('repeats the input as it was given, dash and all', () => {
+    expect(miss('Guinea\u2013Bissau')).toMatchObject({
+      input: 'Guinea\u2013Bissau',
+      reason: 'not_in_dataset',
+    });
+    expect(miss('Atlan\u00adtis\u2013North')).toMatchObject({
+      input: 'Atlan\u00adtis\u2013North',
+      reason: 'unknown',
+    });
+  });
+
   it('reports each miss once, beside the matches', () => {
     const { matches, misses } = resolveEntities(['Atlantis', 'France', 'ATLANTIS '], ENTITIES);
     expect(matches).toHaveLength(1);
@@ -188,7 +223,7 @@ describe('misses', () => {
     ]);
   });
 
-  it.each(['', '   ', '__proto__', 'constructor'])('misses on %j', (input) => {
+  it.each(['', '   ', '\u200b', '__proto__', 'constructor'])('misses on %j', (input) => {
     expect(miss(input)).toMatchObject({ reason: 'unknown', suggestions: [] });
   });
 

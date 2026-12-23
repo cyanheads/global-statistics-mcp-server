@@ -5,12 +5,19 @@
  */
 
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { dataframeQueryTool } from '@/mcp-server/tools/definitions/dataframe-query.tool.js';
 import { buildTable, numberColumn } from '../helpers/build-table.js';
 import { type CreditResult, creditPart, labeled, part } from '../helpers/expected-parts.js';
 import { readParts, readText } from '../helpers/markdown-reader.js';
-import { type Caller, datasetOf, expectNoEngineText, openCanvas } from '../helpers/sql-canvas.js';
+import {
+  type Caller,
+  datasetOf,
+  expectNoEngineText,
+  holdDeadline,
+  openCanvas,
+  whenBegun,
+} from '../helpers/sql-canvas.js';
 import { failOnUnhandledRejections } from '../helpers/virtual-time.js';
 
 /** What `structuredContent` holds when the query succeeds. */
@@ -203,6 +210,85 @@ describe('a result', () => {
   });
 });
 
+describe('a former state', () => {
+  let people: string;
+
+  beforeAll(async () => {
+    const table = buildTable(
+      [numberColumn('population')],
+      [
+        // Of the countries that replaced the USSR, only Russia has a value for 1950.
+        ...([
+          ['USSR', '1950', 90],
+          ['Russia', '1950', 50],
+          ['Germany', '1950', 28],
+          ['World', '1950', 118],
+        ] as const),
+        ...([
+          ['USSR', '1980', 100],
+          ['Russia', '1980', 60],
+          ['Ukraine', '1980', 40],
+          ['Germany', '1980', 30],
+          ['Scotland', '1980', 5],
+          ['World', '1980', 130],
+        ] as const),
+      ],
+    );
+    people = (await caller.stage(table)).name;
+  });
+
+  it('is left out by the example in the description of sql, which so agrees with World', async () => {
+    const { description = '' } = dataframeQueryTool.input.shape.sql;
+    const [example = ''] = /SELECT year.*?GROUP BY year/.exec(description) ?? [];
+    const sql = `${example.replace('df_AB12C_DE34F', people)} ORDER BY year`;
+    const { rows } = await query({ sql });
+    // Without the mark, 1980 would come to 230. For 1950 it is short of World, as the text says.
+    expect(rows).toEqual([
+      { 'sum(population)': 78, year: 1950 },
+      { 'sum(population)': 130, year: 1980 },
+    ]);
+    expect(description).toContain(
+      "Former states such as the USSR have kind country too, often for the same years as the countries that replaced them, so leave them out of a sum. Compare the sum with World's row: it falls short for years when a successor has no value yet.",
+    );
+  });
+
+  it('is told apart by a value that is true or false on both surfaces, and never null', async () => {
+    const marks = await query({
+      sql: `SELECT entity, kind, is_former FROM ${people} WHERE year = 1980 ORDER BY entity`,
+    });
+    expect(marks.rows).toEqual([
+      { entity: 'Germany', is_former: false, kind: 'country' },
+      { entity: 'Russia', is_former: false, kind: 'country' },
+      { entity: 'Scotland', is_former: false, kind: 'other' },
+      { entity: 'USSR', is_former: true, kind: 'country' },
+      { entity: 'Ukraine', is_former: false, kind: 'country' },
+      { entity: 'World', is_former: false, kind: 'aggregate' },
+    ]);
+    const others = await query({
+      sql: `SELECT entity FROM ${people} WHERE NOT is_former AND kind <> 'country' ORDER BY ALL`,
+    });
+    expect(others.rows.map(({ entity }) => entity)).toEqual(['Scotland', 'World', 'World']);
+    const only = await query({ sql: `SELECT DISTINCT entity FROM ${people} WHERE is_former` });
+    expect(only.rows).toEqual([{ entity: 'USSR' }]);
+  });
+
+  it('can be grouped by and counted', async () => {
+    const grouped = await query({
+      sql: `SELECT is_former, count(*) AS n, sum(population) AS people FROM ${people}
+        WHERE kind = 'country' GROUP BY is_former ORDER BY is_former`,
+    });
+    expect(grouped.rows).toEqual([
+      { is_former: false, n: '5', people: 208 },
+      { is_former: true, n: '2', people: 190 },
+    ]);
+    const counted = await query({
+      sql: `SELECT count(*) FILTER (WHERE is_former) AS former, count(is_former) AS marked,
+        bool_or(is_former) AS any_former, count(*) AS n FROM ${people}`,
+    });
+    expect(counted.rows).toEqual([{ any_former: true, former: '2', marked: '10', n: '10' }]);
+  });
+});
+
 describe('the number of rows', () => {
   it('is cut to the limit with a notice, and the rest can be read', async () => {
     const sql = `SELECT entity, year FROM ${life} ORDER BY entity, year`;
@@ -295,12 +381,23 @@ describe('the input', () => {
 });
 
 describe('an error', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   const ENDLESS = 'SELECT count(*) FROM range(1000000000000) r WHERE hash(r.range) = 1';
 
   /** What leads to each reason, on a canvas that is set up for it. */
   const CAUSES: Record<
     string,
-    { code: number; message: RegExp; setup?: Parameters<typeof openCanvas>[0]; sql: string }
+    {
+      code: number;
+      message: RegExp;
+      /** Runs once the tables are staged. */
+      prepare?: () => void;
+      setup?: Parameters<typeof openCanvas>[0];
+      sql: string;
+    }
   > = {
     missing_table: {
       code: JsonRpcErrorCode.NotFound,
@@ -314,7 +411,7 @@ describe('an error', () => {
     },
     invalid_sql: {
       code: JsonRpcErrorCode.ValidationError,
-      message: /no column lief\. df_\w+ has entity, code, kind, time, year, life\./,
+      message: /no column lief\. df_\w+ has entity, code, kind, is_former, time, year, life\./,
       sql: 'SELECT lief FROM {life}',
     },
     sql_execution_error: {
@@ -324,8 +421,8 @@ describe('an error', () => {
     },
     query_timeout: {
       code: JsonRpcErrorCode.Timeout,
-      message: /did not finish within 0\.001 seconds/,
-      setup: { limits: { queryTimeoutMs: 1 } },
+      message: /did not finish within 30 seconds/,
+      prepare: () => whenBegun(holdDeadline().pass),
       sql: ENDLESS,
     },
     result_too_large: {
@@ -356,9 +453,10 @@ describe('an error', () => {
   it.each(Object.keys(CAUSES))(
     'of %s says the same on both surfaces, in this server’s words',
     async (reason) => {
-      const { code, message, setup = {}, sql } = CAUSES[reason] ?? expect.fail();
+      const { code, message, prepare, setup = {}, sql } = CAUSES[reason] ?? expect.fail();
       const own = openCanvas(setup).caller();
       const [table] = await stageBoth(own);
+      prepare?.();
       const { error, text } = await own.refusal(dataframeQueryTool, {
         sql: sql.replace('{life}', table),
       });

@@ -16,9 +16,10 @@ import { OwidClient } from '@/services/owid/owid-client.js';
 import { noticeOf, serveChart } from '../helpers/dataset-tool.js';
 import { type DataResult, expectSameData } from '../helpers/expected-data.js';
 import { labeled, part } from '../helpers/expected-parts.js';
-import { FakeUpstream } from '../helpers/fake-upstream.js';
+import { FakeUpstream, json } from '../helpers/fake-upstream.js';
 import { readParts, readText } from '../helpers/markdown-reader.js';
-import { serveOwid } from '../helpers/owid-site.js';
+import { fixtureJson, recordPath, serveOwid } from '../helpers/owid-site.js';
+import { COWS, serveCows } from '../helpers/small-chart.js';
 import { type Caller, expectNoEngineText, openCanvas } from '../helpers/sql-canvas.js';
 import { failOnUnhandledRejections } from '../helpers/virtual-time.js';
 
@@ -32,6 +33,7 @@ interface StagedResult extends DataResult {
   };
 }
 
+const VS_GDP = 'life-expectancy-vs-gdp-per-capita';
 const POPULATION = 'population-with-un-projections';
 const ESTIMATES = 'population__sex_all__age_all__variant_estimates';
 const PROJECTED = 'population__sex_all__age_all__variant_medium__projected';
@@ -260,6 +262,64 @@ describe('the table', () => {
     );
     expect(await caller.rows(`SELECT ${counts.join(', ')} FROM ${table.name}`)).toEqual([
       { 0: '4', 1: '4', 2: '3', 9: '2' },
+    ]);
+  });
+
+  it('starts with the same columns whatever was staged, and says which states are former', async () => {
+    const daily = 'daily-covid-cases-deaths-7-day-ra';
+    serveChart(upstream, VS_GDP);
+    serveChart(upstream, daily);
+    const record = fixtureJson('indicator-1118466.metadata.json');
+    const [africa] = record.dimensions.entities.values;
+    Object.assign(africa, { code: 'OWID_USS', name: 'USSR' });
+    upstream.on(recordPath(1118466), json(record));
+    const caller = openCanvas().caller();
+    const startOf = async (input: Record<string, unknown>) => {
+      const { table } = await stage(caller, input);
+      const [described] = await caller.describe(table.name);
+      const former = await caller.rows(
+        `SELECT DISTINCT entity FROM ${table.name} WHERE is_former IS DISTINCT FROM false`,
+      );
+      return {
+        former: former.map(({ entity }) => entity),
+        start: described?.columns.flatMap(({ column, name, type }) =>
+          name === undefined ? [`${column} ${type}`] : [],
+        ),
+      };
+    };
+    const start = [
+      ...['entity VARCHAR', 'code VARCHAR', 'kind VARCHAR', 'is_former BOOLEAN'],
+      ...['time VARCHAR', 'year INTEGER'],
+    ];
+    const whole = { former: ['USSR'], start };
+    expect(await startOf({ dataset: VS_GDP })).toEqual(whole);
+    expect(await startOf({ dataset: VS_GDP })).toEqual(whole);
+    expect(await startOf({ columns: ['gdp_per_capita'], dataset: VS_GDP })).toEqual(whole);
+    expect(await startOf({ dataset: VS_GDP, latest_only: true })).toEqual(whole);
+    expect(await startOf({ dataset: 'indicator:1118466' })).toEqual(whole);
+    expect(await startOf({ dataset: VS_GDP, entities: ['France'] })).toEqual({ former: [], start });
+    expect(await startOf({ dataset: daily })).toEqual({
+      former: [],
+      start: [...start, 'period_start DATE'],
+    });
+  });
+
+  it('gives a dataset column that is called is_former another name in SQL', async () => {
+    const rows = ['USSR,OWID_USS,1980,1,9', 'Russia,RUS,1980,0,6'];
+    serveCows(upstream, rows, { columns: { cows: {}, is_former: {} } });
+    const caller = openCanvas().caller();
+    // The rows spell it as the dataset does, and `getData` compares both surfaces.
+    const { result, table } = await stage(caller, { dataset: COWS });
+    expect(result.rows[0]?.values).toEqual({ cows: 0, is_former: 6 });
+    expect(table.columns).toEqual([
+      { column: 'cows', name: 'cows' },
+      { column: 'is_former_2', name: 'is_former' },
+    ]);
+    expect(
+      await caller.rows(`SELECT entity, is_former, is_former_2 FROM ${table.name} ORDER BY entity`),
+    ).toEqual([
+      { entity: 'Russia', is_former: false, is_former_2: 6 },
+      { entity: 'USSR', is_former: true, is_former_2: 9 },
     ]);
   });
 

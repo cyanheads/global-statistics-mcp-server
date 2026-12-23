@@ -7,7 +7,7 @@
 import { z } from '@cyanheads/mcp-ts-core';
 import { type MarkdownBuilder, markdown } from '@cyanheads/mcp-ts-core/utils';
 import { toolSwitches } from '@/config/server-config.js';
-import { type ColumnChanges, changeUnitOf } from '@/services/owid/change.js';
+import { type ColumnChanges, changeUnitOf, columnsStartedIn } from '@/services/owid/change.js';
 import {
   type DataTable,
   readCell,
@@ -21,6 +21,8 @@ import {
   changeCells,
   changeFields,
   changeUnitField,
+  startColumnField,
+  startParts,
   timedValueField,
   valueCell,
 } from './change-fields.js';
@@ -56,7 +58,7 @@ const tableField = {
             .describe('A column of values.'),
         )
         .describe(
-          'Which SQL column holds which dataset column. Every table also has entity, code, kind, time and year.',
+          'Which SQL column holds which dataset column. Every table also has entity, code, kind, is_former, time and year.',
         ),
     })
     .optional()
@@ -76,12 +78,14 @@ export const getDataOutput = z.object({
             .object({})
             // Keyed by the dataset's own column names, so no field can be declared here.
             .catchall(cellValueField)
-            .describe('Values by column name. A column missing here has no value in this row.'),
+            .describe(
+              'Values by column name, of the columns that were asked for. One missing here has no value in this row, unless columns lists it only because a change starts in it.',
+            ),
         })
         .describe('One entity at one time.'),
     )
     .describe(
-      'This page of rows, by entity name and then time. A row with no value in any column is left out.',
+      'This page of rows, by entity name and then time. A row with no value in any column asked for is left out.',
     ),
   withoutRows: z
     .array(
@@ -118,7 +122,11 @@ export const getDataOutput = z.object({
               z
                 .object({
                   ...entityFields,
-                  start: timedValueField.describe("The entity's first value in the period."),
+                  start: timedValueField
+                    .extend({ column: startColumnField })
+                    .describe(
+                      "The entity's first value in the period. With from set, a projection's change starts at the first one of the observed column with its title and unit, when that is earlier.",
+                    ),
                   end: timedValueField.describe("The entity's last value in the period."),
                   ...changeFields,
                 })
@@ -139,7 +147,7 @@ export const getDataOutput = z.object({
     })
     .optional()
     .describe(
-      'The first and last time at which every change has a value. Given when the changes run over different periods and such a time exists. When from equals to, that is the only such time, and no change can be measured over it.',
+      'The first and last time at which every change has a value. Given when the changes run over different periods and such a time exists. When from equals to, that is the only such time, and no change can be measured over it. The change in an observed column that the change in its projection starts in is not compared.',
     ),
   ...((toolSwitches().canvas ? tableField : {}) as typeof tableField),
 });
@@ -221,18 +229,32 @@ function renderChanges(text: MarkdownBuilder, { changes, sharedPeriod }: Output)
   for (const { changeUnit, column, results } of changes) {
     text.h4(code(column)).list(labeled('Change unit', changeUnit));
     if (results.length === 0) text.paragraph('No named entity has a value in the period.');
+    const starts = startParts(results, 'Start');
     text.table(
-      [...ENTITY_HEADINGS, 'Start', 'Start value', 'End', 'End value', ...CHANGE_HEADINGS],
+      [...ENTITY_HEADINGS, ...starts.headings, 'End', 'End value', ...CHANGE_HEADINGS],
       results.map((result) => [
         ...entityCells(result),
-        ...[result.start, result.end].flatMap(({ time, value }) => [time, value].map(valueCell)),
+        ...starts.cells(result.start),
+        ...[result.end.time, result.end.value].map(valueCell),
         ...changeCells(result),
       ]),
     );
   }
 }
 
-function renderRows(text: MarkdownBuilder, { columns, rows }: Output): void {
+/**
+ * The columns that rows can have a value in, which are the ones asked for. `columns` also lists an
+ * observed column that a change starts in. Asked for, it has an item of its own in `changes`.
+ */
+function rowColumns({ changes = [], columns }: Output): Output['columns'] {
+  const measured = new Set(changes.map(({ column }) => column));
+  const started = columnsStartedIn(changes);
+  return columns.filter(({ name }) => measured.has(name) || !started.has(name));
+}
+
+function renderRows(text: MarkdownBuilder, result: Output): void {
+  const { rows } = result;
+  const columns = rowColumns(result);
   text.h3('Rows');
   if (rows.length === 0) {
     text.paragraph('No rows on this page.');

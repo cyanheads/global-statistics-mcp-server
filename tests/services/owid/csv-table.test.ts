@@ -88,7 +88,7 @@ describe('real charts', () => {
       'Africa',
     ]);
     expect(built.entities).toContainEqual({
-      kind: 'other',
+      kind: 'aggregate',
       name: 'Less developed regions, excluding China',
     });
     expect(built.entities).toContainEqual({ code: 'OWID_WRL', kind: 'aggregate', name: 'World' });

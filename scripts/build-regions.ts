@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * @fileoverview Generate `src/services/owid/data/regions.json` from the regions table that
  * Our World in Data publishes with its data catalog.
@@ -9,7 +9,8 @@
  * diff: records are sorted by code and their fields have a fixed order, so only real changes show.
  *
  * Any surprise in the table (a new type, a repeated name, a member that isn't listed) stops the
- * script before it writes.
+ * script before it writes. So does a name that `country-groups.json` has too: take it out of there,
+ * since the table's record says more. Run `review-group-names.ts` afterwards.
  *
  * @example
  * // bun run scripts/build-regions.ts
@@ -19,6 +20,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from '@cyanheads/mcp-ts-core';
+import { findGroupName } from '../src/services/owid/regions.js';
 
 const SOURCE_URL =
   'https://catalog.ourworldindata.org/external/owid_grapher/latest/regions/regions.csv';
@@ -48,7 +50,7 @@ const RowSchema = z.object({
   short_code: z.string().regex(/^([A-Z]{2}(-[A-Z0-9]{1,3})?)?$/),
   members: z.string().regex(/^([A-Z0-9_]+(;[A-Z0-9_]+)*)?$/),
 });
-type Row = z.infer<typeof RowSchema>;
+export type Row = z.infer<typeof RowSchema>;
 
 /** Split RFC 4180 text into records keyed by the header's names. */
 function parseCsv(text: string): Record<string, string>[] {
@@ -71,8 +73,11 @@ function parseCsv(text: string): Record<string, string>[] {
   });
 }
 
-/** Lookups by code, name and short name are only safe while each names one record. */
-function assertConsistent(rows: Row[]): void {
+/**
+ * Lookups by code, name and short name are only safe while each names one record. A country group
+ * that the table has come to list no longer belongs in the list of those it lacks.
+ */
+export function assertConsistent(rows: readonly Row[]): void {
   const owners = new Map<string, string>();
   for (const { code, name, short_name } of rows) {
     for (const label of new Set([code, name, short_name].map((text) => text.toLowerCase()))) {
@@ -86,6 +91,13 @@ function assertConsistent(rows: Row[]): void {
     const unlisted = members.split(';').filter((member) => member && !codes.has(member));
     if (unlisted.length > 0)
       throw new Error(`${code} has unlisted members: ${unlisted.join(', ')}`);
+  }
+  const groups = rows.flatMap(({ name, short_name }) =>
+    [name, short_name].flatMap((label) => findGroupName(label) ?? []),
+  );
+  if (groups.length > 0) {
+    const names = [...new Set(groups)].join('; ');
+    throw new Error(`Take these out of country-groups.json, the table has them: ${names}`);
   }
 }
 
@@ -103,25 +115,29 @@ function toRecord(row: Row) {
   };
 }
 
-const response = await fetch(SOURCE_URL, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-if (!response.ok) throw new Error(`${SOURCE_URL} answered ${response.status}.`);
-const rows = z
-  .array(RowSchema)
-  .min(1)
-  .parse(parseCsv(await response.text()));
-assertConsistent(rows);
+async function buildRegions(): Promise<void> {
+  const response = await fetch(SOURCE_URL, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!response.ok) throw new Error(`${SOURCE_URL} answered ${response.status}.`);
+  const rows = z
+    .array(RowSchema)
+    .min(1)
+    .parse(parseCsv(await response.text()));
+  assertConsistent(rows);
 
-const file = {
-  source: {
-    name: 'Our World in Data regions table',
-    url: SOURCE_URL,
-    repository: 'https://github.com/owid/etl',
-    license: 'MIT',
-    licenseNotice: LICENSE_NOTICE,
-    retrievedOn: new Date().toISOString().slice(0, 10),
-  },
-  regions: rows.sort((a, b) => (a.code < b.code ? -1 : 1)).map(toRecord),
-};
-await mkdir(dirname(OUTPUT), { recursive: true });
-await writeFile(OUTPUT, `${JSON.stringify(file, null, 2)}\n`);
-console.log(`Wrote ${file.regions.length} regions to ${OUTPUT}`);
+  const file = {
+    source: {
+      name: 'Our World in Data regions table',
+      url: SOURCE_URL,
+      repository: 'https://github.com/owid/etl',
+      license: 'MIT',
+      licenseNotice: LICENSE_NOTICE,
+      retrievedOn: new Date().toISOString().slice(0, 10),
+    },
+    regions: rows.sort((a, b) => (a.code < b.code ? -1 : 1)).map(toRecord),
+  };
+  await mkdir(dirname(OUTPUT), { recursive: true });
+  await writeFile(OUTPUT, `${JSON.stringify(file, null, 2)}\n`);
+  console.log(`Wrote ${file.regions.length} regions to ${OUTPUT}`);
+}
+
+if (import.meta.main) await buildRegions();

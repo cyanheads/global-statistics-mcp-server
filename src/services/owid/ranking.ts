@@ -7,7 +7,15 @@
  * Everything here works on entity and time indexes; names are the caller's to look up.
  */
 
-import { type Change, measureChange, originalTimeColumn } from './change.js';
+import {
+  type Change,
+  type MeasuredColumn,
+  measureChange,
+  observedPartner,
+  originalTimeColumn,
+  readStart,
+  startColumns,
+} from './change.js';
 import { originalTimePrefix } from './chart-columns.js';
 import {
   compareNames,
@@ -20,6 +28,7 @@ import {
 import {
   indexesInWindow,
   type Period,
+  partOfYear,
   periodOfDay,
   readTime,
   type TimeAxis,
@@ -27,10 +36,18 @@ import {
   timeKindFromHeader,
   yearsBefore,
 } from './periods.js';
-import { currentCountries, findRegion, memberCountries, type Region } from './regions.js';
+import {
+  currentCountries,
+  findRegion,
+  isAboutCountries,
+  memberCodes,
+  memberCountries,
+  type Region,
+} from './regions.js';
 import {
   firstRowWithValue,
   hasValue,
+  hasValueInAny,
   lastRowWithValue,
   rowsInRange,
   type TimeRange,
@@ -70,8 +87,11 @@ export interface RankingGroup {
   readonly within?: { readonly memberCount: number; readonly region: Region };
 }
 
-/** A column together with the table its rows are in. */
-export interface RankedColumn {
+/**
+ * A column together with the table its rows are in. The values ranked are its own. Only the start of a
+ * change can be from the observed column that a projection continues.
+ */
+export interface RankedColumn extends MeasuredColumn {
   readonly column: NumberColumn;
   readonly table: DataTable;
 }
@@ -123,13 +143,19 @@ export interface DatedNumber {
   readonly value: number;
 }
 
+/** The number a change starts at. */
+export interface DatedStart extends DatedNumber {
+  /** Name of the observed column it is from. Absent when it is from the column ranked. */
+  readonly column?: string;
+}
+
 /** What one entity has at the times of a ranking. */
 export interface Standing {
   /** Given when both `value` and `start` are. */
   readonly change?: Change;
   /** Index into the table's entities. */
   readonly entity: number;
-  readonly start?: DatedNumber;
+  readonly start?: DatedStart;
   readonly value?: DatedNumber;
 }
 
@@ -183,7 +209,7 @@ export function chooseGroup(table: DataTable, wanted: GroupName, within?: Region
     const entities = [...table.entities.keys()].filter((index) =>
       isMember(table.entities[index] as TableEntity, index),
     );
-    const formerStates = new Set(entities.filter((index) => regions[index]?.isHistorical));
+    const formerStates = new Set(entities.filter((index) => table.entities[index]?.isFormer));
     return { entities, formerStates };
   };
 
@@ -203,21 +229,19 @@ export function chooseGroup(table: DataTable, wanted: GroupName, within?: Region
     return { ...pick(({ kind }) => kind === 'aggregate'), name: 'aggregates' };
   }
 
-  const countOf = (kind: TableEntity['kind']): number =>
-    table.entities.filter((entity) => entity.kind === kind).length;
-  const countryCount = countOf('country');
-  const isAboutCountries = countryCount > 0 && countryCount >= countOf('other');
+  const countries = pick(({ kind }) => kind === 'country');
+  const aboutCountries = isAboutCountries(regions);
   const notInDataset = currentCountries.filter(isAbsent).toSorted(compareNames);
-  if (wanted === 'countries' && isAboutCountries) {
-    return { ...pick(({ kind }) => kind === 'country'), name: 'countries', notInDataset };
+  if (wanted === 'countries' && aboutCountries) {
+    return { ...countries, name: 'countries', notInDataset };
   }
   return {
     ...pick(() => true),
     ...(wanted === 'countries' && {
-      changedBecause: countryCount === 0 ? 'no_countries' : 'few_countries',
+      changedBecause: countries.entities.length === 0 ? 'no_countries' : 'few_countries',
     }),
     name: 'all',
-    ...(isAboutCountries && { notInDataset }),
+    ...(aboutCountries && { notInDataset }),
   };
 }
 
@@ -225,12 +249,16 @@ export function chooseGroup(table: DataTable, wanted: GroupName, within?: Region
  * A column as it can be ranked. One that a chart pins to a time repeats a single value on every row
  * of an entity, so a rank at a row's time would date the value wrongly. Such a column comes back in a
  * table of its own, with each value once, at the time it is really from. Entity indexes stay the same.
+ * Any other comes with the observed column it continues, when it is a projection that has one.
  *
  * @returns `undefined` when the times its values are from can't be read.
  */
 export function atOwnTimes(table: DataTable, column: NumberColumn): RankedColumn | undefined {
   const original = originalTimeColumn(column, table.columns);
-  if (!original) return { column, table };
+  if (!original) {
+    const observed = observedPartner(column, table.columns);
+    return { column, table, ...(observed && { observed }) };
+  }
   const kind = timeKindFromHeader(original.name.slice(originalTimePrefix(column.name).length));
   if (!kind) return;
 
@@ -281,7 +309,11 @@ export function readAskedTime(input: string, axis: TimeAxis): AskedTimeResult {
  * least half of the group's members have a value to rank, or the best covered when none reaches half.
  * Members are those that ever have a value, former states aside.
  *
- * @param options.before - Only pick a time before this day.
+ * @param options.before - Only pick a time before this one. When a longer period was asked for, the
+ *   time at the same point of the year comes first, if it is covered well enough, so that a change
+ *   since a year doesn't set a December against a June.
+ * @param options.columns - The columns whose values count, when they aren't those of the ranked one
+ *   alone. A change can start in others.
  * @param options.maxAgeYears - How much older than the time a value may be. It counts as covering
  *   every time it can still be used at, but a time is only picked when some member has a value of its
  *   own then.
@@ -292,11 +324,12 @@ export function chooseTime(
   group: RankingGroup,
   options: {
     readonly asked?: AskedTime | undefined;
-    readonly before?: number | undefined;
+    readonly before?: Pick<RankingTime, 'day' | 'label'> | undefined;
+    readonly columns?: readonly NumberColumn[] | undefined;
     readonly maxAgeYears: number;
   },
 ): RankingTime | undefined {
-  const { asked, before = Number.POSITIVE_INFINITY, maxAgeYears } = options;
+  const { asked, before, columns = [column], maxAgeYears } = options;
   const { timeAxis } = table;
   const at = (day: number, end: number, label: string): RankingTime => {
     const reach = { endDay: Number.POSITIVE_INFINITY, startDay: yearsBefore(day, maxAgeYears) };
@@ -306,11 +339,14 @@ export function chooseTime(
 
   const range = asked?.range ?? allTimes(table);
   const earlier = indexesInWindow(timeAxis, {
-    endDay: before - 1,
+    endDay: (before?.day ?? Number.POSITIVE_INFINITY) - 1,
     startDay: Number.NEGATIVE_INFINITY,
   });
   const candidates = { end: Math.min(range.end, earlier.end), start: range.start };
-  const picked = pickTime({ column, table }, group, candidates, maxAgeYears);
+  const pick = (from: TimeRange) => pickTime({ columns, table }, group, from, maxAgeYears);
+  const matching = asked && before && findPartOfYear(table, candidates, before.label);
+  const matched = matching && pick(matching);
+  const picked = matched?.coverage.isHalf ? matched : pick(candidates);
   if (picked) {
     const period = timeAxis.periods[picked.time] as Period;
     return {
@@ -323,11 +359,11 @@ export function chooseTime(
 
 /** Ranks a group and says who in it has no rank. */
 export function rankEntities(
-  { column, table }: RankedColumn,
+  ranked: RankedColumn,
   { changeFrom, group, order, rankBy, time }: RankingRequest,
 ): Ranking {
   const standings = group.entities.map((entity) =>
-    measureStanding({ column, table }, entity, { changeFrom, time }),
+    measureStanding(ranked, entity, { changeFrom, time }),
   );
   const valued = standings.filter(hasNumber);
   const isMissed = ({ entity }: Standing): boolean => !group.formerStates.has(entity);
@@ -347,15 +383,15 @@ export function rankEntities(
     // Entity indexes follow the names, so equal keys come out by name, the same on every page.
     .sort((a, b) => direction * (a.key - b.key) || a.standing.entity - b.standing.entity);
   let rank = 0;
-  const ranked = sorted.map(({ key, standing }, position) => {
+  const inOrder = sorted.map(({ key, standing }, position) => {
     if (position === 0 || key !== sorted[position - 1]?.key) rank = position + 1;
     return { ...standing, rank };
   });
 
   const unrankedCount = withoutValue.length + (rankBy === 'value' ? 0 : withoutChange.length);
   return {
-    eligibleCount: ranked.length + unrankedCount,
-    ranked,
+    eligibleCount: inOrder.length + unrankedCount,
+    ranked: inOrder,
     ...(changeFrom && { withoutChange }),
     withoutValue,
   };
@@ -363,26 +399,44 @@ export function rankEntities(
 
 /** Reads one entity's value, start and change, whether it is in the group or not. */
 export function measureStanding(
-  { column, table }: RankedColumn,
+  ranked: RankedColumn,
   entity: number,
   { changeFrom, time }: Pick<RankingRequest, 'changeFrom' | 'time'>,
 ): Standing {
-  const readAt = (at: RankingTime | undefined): DatedNumber | undefined => {
+  const { column, table } = ranked;
+  /** The last row with a value among those of a time, up to and not including `limit`. */
+  const findRow = (
+    at: RankingTime | undefined,
+    columns: readonly NumberColumn[],
+    limit = Number.POSITIVE_INFINITY,
+  ): number | undefined => {
     if (!at) return;
     const { end, start } = rowsInRange(table, entity, at.span);
-    const row = lastRowWithValue([column], start, end);
-    if (row === undefined) return;
-    const timeIndex = table.rowTime[row] as number;
-    return { time: timeLabel(table, timeIndex), timeIndex, value: column.values[row] as number };
+    return lastRowWithValue(columns, start, Math.min(end, limit));
   };
-  const value = readAt(time);
-  const start = readAt(changeFrom);
+  const valueRow = findRow(time, [column]);
+  // Observations can go on past the last projection, and no change runs from a later value to it.
+  const limit = valueRow === undefined ? undefined : valueRow + 1;
+  const startRow = findRow(changeFrom, startColumns(ranked), limit);
+
+  const value = valueRow === undefined ? undefined : readNumber(ranked, valueRow);
+  const start = startRow === undefined ? undefined : readStartNumber(ranked, startRow);
   return {
     entity,
     ...(start && { start }),
     ...(value && { value }),
-    ...(start && value && { change: measureChange(column, start, value) }),
+    ...(start && value && { change: measureChange({ ...ranked, entity }, start, value) }),
   };
+}
+
+function readNumber({ column, table }: RankedColumn, row: number): DatedNumber {
+  const timeIndex = table.rowTime[row] as number;
+  return { time: timeLabel(table, timeIndex), timeIndex, value: column.values[row] as number };
+}
+
+function readStartNumber(ranked: RankedColumn, row: number): DatedStart {
+  const { value, ...start } = readStart(ranked.table, ranked, row);
+  return { ...start, timeIndex: ranked.table.rowTime[row] as number, value: value as number };
 }
 
 /** Why a standing outside a ranking has no rank. */
@@ -396,20 +450,25 @@ export function whyUnranked(standing: Standing, group: RankingGroup): UnrankedRe
  * change is measured from when only that is missing. Empty when it lacks neither.
  */
 export function nearestTimes(
-  { column, table }: RankedColumn,
+  ranked: RankedColumn,
   { entity, start, value }: Standing,
   { changeFrom, time }: Pick<RankingRequest, 'changeFrom' | 'time'>,
 ): Pick<ValueTimes, 'nearestAfter' | 'nearestBefore'> {
   const lacking = value ? (start ? undefined : changeFrom) : time;
   if (!lacking) return {};
-  const times = valueTimes(table, { columns: [column], entities: [entity], times: lacking.span });
+  const columns = value ? startColumns(ranked) : [ranked.column];
+  const times = valueTimes(ranked.table, { columns, entities: [entity], times: lacking.span });
   return {
     ...(times?.nearestBefore !== undefined && { nearestBefore: times.nearestBefore }),
     ...(times?.nearestAfter !== undefined && { nearestAfter: times.nearestAfter }),
   };
 }
 
-/** Entities outside a group that have a value in the column at some time, and aren't countries. */
+/**
+ * Entities outside a group that have a value in the column at some time, and aren't countries. In a
+ * ranking within a region, the others are only those the region has: nobody would look for the rest.
+ * World has them all, though the table lists no Antarctica or Texas under it.
+ */
 export function findOutsiders(
   { column, table }: RankedColumn,
   group: RankingGroup,
@@ -422,7 +481,16 @@ export function findOutsiders(
         table.entities[index]?.kind === kind &&
         hasAnyValue({ column, table }, index, allTimes(table)),
     );
-  return { aggregates: outside('aggregate'), others: outside('other') };
+  const others = outside('other');
+  if (!group.within || group.within.region.code === 'OWID_WRL') {
+    return { aggregates: outside('aggregate'), others };
+  }
+  const codes = memberCodes(group.within.region);
+  const isInRegion = (index: number): boolean => {
+    const { code, name } = table.entities[index] as TableEntity;
+    return codes.has(findRegion(name, code)?.code ?? '');
+  };
+  return { aggregates: outside('aggregate'), others: others.filter(isInRegion) };
 }
 
 /** Whether an entity has a value in a column at any of some times. */
@@ -433,6 +501,20 @@ export function hasAnyValue(
 ): boolean {
   const { end, start } = rowsInRange(table, entity, times);
   return firstRowWithValue([column], start, end) !== undefined;
+}
+
+/** The period in a range at the same point of its year as `label`. A dataset of years has none. */
+function findPartOfYear(
+  { timeAxis }: DataTable,
+  { end, start }: TimeRange,
+  label: string,
+): TimeRange | undefined {
+  const part = partOfYear(label);
+  if (part === '') return;
+  const index = timeAxis.periods
+    .slice(start, end)
+    .findIndex((one) => partOfYear(one.label) === part);
+  return index < 0 ? undefined : { end: start + index + 1, start: start + index };
 }
 
 function allTimes({ timeAxis }: DataTable): TimeRange {
@@ -467,17 +549,23 @@ function ownLabel(table: DataTable, row: number, kind: TimeAxis['kind']): string
   return timeLabel(table, table.rowTime[row] as number);
 }
 
+/** Columns whose values count alike, and the table their rows are in. */
+interface CountedColumns {
+  readonly columns: readonly NumberColumn[];
+  readonly table: DataTable;
+}
+
 /** The best time in a range to rank at, or `undefined` when no member has a value in it. */
 function pickTime(
-  ranked: RankedColumn,
+  counted: CountedColumns,
   group: RankingGroup,
   { end, start }: TimeRange,
   maxAgeYears: number,
 ): { readonly coverage: TimeCoverage; readonly time: number } | undefined {
   const current = group.entities.filter((entity) => !group.formerStates.has(entity));
-  let covered = measureCoverage(ranked, current, maxAgeYears);
+  let covered = measureCoverage(counted, current, maxAgeYears);
   // A dataset about former states alone still has a time to rank them at.
-  if (covered.of === 0) covered = measureCoverage(ranked, group.entities, maxAgeYears);
+  if (covered.of === 0) covered = measureCoverage(counted, group.entities, maxAgeYears);
   const { counts, isObserved, of } = covered;
 
   let newest: number | undefined;
@@ -495,7 +583,7 @@ function pickTime(
       count,
       isHalf: count * 2 >= of,
       ...(newest > best && {
-        newer: { count: counts[newest] as number, label: timeLabel(ranked.table, newest) },
+        newer: { count: counts[newest] as number, label: timeLabel(counted.table, newest) },
       }),
       of,
     },
@@ -505,7 +593,7 @@ function pickTime(
 
 /** For each of a table's periods, how many of some entities have a value that can be used then. */
 function measureCoverage(
-  { column, table }: RankedColumn,
+  { columns, table }: CountedColumns,
   entities: readonly number[],
   maxAgeYears: number,
 ): {
@@ -533,7 +621,7 @@ function measureCoverage(
     const rows = rowsInRange(table, entity, allTimes(table));
     let coveredUntil = -1;
     for (let row = rows.start; row < rows.end; row++) {
-      if (!hasValue(column, row)) continue;
+      if (!hasValueInAny(columns, row)) continue;
       const time = table.rowTime[row] as number;
       if (coveredUntil < 0) of++;
       isObserved[time] = 1;

@@ -13,6 +13,11 @@ import { type EntityKind, findRegion, kindOf } from './regions.js';
 export interface TableEntity {
   /** The upstream's code, or the regions table's code for the name when the upstream leaves it out. */
   readonly code?: string;
+  /**
+   * Set on a country that no longer exists, such as the USSR. Its successors are countries too, often
+   * with values for the same times. Absent on a former state whose name the regions table lacks.
+   */
+  readonly isFormer?: true;
   readonly kind: EntityKind;
   readonly name: string;
 }
@@ -21,7 +26,12 @@ export interface TableEntity {
 export function identifyEntity(name: string, code?: string): TableEntity {
   const region = findRegion(name, code || undefined);
   const knownCode = code || region?.code;
-  return { ...(knownCode && { code: knownCode }), kind: kindOf(region), name };
+  return {
+    ...(knownCode && { code: knownCode }),
+    ...(region?.isHistorical && { isFormer: true }),
+    kind: kindOf(region, name),
+    name,
+  };
 }
 
 /** The order a table lists entities in: by name, by character code. */

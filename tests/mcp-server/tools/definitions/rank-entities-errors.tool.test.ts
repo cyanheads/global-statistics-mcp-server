@@ -77,7 +77,7 @@ const DECLARED = {
   ],
   unknown_region: [
     JsonRpcErrorCode.NotFound,
-    'Use a region name suggested in this message, such as Africa, European Union (27) or High-income countries.',
+    'Use a region name suggested in this message, such as Africa, European Union (27) or High-income countries. For a group that is not a listed region, such as the G7, leave within out and name its members in entities: positions gives the value and rank of each.',
   ],
   unknown_view: [
     JsonRpcErrorCode.NotFound,
@@ -280,6 +280,11 @@ describe('before anything is downloaded', () => {
     ['Afrika', ['"Afrika" is not the full name of a region.', 'Africa']],
     ['Sub-Saharan Africa', ['Sub-Saharan Africa (WB)', 'Sub-Saharan Africa (UN M49)']],
     ['France', ['France is not a region with countries in it.']],
+    // Known to be a group, but not which countries are in it.
+    [
+      'Least developed countries',
+      ['"Least developed countries" is not the full name of a region.'],
+    ],
     ['Atlantis', ['"Atlantis"', 'South America', 'Low-income countries']],
     ['<b>*Asia*</b>', ['"<b>*Asia*</b>" is not the full name', 'Asia (']],
   ])('unknown_region suggests what %s could have been', async (within, shown) => {

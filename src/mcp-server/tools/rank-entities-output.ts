@@ -22,6 +22,8 @@ import {
   changeCells,
   changeFields,
   changeUnitField,
+  startColumnField,
+  startParts,
   valueCell,
 } from './change-fields.js';
 import {
@@ -41,6 +43,7 @@ const measuredFields = {
     .object({
       time: z.string().describe('Time of the start value, as the dataset writes it.'),
       value: z.number().describe('The start value.'),
+      column: startColumnField,
     })
     .optional()
     .describe(
@@ -148,12 +151,12 @@ export const rankEntitiesOutput = z.object({
       aggregatesCount: z
         .number()
         .describe(
-          'Regions, continents, income groups and World with values in the column that were not ranked.',
+          'Groups of countries with values in the column that were not ranked, such as World, continents and income groups.',
         ),
       other: z
         .array(z.string().describe('An entity name.'))
         .describe(
-          'Entities with values in the column that are neither countries nor known aggregates and were not ranked.',
+          'Entities with values in the column that are neither countries nor known groups of countries and were not ranked. With within, only those in the region.',
         ),
       withoutValueCount: z.number().describe('Entities of the group with no value at the time.'),
       withoutChangeCount: z
@@ -277,7 +280,9 @@ export function describeLeftOutEntities(
 }
 
 function describeMeasured({ change, start }: Pick<Standing, 'change' | 'start'>) {
-  return { ...(start && { start: { time: start.time, value: start.value } }), ...change };
+  if (!start) return { ...change };
+  const { timeIndex: _, ...shown } = start;
+  return { start: shown, ...change };
 }
 
 /** The whole output as Markdown. What explains the ranking comes first, since it can be long. */
@@ -315,15 +320,24 @@ function renderSetup(text: MarkdownBuilder, result: Output): void {
     );
 }
 
-const MEASURED_HEADINGS: readonly string[] = ['Start time', 'Start value', ...CHANGE_HEADINGS];
 const NEAREST_HEADINGS: readonly string[] = ['Nearest before', 'Nearest after'];
 
-function measuredCells(measured: Pick<Row, 'start' | keyof typeof changeFields>): string[] {
-  return [
-    valueCell(measured.start?.time),
-    valueCell(measured.start?.value),
-    ...changeCells(measured),
-  ];
+type Measured = Pick<Row, 'start' | keyof typeof changeFields>;
+
+/** The headings and cells for what one table has measured, which is nothing without `changeFrom`. */
+function measuredParts(
+  rows: readonly Measured[],
+  changeFrom: string | undefined,
+): {
+  readonly cells: (row: Measured) => string[];
+  readonly headings: readonly string[];
+} {
+  if (changeFrom === undefined) return { cells: () => [], headings: [] };
+  const starts = startParts(rows, 'Start time');
+  return {
+    cells: (row) => [...starts.cells(row.start), ...changeCells(row)],
+    headings: [...starts.headings, ...CHANGE_HEADINGS],
+  };
 }
 
 function nearestCells({ nearestAfter, nearestBefore }: Pick<Position, keyof typeof nearestFields>) {
@@ -332,7 +346,7 @@ function nearestCells({ nearestAfter, nearestBefore }: Pick<Position, keyof type
 
 function renderPositions(text: MarkdownBuilder, { changeFrom, positions }: Output): void {
   if (positions.length === 0) return;
-  const hasChange = changeFrom !== undefined;
+  const measured = measuredParts(positions, changeFrom);
   text.h3('Positions of the named entities').table(
     [
       'Rank',
@@ -340,7 +354,7 @@ function renderPositions(text: MarkdownBuilder, { changeFrom, positions }: Outpu
       ...ENTITY_HEADINGS,
       'Value',
       'Time',
-      ...(hasChange ? MEASURED_HEADINGS : []),
+      ...measured.headings,
       ...NEAREST_HEADINGS,
     ],
     positions.map((position) => [
@@ -349,7 +363,7 @@ function renderPositions(text: MarkdownBuilder, { changeFrom, positions }: Outpu
       ...entityCells(position),
       valueCell(position.value),
       valueCell(position.time),
-      ...(hasChange ? measuredCells(position) : []),
+      ...measured.cells(position),
       ...nearestCells(position),
     ]),
   );
@@ -392,15 +406,15 @@ function renderRows(text: MarkdownBuilder, { changeFrom, rows }: Output): void {
     text.paragraph('No rows on this page.');
     return;
   }
-  const hasChange = changeFrom !== undefined;
+  const measured = measuredParts(rows, changeFrom);
   text.table(
-    ['Rank', ...ENTITY_HEADINGS, 'Value', 'Time', ...(hasChange ? MEASURED_HEADINGS : [])],
+    ['Rank', ...ENTITY_HEADINGS, 'Value', 'Time', ...measured.headings],
     rows.map((row) => [
       valueCell(row.rank),
       ...entityCells(row),
       valueCell(row.value),
       valueCell(row.time),
-      ...(hasChange ? measuredCells(row) : []),
+      ...measured.cells(row),
     ]),
   );
 }

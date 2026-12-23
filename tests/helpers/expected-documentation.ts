@@ -12,6 +12,8 @@ import {
   creditPart,
   type DatasetHeading,
   headingFields,
+  type KindResult,
+  kindShown,
   labeled,
   listed,
   type NoteResult,
@@ -56,7 +58,7 @@ export interface DocumentationResult extends DatasetHeading {
     readonly timeKind: string;
   };
   readonly credit: CreditResult;
-  readonly entities?: { readonly code?: string; readonly kind: string; readonly name: string }[];
+  readonly entities?: (KindResult & { readonly code?: string; readonly name: string })[];
   readonly notice?: string;
   readonly producers?: {
     readonly accessed?: string;
@@ -108,7 +110,8 @@ export function expectSameDocumentation({ result, text }: Answer<DocumentationRe
     ...(entities && {
       [`Entities of the indicators (${entities.length})`]: part({
         items: entities.map(
-          ({ code, kind, name }) => `${name}${code === undefined ? '' : ` (${code})`}: ${kind}`,
+          ({ code, name, ...what }) =>
+            `${name}${code === undefined ? '' : ` (${code})`}: ${kindShown(what)}`,
         ),
       }),
     }),

@@ -86,7 +86,7 @@ describe('the text of a ranking', () => {
 
   it('shows it in the names of who is not ranked too', async () => {
     serveHostileChart();
-    const ranking = await readRanking({ dataset: COWS, within: 'Australasia (IHME GBD)' });
+    const ranking = await readRanking({ dataset: COWS, group: 'aggregates' });
     expect(ranking.leftOut.other).toHaveLength(3);
     expect(ranking.leftOut.other).toEqual(expect.arrayContaining([FIRST, SECOND, THIRD]));
   });
@@ -127,15 +127,19 @@ describe('the text of a ranking', () => {
       .filter((value) => value.trim() !== '');
     const names = fc.uniqueArray(text, { maxLength: 3, minLength: 1 });
     fc.assert(
-      fc.property(names, text, fc.boolean(), (entities, value, hasChange) => {
+      fc.property(names, text, fc.boolean(), fc.boolean(), (...drawn) => {
+        const [entities, value, hasChange, isElsewhere] = drawn;
         const measured = hasChange
           ? {
               change: 1.5,
               percentChangeOmitted: 'zero_base',
-              start: { time: '2000', value: 0 },
+              start: { time: '2000', value: 0, ...(isElsewhere && { column: value }) },
             }
           : {};
-        const who = entities.map((entity) => ({ code: value, entity, kind: 'other' }));
+        const who = entities.map((entity, index) => ({
+          ...{ code: value, entity, kind: index === 0 ? 'other' : 'country' },
+          ...(index === 1 && { isFormer: true }),
+        }));
         const near = { nearestAfter: '2021', nearestBefore: '2019' };
         const result: RankingResult = {
           annotations: [{ columns: [value], entities, from: '2000', text: value, to: '2000' }],

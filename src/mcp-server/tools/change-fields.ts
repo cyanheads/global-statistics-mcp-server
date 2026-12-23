@@ -5,7 +5,7 @@
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
-import { escapeOneLine } from './markdown-fields.js';
+import { codeCell, escapeOneLine } from './markdown-fields.js';
 
 /** What a cell of a dataset can hold. A missing value has no cell at all. */
 export const cellValueField = z
@@ -18,6 +18,14 @@ export const timedValueField = z.object({
   value: cellValueField,
 });
 
+/** The column a change starts in, when it isn't the one measured. A field of its start. */
+export const startColumnField = z
+  .string()
+  .optional()
+  .describe(
+    'Name of the observed column the start value is from, when the change is in a projection and starts before it. columns describes it. Absent when the start is from the same column as the end.',
+  );
+
 /** The change between two values, and why part of it is missing. */
 export const changeFields = {
   change: z
@@ -28,10 +36,18 @@ export const changeFields = {
     ),
   percentChange: z.number().optional().describe('The change as a percentage of the start value.'),
   percentChangeOmitted: z
-    .enum(['negative_base', 'not_numeric', 'percentage_unit', 'single_time', 'zero_base'])
+    .enum([
+      'crosses_zero',
+      'negative_base',
+      'no_true_zero',
+      'not_numeric',
+      'percentage_unit',
+      'single_time',
+      'zero_base',
+    ])
     .optional()
     .describe(
-      'Why percentChange is absent: the values are percentages already (percentage_unit), the start is 0 (zero_base) or below 0 (negative_base), the values are text (not_numeric), or there is only one time (single_time).',
+      'Why percentChange is absent: the values are percentages already (percentage_unit), they are temperatures in °C or °F or a score that goes below 0, whose zero is a convention (no_true_zero), the start is 0 (zero_base) or below 0 (negative_base), the start is above 0 but the values of the entity go at least as far below 0 at some time, in the period or not (crosses_zero), the values are text (not_numeric), or there is only one time (single_time).',
     ),
 };
 
@@ -42,6 +58,35 @@ export const changeUnitField = z
   .describe(
     "Unit of change when it is not the column's own: percentage points for a column of percentages.",
   );
+
+/** Where a change starts, as its table shows it. */
+interface ShownStart {
+  readonly column?: string | undefined;
+  readonly time: string;
+  readonly value: number | string;
+}
+
+/**
+ * How the starts in one table read: their time and value, and the column of any that is not from the
+ * one measured. A table without such a start has no heading for it.
+ */
+export function startParts(
+  rows: readonly { readonly start?: ShownStart | undefined }[],
+  timeHeading: string,
+): {
+  readonly cells: (start: ShownStart | undefined) => string[];
+  readonly headings: readonly string[];
+} {
+  const isElsewhere = rows.some(({ start }) => start?.column !== undefined);
+  return {
+    cells: (start) => [
+      valueCell(start?.time),
+      valueCell(start?.value),
+      ...(isElsewhere ? [start?.column === undefined ? '' : codeCell(start.column)] : []),
+    ],
+    headings: [timeHeading, 'Start value', ...(isElsewhere ? ['Start column'] : [])],
+  };
+}
 
 /** Headings for {@link changeCells}. */
 export const CHANGE_HEADINGS: readonly string[] = [

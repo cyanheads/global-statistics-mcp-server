@@ -12,7 +12,8 @@ import type {
   PeriodComparison,
   Series,
 } from '@/services/owid/change.js';
-import type { ValueTimes } from '@/services/owid/row-selection.js';
+import { atSamePartOfYear, partOfYear, type TimeKind } from '@/services/owid/periods.js';
+import type { LeftOutColumn, ValueTimes } from '@/services/owid/row-selection.js';
 
 /** Where a page lies among the rows that match, and how to read the rest. */
 export function describePaging(page: {
@@ -101,6 +102,9 @@ export function describeUnmeasured(projections: readonly string[]): string | und
 /** More names than this are counted. A chart that has this many can spell each in 130 characters. */
 const MAX_NAMED_COLUMNS = 3;
 
+/** More entities than this are counted, since the notes in the result name them all. */
+const MAX_NAMED_ENTITIES = 3;
+
 /**
  * @param empty - Names of the columns left out because no named entity ever has a value in them.
  * @param columnCount - How many columns there were with them.
@@ -129,6 +133,116 @@ export function describeProjectionsAhead(last: string): string {
 }
 
 /**
+ * @param leftOut - The columns with values that `latest_only` rows leave out.
+ * @param shownCount - How many rows are on the page.
+ */
+export function describeLeftOutValues(
+  leftOut: readonly LeftOutColumn[],
+  shownCount: number,
+): string | undefined {
+  const [first] = leftOut;
+  if (!first) return;
+  const isOneRow = shownCount === 1;
+  const columns = leftOut
+    .slice(0, MAX_NAMED_COLUMNS)
+    .map(({ last, name, rowCount }) =>
+      isOneRow ? `${name} (up to ${last})` : `${name} in ${rowCount} of these rows (up to ${last})`,
+    );
+  const others = leftOut.length - columns.length;
+  const more = others === 0 ? '' : ` and ${others} more ${others === 1 ? 'column' : 'columns'}`;
+  const which = leftOut.length === 1 ? 'it' : 'one of these columns';
+  return `${isOneRow ? 'The' : 'Each'} row shows one time, so earlier values are left out: ${columns.join(', ')}${more}. Name ${which} alone in columns to read its own latest values.`;
+}
+
+/**
+ * For observed values at times still to come. The upstream marks only some projections as such.
+ *
+ * @param future - How many of the `latest_only` rows on the page are at such a time, and the last one.
+ * @param lastBegun - The last time that isn't and has a value, if there is one.
+ */
+export function describeFutureRows(
+  future: { readonly last: string; readonly rowCount: number },
+  shownCount: number,
+  lastBegun: string | undefined,
+): string {
+  const { last, rowCount } = future;
+  const isOne = rowCount === 1;
+  const rows =
+    rowCount < shownCount ? `${rowCount} of these rows` : isOne ? 'The row' : 'These rows';
+  const times = isOne
+    ? `is for a time still to come (${last})`
+    : `are for times still to come (up to ${last})`;
+  const advice = lastBegun === undefined ? '' : ` Pass to ${lastBegun} to leave such times out.`;
+  return `${rows} ${times}, so ${isOne ? 'its' : 'their'} values are projections, although the column names do not say so.${advice}`;
+}
+
+/**
+ * The same for a ranking.
+ *
+ * @param earlier - A time to rank at instead, if there is one.
+ */
+export function describeFutureTime(time: string, earlier: string | undefined): string {
+  const advice =
+    earlier === undefined ? '' : ` Set time to an earlier one, such as ${earlier}, to avoid that.`;
+  return `${time} is still to come, so the values for it are projections, although the column name does not say so.${advice}`;
+}
+
+/** @param names - Entities with a change across a break in method. A name can repeat. */
+export function describeBreaks(names: readonly string[]): string | undefined {
+  const entities = [...new Set(names)];
+  if (entities.length === 0) return;
+  const [subject, part] =
+    entities.length === 1
+      ? [`The change for ${entities[0]} crosses`, 'it']
+      : [`The changes for ${listEntities(entities)} cross`, 'each'];
+  return `${subject} a break in method, so part of ${part} can come from the new method and not from real change. annotations says when each break was.`;
+}
+
+function listEntities(entities: readonly string[]): string {
+  if (entities.length > MAX_NAMED_ENTITIES) return `${entities.length} of these entities`;
+  return `${entities.slice(0, -1).join(', ')} and ${entities.at(-1)}`;
+}
+
+/** Units whose values often follow the seasons. A date is seldom chosen for its place in the year. */
+const SEASONAL_KINDS: ReadonlySet<TimeKind> = new Set(['month', 'quarter', 'week']);
+
+/** The two times of a change. */
+export interface ChangePeriod {
+  readonly end: string;
+  readonly start: string;
+}
+
+/**
+ * Warns of a change that sets one part of a year against another, such as a January against a June.
+ *
+ * @param changes - Those in the result.
+ * @param options.canStartAt - Whether there are values for the changes to start at, at another time.
+ * @param options.input - The input that sets the start.
+ */
+export function describeSeasons(
+  changes: readonly ChangePeriod[],
+  options: {
+    readonly canStartAt: (time: string) => boolean;
+    readonly input: 'change_from' | 'from';
+    readonly kind: TimeKind;
+  },
+): string | undefined {
+  const { canStartAt, input, kind } = options;
+  if (!SEASONAL_KINDS.has(kind)) return;
+  const [uneven] = changes.filter(({ end, start }) => partOfYear(start) !== partOfYear(end));
+  if (!uneven) return;
+  const { end, start } = uneven;
+  const isShared = changes.every((one) => one.start === start && one.end === end);
+  const aligned = isShared ? atSamePartOfYear(start, end) : undefined;
+  // Within one year, the same part of it is the end itself.
+  const advice =
+    aligned === undefined || aligned === end || !canStartAt(aligned)
+      ? `Choose times in the same ${kind} of their years to rule that out.`
+      : `Pass ${input} ${aligned} to compare the same ${kind}.`;
+  return `A change here runs from ${start} to ${end}, two different parts of the year, so the seasons can account for some of it. ${advice}`;
+}
+
+/**
  * Says when changes run over different periods, and which `from` and `to` would align them.
  *
  * @param changes - The changes that were compared.
@@ -150,6 +264,9 @@ export function describePeriodComparison(
         const advice = isComparable ? ' To compare entities, name one of them in columns.' : '';
         return `Start and end times differ, and no row has a value in more than one of these columns, so their changes have no period in common.${advice}`;
       }
+      if (comparison.reason.kind === 'no_shared_end') {
+        return 'Start and end times differ, and there is no time at which every change could end, since one in a projection ends at a projected value. Leave out what does not overlap to compare the rest over one period.';
+      }
       const reason = explain(comparison.reason, seriesNamer(changes));
       return `Start and end times differ, and no time has a value in every one. ${reason} Leave out what does not overlap to compare the rest over one period.`;
     }
@@ -157,7 +274,7 @@ export function describePeriodComparison(
 }
 
 function explain(
-  reason: Exclude<NoSharedTime, { kind: 'separate_columns' }>,
+  reason: Exclude<NoSharedTime, { kind: 'no_shared_end' | 'separate_columns' }>,
   nameOf: (series: Series) => string,
 ): string {
   switch (reason.kind) {

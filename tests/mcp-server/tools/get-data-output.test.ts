@@ -121,8 +121,15 @@ describe('the text of a result', () => {
     const names = fc.uniqueArray(text, { maxLength: 3, minLength: 1 });
     const heading = fc.record({ note: text, subtitle: text, title: text });
     fc.assert(
-      fc.property(heading, names, names, text, (given, columns, entities, value) => {
-        const who = entities.map((entity) => ({ code: value, entity, kind: 'other' }));
+      fc.property(heading, names, names, text, fc.boolean(), (...drawn) => {
+        const [given, columns, entities, value, isElsewhere] = drawn;
+        // Only the columns that were asked for have values in a row.
+        const listed = columns.flatMap((name) => [`${name} before`, name]);
+        fc.pre(new Set(listed).size === listed.length);
+        const who = entities.map((entity, index) => ({
+          ...{ code: value, entity, kind: index === 0 ? 'other' : 'country' },
+          ...(index === 1 && { isFormer: true }),
+        }));
         const result: DataResult = {
           ...given,
           annotations: [{ columns, entities, from: '2000', text: value, to: '2000' }],
@@ -132,10 +139,10 @@ describe('the text of a result', () => {
               ...one,
               end: { time: '2000', value },
               percentChangeOmitted: 'not_numeric',
-              start: { time: '1990', value },
+              start: { time: '1990', value, ...(isElsewhere && { column: `${column} before` }) },
             })),
           })),
-          columns: columns.map((name) => ({
+          columns: (isElsewhere ? listed : columns).map((name) => ({
             description: value,
             isProjection: false,
             name,
@@ -163,7 +170,7 @@ describe('the text of a result', () => {
           withoutRows: [{ entity: value }],
         };
         const shown = renderGetData(result as Parameters<typeof renderGetData>[0]);
-        expectSameData({ result, text: `${shown}\n\n\n**1 total**` });
+        expectSameData({ result, text: `${shown}\n\n\n**1 total**` }, columns);
       }),
     );
   });

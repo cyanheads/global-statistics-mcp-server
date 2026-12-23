@@ -12,6 +12,7 @@ import {
   type RowSelection,
   rowsInRange,
   type ValueTimes,
+  valuesLeftOut,
   valueTimes,
 } from '@/services/owid/row-selection.js';
 import { buildTable, numberColumn, textColumn } from '../../helpers/build-table.js';
@@ -109,6 +110,45 @@ describe('the latest row of each entity', () => {
     ]);
     expect(select({ columns: byName('births__projected'), latestOnly: true })).toEqual([
       ...['Chad 2030', 'Peru 2030', 'Tuvalu 2030'],
+    ]);
+  });
+});
+
+describe('the values that the latest rows leave out', () => {
+  const leftOut = (fields: Partial<RowSelection> = {}, from: DataTable = table) => {
+    const latest = selection({ latestOnly: true, ...fields });
+    const { rows } = pageRows(from, latest, { limit: 100, offset: 0 });
+    return valuesLeftOut(from, latest, rows);
+  };
+
+  it('are earlier ones in a column that has none in the row, with the last of their times', () => {
+    // Peru never has a regime, and nobody's projection is an observed value.
+    expect(leftOut()).toEqual([{ last: '2010', name: 'births', rowCount: 1 }]);
+  });
+
+  it('are only those in the period and in the chosen columns', () => {
+    expect(leftOut({ times: period('2020') })).toEqual([]);
+    expect(leftOut({ times: period('1990', '2010') })).toEqual([]);
+    expect(leftOut({ columns: byName('births') })).toEqual([]);
+  });
+
+  it('are counted by row, the column that is missing from the most rows first', () => {
+    const uneven = buildTable(
+      [numberColumn('a'), numberColumn('b'), textColumn('c'), numberColumn('d')],
+      [
+        ['Chad', '1990', 1, null, null, null],
+        ['Chad', '2000', null, 0, 'x', null],
+        ['Chad', '2010', null, null, null, 9],
+        ['Peru', '1980', null, 2, null, null],
+        ['Peru', '2005', null, 3, null, null],
+        ['Peru', '2010', null, null, null, 9],
+        ['Togo', '2010', 5, 5, 'y', 5],
+      ],
+    );
+    expect(leftOut({ columns: uneven.columns, times: { end: 5, start: 0 } }, uneven)).toEqual([
+      { last: '2005', name: 'b', rowCount: 2 },
+      { last: '1990', name: 'a', rowCount: 1 },
+      { last: '2000', name: 'c', rowCount: 1 },
     ]);
   });
 });

@@ -10,7 +10,7 @@ import { logger, withExtra } from '@cyanheads/mcp-ts-core/utils';
 import { sourceUnavailable } from './dataset-errors.js';
 import { datasetUrl, formatDatasetRef, parseDatasetRef } from './dataset-ref.js';
 import { type OwidAnswer, type OwidCall, type OwidClient, rejectionText } from './owid-client.js';
-import { lookUpPlace, normalizeName } from './regions.js';
+import { findGroupName, lookUpPlace, normalizeName, plainPunctuation } from './regions.js';
 import { optionalNumber, optionalText } from './upstream-schema.js';
 
 /** The most hits either search puts in one answer. */
@@ -34,7 +34,7 @@ export interface ChartSearch {
 
 /** A country the search was filtered by, under the name the upstream was sent. */
 export interface SearchedCountry {
-  /** False when the regions table doesn't list it, so the name went out as the caller wrote it. */
+  /** False for a name no list has. It went out as the caller wrote it, but for its punctuation. */
   readonly isKnown: boolean;
   readonly name: string;
 }
@@ -138,6 +138,9 @@ const CODE_SHAPE =
 /** Separates the names in the upstream's `countries` parameter. */
 const COUNTRY_SEPARATOR = '~';
 
+/** Separates the names in the upstream's list of topics. */
+const TOPIC_SEPARATOR = ', ';
+
 /** Runs both searches. Neither is cached: a search is cheap and its paging must stay current. */
 export class SearchService {
   readonly #client: OwidClient;
@@ -151,7 +154,7 @@ export class SearchService {
    * request, and `unknown_topic` with the upstream's own list of topics.
    */
   async searchCharts(search: ChartSearch, call: OwidCall): Promise<ChartSearchPage> {
-    const countries = searchedCountries(search.countries);
+    const countries = searchedCountries(search);
     const answer = await this.#requestCharts(search, countries, call);
     if (answer.warnings?.length) {
       const { warnings } = answer;
@@ -247,20 +250,32 @@ function answeredValue<T>(answer: OwidAnswer<T>): T {
   });
 }
 
-/** The upstream matches names alone and finds nothing for a code, so codes and aliases become names. */
-function searchedCountries(inputs: readonly string[]): readonly SearchedCountry[] {
+/**
+ * The upstream matches names alone, case by case, and finds nothing for a code. So codes and aliases
+ * become names, and names get the spelling that charts have. An alias that is also a listed group goes
+ * out beside the name it stands for, unless a chart has to cover both.
+ */
+function searchedCountries({
+  countries: inputs,
+  requireAllCountries,
+}: Pick<ChartSearch, 'countries' | 'requireAllCountries'>): readonly SearchedCountry[] {
   const countries = new Map<string, SearchedCountry>();
   const unknownCodes: string[] = [];
   for (const input of inputs.flatMap((given) => given.split(COUNTRY_SEPARATOR))) {
-    const given = input.replace(/\s+/g, ' ').trim();
+    const given = plainPunctuation(input).replace(/\s+/g, ' ').trim();
     if (!given) continue;
-    const region = lookUpPlace(given);
-    if (!region && CODE_SHAPE.test(given)) {
+    const known = [lookUpPlace(given)?.name, findGroupName(given)].filter(
+      (name) => name !== undefined,
+    );
+    if (known.length === 0 && CODE_SHAPE.test(given)) {
       unknownCodes.push(given);
       continue;
     }
-    const name = region?.name ?? given;
-    countries.set(normalizeName(name), { isKnown: region !== undefined, name });
+    const names =
+      known.length === 0 ? [given] : known.slice(0, requireAllCountries ? 1 : undefined);
+    for (const name of names) {
+      countries.set(normalizeName(name), { isKnown: known.length > 0, name });
+    }
   }
   if (unknownCodes.length > 0) throw unknownCountry(unknownCodes);
   return [...countries.values()];
@@ -316,9 +331,17 @@ function availableTopics(error: unknown): string | undefined {
   return data && /Available topics: (.+)$/s.exec(data.error)?.[1];
 }
 
+/**
+ * The topic as the list spells it, compared by {@link normalizeName}. A topic that contains the
+ * list's separator is compared with as many of its parts in a row.
+ */
 function listedSpelling(topic: string, topics: string): string | undefined {
-  const start = `, ${topics}, `.toLowerCase().indexOf(`, ${topic.trim().toLowerCase()}, `);
-  return start < 0 ? undefined : topics.slice(start, start + topic.trim().length);
+  const wanted = normalizeName(topic);
+  const parts = topics.split(TOPIC_SEPARATOR);
+  const length = wanted.split(TOPIC_SEPARATOR).length;
+  return parts
+    .map((_, start) => parts.slice(start, start + length).join(TOPIC_SEPARATOR))
+    .find((listed) => normalizeName(listed) === wanted);
 }
 
 /** The calling tool's `errors[]` holds the recovery for this and for {@link unknownCountry}. */

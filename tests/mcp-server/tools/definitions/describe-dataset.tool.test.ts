@@ -148,10 +148,10 @@ describe('a chart with several views', () => {
       .on(
         lookupPath('odd'),
         json({
-          chart: { title: 'Odd' },
           dimensions: [
             { choices: [{ slug: choice }, { name: '*All*', slug: 'all' }], slug: 'age group' },
           ],
+          title: { title: 'Odd' },
         }),
       );
     const { view } = await readDocumentation({ dataset: 'odd' });
@@ -256,12 +256,12 @@ describe('an indicator', () => {
     expect(result).not.toHaveProperty('view');
     expect(names(result)).toEqual(['life_expectancy_0']);
     expect(result.coverage).toEqual({
-      aggregatesCount: 2,
+      aggregatesCount: 4,
       countriesCount: 1,
       entityCount: 5,
       first: '1770',
       last: '2023',
-      otherCount: 2,
+      otherCount: 0,
       timeCount: 6,
       timeKind: 'year',
     });
@@ -279,8 +279,8 @@ describe('an indicator', () => {
     expect(result.entities).toEqual([
       { code: 'OWID_AFR', kind: 'aggregate', name: 'Africa' },
       { code: 'FRA', kind: 'country', name: 'France' },
-      { kind: 'other', name: 'Less developed regions, excluding China' },
-      { kind: 'other', name: 'Less developed regions, excluding least developed countries' },
+      { kind: 'aggregate', name: 'Less developed regions, excluding China' },
+      { kind: 'aggregate', name: 'Less developed regions, excluding least developed countries' },
       { code: 'OWID_WRL', kind: 'aggregate', name: 'World' },
     ]);
     expect(result.notice).not.toContain('A chart can leave out');
@@ -317,6 +317,25 @@ describe('the entities of a chart', () => {
       { code: 'USA', kind: 'country', name: 'United States' },
     ]);
     expect(result.notice).toContain('A chart can leave out some of the entities');
+  });
+
+  it('are countries and marked when they no longer exist, if the server knows their name', async () => {
+    const places = ['Russia', 'Scotland', 'South Yemen', 'USSR', 'World'];
+    const entities = { values: places.map((name, id) => ({ id, name })) };
+    upstream().on(
+      recordPath(1325528),
+      record(1325528, 'mmr', { dimensions: { entities, years: { values: [{ id: 1980 }] } } }),
+    );
+    const input = { dataset: 'maternal-mortality', include_entities: true };
+    const result = await readDocumentation(input);
+    expect(result.entities).toEqual([
+      { code: 'RUS', kind: 'country', name: 'Russia' },
+      { kind: 'other', name: 'Scotland' },
+      { kind: 'other', name: 'South Yemen' },
+      { code: 'OWID_USS', isFormer: true, kind: 'country', name: 'USSR' },
+      { code: 'OWID_WRL', kind: 'aggregate', name: 'World' },
+    ]);
+    expect(result.coverage).toMatchObject({ countriesCount: 2, otherCount: 2 });
   });
 });
 

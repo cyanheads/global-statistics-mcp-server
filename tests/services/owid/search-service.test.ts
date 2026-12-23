@@ -261,6 +261,72 @@ describe('the countries of a search', () => {
     expect(sentParameters()[0]?.countries).toBe('France~Ember region');
   });
 
+  it.each([
+    ['Guinea\u2013Bissau', 'Guinea-Bissau', true],
+    // Not in the table, so all but the punctuation goes out as it was written.
+    ['Ember\u2013R\u00e9gion X', 'Ember-R\u00e9gion X', false],
+    ['Em\u00adber\u200b Region', 'Ember Region', false],
+    ['People\u2019s\u00a0 Region\u2011ONE', "People's Region-ONE", false],
+  ])('go out with plain punctuation: %j', async (input, name, isKnown) => {
+    const found = await done(search({ countries: [input] }));
+    expect(sentParameters()[0]?.countries).toBe(name);
+    expect(found.countries).toEqual([{ isKnown, name }]);
+  });
+
+  it.each([
+    ['sub-saharan africa', 'Sub-Saharan Africa'],
+    ['Sub\u2013Saharan  \u00c1frica', 'Sub-Saharan Africa'],
+    ['mena', 'MENA'],
+    [
+      'europe, northern america, australia and new zealand (un sdg)',
+      'Europe, Northern America, Australia and New Zealand  (UN SDG)',
+    ],
+    // Two spellings, of which the first is on more charts.
+    ['ARAB WORLD', 'Arab world'],
+    ['eastern mediterranean', 'Eastern Mediterranean'],
+    ['small island developing states (sids)', 'Small Island Developing States (SIDS)'],
+    // Written exactly as some charts have it, so those are the charts meant.
+    ['Arab World', 'Arab World'],
+    ['Small island developing states (SIDS)', 'Small island developing states (SIDS)'],
+  ])('go out as the list of groups spells them: %j', async (input, name) => {
+    const found = await done(search({ countries: [input] }));
+    expect(sentParameters()[0]?.countries).toBe(name);
+    expect(found.countries).toEqual([{ isKnown: true, name }]);
+  });
+
+  it.each([
+    ['OECD', 'OECD countries~OECD', ['OECD countries', 'OECD']],
+    ['oecd', 'OECD countries~OECD', ['OECD countries', 'OECD']],
+    ['EU-27', 'European Union (27)~EU-27', ['European Union (27)', 'EU-27']],
+    ['Global', 'World~Global', ['World', 'Global']],
+    ['OECD countries', 'OECD countries', ['OECD countries']],
+    // No chart has this one as a name.
+    ['EU27', 'European Union (27)', ['European Union (27)']],
+  ])('go out under both names when charts also have the alias: %j', async (input, sent, names) => {
+    const found = await done(search({ countries: [input] }));
+    expect(sentParameters()[0]).toMatchObject({ countries: sent, requireAllCountries: 'false' });
+    expect(found.countries).toEqual(names.map((name) => ({ isKnown: true, name })));
+  });
+
+  it('go out under one name when a chart has to cover them all', async () => {
+    await done(search({ countries: ['OECD', 'France'], requireAllCountries: true }));
+    expect(sentParameters()[0]?.countries).toBe('OECD countries~France');
+  });
+
+  it('go out once each when several aliases stand for one name', async () => {
+    const found = await done(search({ countries: ['european union', 'EU-27'] }));
+    expect(found.countries.map(({ name }) => name)).toEqual([
+      ...['European Union (27)', 'European Union', 'EU-27'],
+    ]);
+  });
+
+  it('are blank or a code whatever invisible characters they hold', async () => {
+    await done(search({ countries: ['\u200b', ' \u00ad '] }));
+    expect(sentParameters()[0]).not.toHaveProperty('countries');
+    const error = await failed(search({ countries: ['Z\u200bZZ'] }));
+    expect(error.data).toMatchObject({ codes: ['ZZZ'], reason: 'unknown_country' });
+  });
+
   it('are two when a tilde, which separates them in the request, stands between', async () => {
     const found = await done(search({ countries: ['France~DEU'] }));
     expect(found.countries.map(({ name }) => name)).toEqual(['France', 'Germany']);
@@ -306,6 +372,17 @@ describe('the countries of a search', () => {
       [],
     ]);
   });
+
+  it('are found on a hit that spells them with another dash', async () => {
+    upstream.on(
+      CHARTS,
+      page([
+        { availableEntities: ['Ember\u2013region', 'Ember region'], slug: 'a', type: 'chart' },
+      ]),
+    );
+    const { hits } = await done(search({ countries: ['ember-region'] }));
+    expect(hits[0]?.matchedCountries).toEqual(['Ember\u2013region']);
+  });
 });
 
 describe('the topic of a search', () => {
@@ -314,6 +391,15 @@ describe('the topic of a search', () => {
     [' LIFE expectancy ', 'Life Expectancy'],
     // The one name that contains the separator of the list.
     ['living conditions, community and wellbeing', 'Living Conditions, Community and Wellbeing'],
+    ['COVID\u201119', 'COVID-19'],
+    ['covid\u201319', 'COVID-19'],
+    ['Women\u2019s Rights', "Women's Rights"],
+    [
+      'Living\u200b Con\u00additions,\u00a0 Community and Wellbeing\u200e',
+      'Living Conditions, Community and Wellbeing',
+    ],
+    // The last of the list.
+    ['working\u200b hours', 'Working Hours'],
   ])('given as %j is sent again as the upstream lists it', async (topic, listed) => {
     upstream.on(CHARTS, refusedTopic, jsonFixture('search-measles.json'));
     const { hits } = await done(search({ query: 'x', topic }));
@@ -335,6 +421,16 @@ describe('the topic of a search', () => {
     }
     expect(upstream.requests).toHaveLength(1);
   });
+
+  it.each(['\u200b', ',', 'Covid 19', 'Energy, Energy', 'Energ', 'nergy', '-19'])(
+    'that is only near one of them, or nothing at all, is unknown: %j',
+    async (topic) => {
+      upstream.on(CHARTS, refusedTopic);
+      const error = await failed(search({ topic }));
+      expect(error.data).toMatchObject({ reason: 'unknown_topic', topic });
+      expect(upstream.requests).toHaveLength(1);
+    },
+  );
 
   it.each(['Community and Wellbeing', 'Energy'])(
     'ends when %s is refused although it reads as listed',

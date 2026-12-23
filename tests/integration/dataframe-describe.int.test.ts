@@ -176,6 +176,7 @@ describe('a table', () => {
         { column: 'entity', type: 'VARCHAR' },
         { column: 'code', type: 'VARCHAR' },
         { column: 'kind', type: 'VARCHAR' },
+        { column: 'is_former', type: 'BOOLEAN' },
         { column: 'time', type: 'VARCHAR' },
         { column: 'year', type: 'INTEGER' },
         {

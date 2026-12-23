@@ -12,21 +12,22 @@ import {
   type TableColumn,
   type TableEntity,
 } from '../owid/data-table.js';
-import { isYearly, type Period } from '../owid/periods.js';
+import { isYearly, MS_PER_DAY, type Period } from '../owid/periods.js';
 import { type RowSelection, visitRows } from '../owid/row-selection.js';
 import { sqlNamesFor } from './column-names.js';
 
-const MS_PER_DAY = 86_400_000;
-
 /** Rows loaded before other work gets a turn. A load can only be cancelled between turns. */
 const ROWS_PER_TURN = 10_000;
+
+/** What a cell of a staged table is loaded from. `undefined` becomes `NULL`. */
+type StagedCell = boolean | number | string | undefined;
 
 /** A column of a staged table. */
 export interface StagedColumn {
   /** Its name in SQL. */
   readonly column: string;
-  /** The value in a row of the source table. `undefined` becomes `NULL`. */
-  readonly read: (row: number) => number | string | undefined;
+  /** The value in a row of the source table. */
+  readonly read: (row: number) => StagedCell;
   /** The dataset column it holds. Absent on the columns every table has. */
   readonly source?: TableColumn;
   readonly type: ColumnSchema['type'];
@@ -46,6 +47,8 @@ export function layOutColumns(
     { column: 'entity', read: (row) => entityOf(row).name, type: 'VARCHAR' },
     { column: 'code', read: (row) => entityOf(row).code, type: 'VARCHAR' },
     { column: 'kind', read: (row) => entityOf(row).kind, type: 'VARCHAR' },
+    // Never NULL, which would make `NOT is_former` drop the row.
+    { column: 'is_former', read: (row) => entityOf(row).isFormer ?? false, type: 'BOOLEAN' },
     { column: 'time', read: (row) => periodOf(row).label, type: 'VARCHAR' },
     { column: 'year', read: (row) => years[table.rowTime[row] as number], type: 'INTEGER' },
   ];
@@ -113,8 +116,8 @@ export function spansOfRows(table: DataTable, rows: Uint32Array): readonly Entit
 export async function* readRows(
   columns: readonly StagedColumn[],
   rows: Uint32Array,
-): AsyncGenerator<Record<string, number | string | undefined>, void> {
-  const record: Record<string, number | string | undefined> = {};
+): AsyncGenerator<Record<string, StagedCell>, void> {
+  const record: Record<string, StagedCell> = {};
   for (const [position, row] of rows.entries()) {
     if (position % ROWS_PER_TURN === 0) await nextTurn();
     for (const { column, read } of columns) record[column] = read(row);

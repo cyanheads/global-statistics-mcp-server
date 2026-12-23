@@ -15,7 +15,9 @@ import {
   datasetOf,
   expectOwnSqlError,
   failureOf,
+  holdDeadline,
   openCanvas,
+  whenBegun,
 } from '../helpers/sql-canvas.js';
 import { failOnUnhandledRejections } from '../helpers/virtual-time.js';
 
@@ -102,6 +104,7 @@ describe('a staged table', () => {
           { column: 'entity', type: 'VARCHAR' },
           { column: 'code', type: 'VARCHAR' },
           { column: 'kind', type: 'VARCHAR' },
+          { column: 'is_former', type: 'BOOLEAN' },
           { column: 'time', type: 'VARCHAR' },
           { column: 'year', type: 'INTEGER' },
           {
@@ -331,21 +334,6 @@ describe('a query that is stopped', () => {
   const endless = (table: string) =>
     `SELECT count(*) FROM ${table}, range(1000000000000) r WHERE hash(r.range) = 1`;
 
-  /** Calls back once the engine has begun the endless query. */
-  function whenBegun(callback: () => void): void {
-    const { startStream } = DuckDBConnection.prototype;
-    vi.spyOn(DuckDBConnection.prototype, 'startStream').mockImplementation(async function (
-      this: DuckDBConnection,
-      sql,
-      ...rest
-    ) {
-      const begun = await startStream.call(this, sql, ...rest);
-      // Not when it is only parsed or described.
-      if (/(?:^|query\(')SELECT count\(\*\)/.test(sql)) setImmediate(callback);
-      return begun;
-    });
-  }
-
   /** Fails the engine's planning of a query that calls `repeat`, after calling back. */
   function failPlanning(callback: () => void = () => {}): void {
     const { runAndReadAll } = DuckDBConnection.prototype;
@@ -360,14 +348,6 @@ describe('a query that is stopped', () => {
       callback();
       throw new Error('Out of Memory Error: failed to allocate data of size 1.8 GiB');
     });
-  }
-
-  /** Puts the time limit of the next query in the test's hands. */
-  function holdDeadline() {
-    const deadline = new AbortController();
-    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(deadline.signal);
-    const pass = () => deadline.abort(new DOMException('It took too long', 'TimeoutError'));
-    return { pass, timeout };
   }
 
   it('by the caller is cancelled, and the next one runs', async () => {

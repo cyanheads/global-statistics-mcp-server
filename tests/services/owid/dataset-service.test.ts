@@ -21,7 +21,7 @@ import {
   lookupPath,
   metadataPath,
   newCall,
-  notPublished,
+  noDimensions,
   recordPath,
   SOLAR,
   serveOwid,
@@ -367,7 +367,7 @@ describe('loads of different datasets', () => {
       upstream
         .on(metadataPath(slug), jsonFixture('life-expectancy.metadata.json'))
         .on(configPath(slug), jsonFixture('maternal-mortality.config.json'))
-        .on(lookupPath(slug), notPublished)
+        .on(lookupPath(slug), noDimensions)
         .on(csvPath(slug), delayed(4000, csv([`${HEADER}France,FRA,2000,79.0438\n`])));
     }
   });
@@ -405,7 +405,7 @@ describe('loads of different datasets', () => {
       upstream
         .on(metadataPath(name), status(301, { location: `${target}.metadata.json${view}` }))
         .on(csvPath(name), status(301, { location: `${target}.csv${view}` }))
-        .on(lookupPath(name), notPublished);
+        .on(lookupPath(name), noDimensions);
     }
     const loads = await done(Promise.all(names.map((name) => load(name))));
     expect(new Set(loads.map(({ dataset }) => dataset)).size).toBe(1);

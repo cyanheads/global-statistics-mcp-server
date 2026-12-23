@@ -10,7 +10,7 @@ import { sqlNamesFor } from '@/services/canvas/column-names.js';
 import { buildTable, numberColumn } from '../helpers/build-table.js';
 import { openCanvas } from '../helpers/sql-canvas.js';
 
-const FIXED = ['entity', 'code', 'kind', 'time', 'year', 'period_start'];
+const FIXED = ['entity', 'code', 'kind', 'is_former', 'time', 'year', 'period_start'];
 
 const nameFor = (name: string) => sqlNamesFor([name], FIXED)[0];
 

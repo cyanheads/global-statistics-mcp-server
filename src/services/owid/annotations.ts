@@ -128,6 +128,26 @@ export function scopeAnnotations(
   );
 }
 
+/**
+ * Whether a change compares values from both sides of a break in method, or one from inside a period
+ * that a note covers with one from outside it.
+ */
+export function crossesBreak(
+  annotations: readonly ColumnAnnotation[],
+  change: EntitySpan,
+): boolean {
+  // With older values let in, both can turn out to be one observation.
+  if (change.first.startDay === change.last.startDay) return false;
+  return annotations.some(({ entities, timing }) => {
+    if (entities && !entities.includes(change.entity)) return false;
+    if (timing.kind === 'break') return overlaps(timing, change);
+    if (timing.kind !== 'range') return false;
+    const covers = ({ endDay, startDay }: Period): boolean =>
+      timing.from.startDay <= endDay && startDay <= timing.to.endDay;
+    return covers(change.first) !== covers(change.last);
+  });
+}
+
 function overlaps(timing: AnnotationTiming, span: EntitySpan): boolean {
   if (timing.kind === 'always' || timing.kind === 'unreadable') return true;
   const { first, isChange, last } = span;

@@ -5,9 +5,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import countryGroups from '@/services/owid/data/country-groups.json' with { type: 'json' };
 import {
   currentCountries,
+  findGroupName,
+  findPlaces,
   findRegion,
+  isAboutCountries,
   kindOf,
   lookUpPlace,
   memberCountries,
@@ -36,9 +40,30 @@ describe('normalizeName', () => {
     expect(normalizeName(name)).toBe(normalized);
   });
 
+  it.each([...['2010', '2011', '2012', '2013', '2014', '2015', '2212', 'fe58', 'fe63', 'ff0d']])(
+    'reads the dash U+%s as a hyphen',
+    (hex) => {
+      const dash = String.fromCodePoint(Number.parseInt(hex, 16));
+      expect(normalizeName(`Guinea${dash}Bissau`)).toBe('guinea-bissau');
+    },
+  );
+
+  it.each(['00ad', '200b', '200d', '200e', '2060', 'feff'])(
+    'passes over the invisible U+%s',
+    (hex) => {
+      const invisible = String.fromCodePoint(Number.parseInt(hex, 16));
+      expect(normalizeName(`${invisible}Swe${invisible}den${invisible}`)).toBe('sweden');
+    },
+  );
+
+  it('evens out every kind of difference at once', () => {
+    expect(normalizeName(' CÔTE\u00a0 d\u2019Iv\u00adoire\u2013X\u200b ')).toBe("cote d'ivoire-x");
+  });
+
   it('keeps qualifiers apart, because they name different entities', () => {
     expect(normalizeName('Africa (EI)')).not.toBe(normalizeName('Africa'));
     expect(normalizeName('Guinea-Bissau')).not.toBe(normalizeName('Guinea Bissau'));
+    expect(normalizeName('Guinea\u2013Bissau')).not.toBe(normalizeName('Guinea Bissau'));
   });
 });
 
@@ -54,11 +79,51 @@ describe('kindOf', () => {
     ['Africa (EI)', 'aggregate'],
     ['Somaliland', 'other'],
     ['Antarctica', 'other'],
-    ['Less developed regions, excluding China', 'other'],
     ['International shipping', 'other'],
     ['Alabama', 'other'],
+    ['Scotland', 'other'],
   ])('calls %s a %s', (name, kind) => {
-    expect(kindOf(findRegion(name))).toBe(kind);
+    expect(kindOf(findRegion(name), name)).toBe(kind);
+  });
+
+  it.each([
+    'Less developed regions, excluding China',
+    'Sub-Saharan Africa',
+    'Sub-Saharan Africa (SDG)',
+    'Middle East & North Africa (WB)',
+    'World (excluding India)',
+    'OECD average',
+    'China (FAO)',
+    // As its dataset has them, and as anyone would write them.
+    'Eastern  Mediterranean',
+    'Developing - Africa ',
+    'Developing - Africa',
+    ' least DEVELOPED\u00a0 countries ',
+    'Sub\u2013Saharan Afr\u00edca',
+  ])('calls %j an aggregate, which the table lacks', (name) => {
+    expect(findRegion(name)).toBeUndefined();
+    expect(kindOf(findRegion(name), name)).toBe('aggregate');
+  });
+
+  it.each([
+    ['a remainder', 'Rest of World'],
+    ['countries that a grouping leaves over', 'No income group available'],
+    ['a name that reefs have too', 'Caribbean'],
+    ['aid to no one country', 'Africa, regional (OECD)'],
+    ['a name with two meanings', 'Micronesia'],
+    ['a stand-in for two countries', 'Belgium-Luxembourg (FAO)'],
+    ['a fishing area', 'Eastern Central Atlantic (FAO)'],
+    ['an organization', 'World Health Organization (WHO)'],
+    ['an ending that regions have', 'Atlantis (WB)'],
+    ['part of a listed name', 'Developed'],
+    ['a listed name without its hyphen', 'Sub Saharan Africa'],
+  ])('leaves %s as other: %s', (_, name) => {
+    expect(kindOf(findRegion(name), name)).toBe('other');
+  });
+
+  it('goes by the record when the table has one, whatever the name', () => {
+    expect(kindOf(region('Somaliland'), 'OECD average')).toBe('other');
+    expect(kindOf(region('France'), 'OECD average')).toBe('country');
   });
 });
 
@@ -106,7 +171,12 @@ describe('lookUpPlace', () => {
     ['Burma', 'Myanmar'],
     ['Ivory Coast', "Cote d'Ivoire"],
     ['Cape Verde', 'Cape Verde'],
-  ])('reads %s as %s', (text, name) => {
+    ['Guinea\u2013Bissau', 'Guinea-Bissau'],
+    ['High\u2011income countries', 'High-income countries'],
+    ['Timor\u2212Leste', 'East Timor'],
+    ['OWID\u200b_WRL', 'World'],
+    ['F\u00adRA', 'France'],
+  ])('reads %j as %s', (text, name) => {
     expect(lookUpPlace(text)?.name).toBe(name);
   });
 
@@ -148,6 +218,11 @@ describe('lookUpPlace', () => {
     ['OWID_EU27', 'European Union; EU-27'],
   ])('knows %s by its official names and short forms: %s', (code, names) => {
     for (const name of names.split('; ')) expect(lookUpPlace(name)?.code, name).toBe(code);
+  });
+
+  it('knows no group whose members the table does not have', () => {
+    expect(lookUpPlace('Least developed countries')).toBeUndefined();
+    expect(lookUpPlace('Sub-Saharan Africa')).toBeUndefined();
   });
 
   it.each(['Micronesia', 'Korea', 'Virgin Islands', 'America', 'Union', 'The', '.'])(
@@ -217,5 +292,68 @@ describe('the bundled lists', () => {
     );
     expect(names).not.toContain('France');
     for (const group of regionGroups) expect(memberCountries(group).length).toBeGreaterThan(0);
+  });
+});
+
+describe('findPlaces', () => {
+  it.each([
+    ['homicide rate in Brazil vs Mexico', ['Brazil', 'Mexico']],
+    [
+      'GDP of South Africa, Côte d’Ivoire and the UK',
+      ['South Africa', "Cote d'Ivoire", 'United Kingdom'],
+    ],
+    ['deaths in the United States', ['United States']],
+    ['poverty in Africa', ['Africa']],
+    ['world population in the past or us', []],
+    ['PM2.5 at the surface is it', []],
+    ['life expectancy guinea\u2013bissau', ['Guinea-Bissau']],
+    ['deaths in the UK\u200b and Swe\u00adden', ['United Kingdom', 'Sweden']],
+    // A dash between two places or two years joins neither, and an invisible character is no letter.
+    ['France\u2013Germany trade 1990\u20132020', []],
+    ['there is no\u200b\u200b change', []],
+    // Groups that the table lacks, none of which is the Africa, Asia or Oceania in its name.
+    ['poverty in sub\u2013saharan africa', ['Sub-Saharan Africa']],
+    ['women in the Middle East and North Africa', ['Middle East and North Africa']],
+    ['South Asia against North America and Oceania', ['South Asia', 'North America and Oceania']],
+    // A group with no place in its name reads like other words.
+    ['tax in high income households of Asia', ['Asia']],
+  ])('reads %j', (text, expected) => {
+    expect(findPlaces(text)).toEqual(expected);
+  });
+});
+
+describe('the list of country groups', () => {
+  it('has each name once, and none that the table has', () => {
+    expect(new Set(countryGroups).size).toBe(countryGroups.length);
+    expect(countryGroups.filter((name) => findRegion(name))).toEqual([]);
+  });
+
+  it('is sorted by the form names are compared in', () => {
+    const forms = countryGroups.map(normalizeName);
+    expect(forms).toEqual([...forms].sort());
+  });
+
+  it('gives a name on it back as it is, and the first of its form for any other', () => {
+    expect(countryGroups.filter((name) => findGroupName(name) !== name)).toEqual([]);
+    expect(findGroupName('small island DEVELOPING states (sids)')).toBe(
+      'Small Island Developing States (SIDS)',
+    );
+    expect(findGroupName('Rest of World')).toBeUndefined();
+    expect(findGroupName('')).toBeUndefined();
+  });
+});
+
+describe('isAboutCountries', () => {
+  const isAbout = (...names: string[]) => isAboutCountries(names.map((name) => findRegion(name)));
+
+  it.each<[string, string[], boolean]>([
+    ['nothing', [], false],
+    ['groups alone', ['World', 'OECD average'], false],
+    ['as many countries as other places', ['France', 'Peru', 'Texas', 'Somaliland'], true],
+    ['fewer', ['France', 'Texas', 'Somaliland'], false],
+    ['countries beside groups with a record', ['France', 'World', 'Africa', 'Asia'], true],
+    ['countries beside groups without one', ['France', 'OECD average', 'Arab World'], false],
+  ])('for %s', (_, names, expected) => {
+    expect(isAbout(...names)).toBe(expected);
   });
 });

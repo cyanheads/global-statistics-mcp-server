@@ -4,10 +4,23 @@
  * @module tests/helpers/expected-parts
  */
 
+import { expect } from 'vitest';
 import type { ReadPart } from './markdown-reader.js';
 
 /** A field's label and its value, which may be absent. */
 type Labeled = readonly [label: string, value: boolean | number | string | undefined];
+
+/** What `structuredContent` says an entity is. */
+export interface KindResult {
+  readonly isFormer?: boolean;
+  readonly kind: string;
+}
+
+/** The entity of a row, a change or a position in `structuredContent`. */
+export interface EntityResult extends KindResult {
+  readonly code?: string;
+  readonly entity: string;
+}
 
 /** The parts of a result every dataset tool has. */
 export interface DatasetHeading {
@@ -53,6 +66,19 @@ export const labeled = (...fields: Labeled[]): (readonly [string, string])[] =>
 /** Names in a row, or `none`. */
 export const listed = (names: readonly string[] | undefined): string | undefined =>
   names && (names.join(', ') || 'none');
+
+/** How a kind reads. The mark of a former state is `true` or not there at all. */
+export const kindShown = (one: KindResult): string => {
+  if ('isFormer' in one) expect(one.isFormer).toBe(true);
+  return one.isFormer ? `${one.kind} (former)` : one.kind;
+};
+
+/** An entity's cells in a table. */
+export const entityShown = (one: EntityResult): string[] => [
+  one.entity,
+  one.code ?? '',
+  kindShown(one),
+];
 
 export const headingFields = (heading: DatasetHeading) =>
   labeled(

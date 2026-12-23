@@ -99,11 +99,36 @@ describe('the group', () => {
     const ranking = await readRanking({ column: 'life_expectancy_0', dataset: VS_GDP });
     expect(ranksOf(ranking)).toEqual(['1 France', '2 Georgia', "3 Cote d'Ivoire"]);
     expect(ranking.leftOut).toEqual({
-      // Only World: the Maddison region has no life expectancy.
-      aggregatesCount: 1,
+      // World and the less developed regions. The Maddison region has no life expectancy.
+      aggregatesCount: 2,
       notInDatasetCount: 245,
-      other: ['Less developed regions, excluding China'],
+      other: [],
       withoutValueCount: 0,
+    });
+  });
+
+  it('takes every group of countries for an aggregate, also one the regions table lacks', async () => {
+    serveCows(upstream(), [
+      ...['Peru,PER,2020,70', 'Chad,TCD,2020,40', 'Mali,MLI,2020,30', 'World,OWID_WRL,2020,900'],
+      ...['Sub-Saharan Africa (SDG),,2020,80', 'Least developed countries,,2020,60'],
+      ...['Scotland,,2020,3', 'Rest of World,,2020,500', 'Togo,TGO,2020,20'],
+    ]);
+    const ranking = await rankCows({
+      entities: ['least developed countries'],
+      group: 'aggregates',
+    });
+    expect(ranksOf(ranking)).toEqual([
+      ...['1 World', '2 Sub-Saharan Africa (SDG)', '3 Least developed countries'],
+    ]);
+    expect(ranking.rows.every(({ kind }) => kind === 'aggregate')).toBe(true);
+    expect(ranking.positions).toMatchObject([{ kind: 'aggregate', rank: 3 }]);
+    expect(ranking.leftOut.other).toEqual(['Rest of World', 'Scotland']);
+
+    const countries = await rankCows();
+    expect(ranksOf(countries)).toEqual(['1 Peru', '2 Chad', '3 Mali', '4 Togo']);
+    expect(countries.leftOut).toMatchObject({
+      aggregatesCount: 3,
+      other: ['Rest of World', 'Scotland'],
     });
   });
 
@@ -121,10 +146,30 @@ describe('the group', () => {
         ...['1 United States', '2 Texas', '3 Ohio', '4 Georgia', '4 Utah', '6 Puerto Rico'],
       ]);
       expect(ranking.notice).toMatch(
-        /^Most entities in this dataset are not countries, so everything in it is ranked\./,
+        /^Most entities in this dataset are not countries, so everything in it is ranked\. Set within to World to rank only the countries\./,
       );
       expect(ranking.leftOut).toEqual({ aggregatesCount: 0, other: [], withoutValueCount: 1 });
       expect(ranking.notice).toContain('1 entity has no value at 2020.');
+    });
+
+    it('gives no way to rank only the countries when none has a value then', async () => {
+      serveCows(upstream(), [...STATES, 'Texas,,2021,9', 'Ohio,,2021,7', 'Utah,,2021,5']);
+      const { notice } = await rankCows({ time: '2021' });
+      expect(notice).toContain('so everything in it is ranked.');
+      expect(notice).not.toContain('Set within to World');
+    });
+
+    it('is everything when three countries stand beside the regions that leave them out', async () => {
+      serveCows(upstream(), [
+        ...['Americas (excl. USA),,2020,14', 'Asia (excl. China and India),,2020,8'],
+        ...['China,CHN,2020,13', 'Europe,OWID_EUR,2020,15', 'India,IND,2020,12'],
+        ...['Middle East & North Africa,,2020,5', 'Oceania,OWID_OCE,2020,6'],
+        ...['Sub-Saharan Africa,,2020,4', 'United States,USA,2020,3', 'World,OWID_WRL,2020,9'],
+      ]);
+      const ranking = await rankCows();
+      expect(ranking).toMatchObject({ group: 'all', rankedCount: 10 });
+      expect(ranking.rows.filter(({ kind }) => kind === 'aggregate')).toHaveLength(7);
+      expect(ranking.notice).toMatch(/^Most entities in this dataset are not countries, so/);
     });
 
     it('is the countries of a region when one is given all the same', async () => {
@@ -132,8 +177,17 @@ describe('the group', () => {
       const ranking = await rankCows({ within: 'North America' });
       expect(ranking.group).toBe('countries');
       expect(ranksOf(ranking)).toEqual(['1 United States', '2 Puerto Rico']);
-      expect(ranking.leftOut.other).toEqual(['Iowa', 'Ohio', 'Texas', 'Utah']);
+      // They are in no region of the table, so the ranking doesn't miss them.
+      expect(ranking.leftOut.other).toEqual([]);
       expect(ranking.notice).not.toContain('everything in it is ranked');
+    });
+
+    it('is the countries of World when that is given, with every other place set aside', async () => {
+      serveCows(upstream(), [...STATES, 'Antarctica,ATA,2020,1']);
+      const ranking = await rankCows({ within: 'World' });
+      expect(ranksOf(ranking)).toEqual(['1 United States', '2 Georgia', '3 Puerto Rico']);
+      // World holds them all, though the table lists none of them under it.
+      expect(ranking.leftOut.other).toEqual(['Antarctica', 'Iowa', 'Ohio', 'Texas', 'Utah']);
     });
 
     it('is everything when it has no countries, as in a chart of AI models', async () => {
@@ -449,7 +503,11 @@ describe('who is missing', () => {
     expect(missingOf(named)).toEqual(missing);
     expect(named.eligibleCount).toBe(eligibleCount + (isFormerRanked ? 1 : 0));
     expect(named.within?.memberCount).toBe(7);
-    expect(named.notice).toBeUndefined();
+    // With everyone named, only a former state among them is left to tell of.
+    if (isFormerRanked) {
+      expect(named.notice).toMatch(/^This ranked country no longer exists: Sudan \(former\)\./);
+      expect(named.notice).toMatch(/ Its row has isFormer\.$/);
+    } else expect(named.notice).toBeUndefined();
 
     const counted = await rankCows({ ...input, within: NORTH });
     const { missing: names, ...counts } = named.leftOut;
@@ -553,6 +611,7 @@ describe('who is missing', () => {
       {
         code: 'OWID_SDN',
         entity: 'Sudan (former)',
+        isFormer: true,
         kind: 'country',
         nearestBefore: '2000',
         reason: 'no_value',
@@ -581,6 +640,119 @@ describe('who is missing', () => {
       ...['Georgia: no_value', "Cote d'Ivoire: no_change"],
     ]);
     expect(ranking.leftOut).toMatchObject({ withoutChangeCount: 1, withoutValueCount: 1 });
+  });
+});
+
+describe('a former state', () => {
+  /** Yugoslavia has no value for 1970, and none of the three has one after 1980. */
+  const COLD_WAR = [
+    ...['China,CHN,1970,80', 'China,CHN,1980,100', 'China,CHN,2020,140'],
+    ...['USSR,OWID_USS,1970,20', 'USSR,OWID_USS,1980,27'],
+    ...['Russia,RUS,1970,12', 'Russia,RUS,1980,14', 'Russia,RUS,2020,15'],
+    ...['Germany,DEU,1970,7', 'Germany,DEU,1980,8', 'Germany,DEU,2020,9'],
+    ...['West Germany,OWID_GFR,1970,5', 'West Germany,OWID_GFR,1980,6'],
+    ...['Yugoslavia,OWID_YGS,1980,2', 'World,OWID_WRL,1980,450', 'World,OWID_WRL,2020,780'],
+    ...['Scotland,,1980,4', 'South Yemen,,1980,3'],
+  ];
+  const noticeFor = (names: string): string =>
+    `These ranked countries no longer exist: ${names}. Where the countries that replaced one are ranked too, the same place is counted twice and the ranks after it are shifted. Their rows have isFormer.`;
+
+  it('is marked in rows and positions, and nothing else is', async () => {
+    serveCows(upstream(), COLD_WAR);
+    const entities = ['USSR', 'Russia', 'World', 'Scotland', 'South Yemen', 'Yugoslavia'];
+    const ranking = await rankCows({ entities, time: '1980' });
+    expect(ranking.rows).toEqual([
+      { code: 'CHN', entity: 'China', kind: 'country', rank: 1, time: '1980', value: 100 },
+      {
+        ...{ code: 'OWID_USS', entity: 'USSR', isFormer: true, kind: 'country' },
+        ...{ rank: 2, time: '1980', value: 27 },
+      },
+      { code: 'RUS', entity: 'Russia', kind: 'country', rank: 3, time: '1980', value: 14 },
+      { code: 'DEU', entity: 'Germany', kind: 'country', rank: 4, time: '1980', value: 8 },
+      {
+        ...{ code: 'OWID_GFR', entity: 'West Germany', isFormer: true, kind: 'country' },
+        ...{ rank: 5, time: '1980', value: 6 },
+      },
+      {
+        ...{ code: 'OWID_YGS', entity: 'Yugoslavia', isFormer: true, kind: 'country' },
+        ...{ rank: 6, time: '1980', value: 2 },
+      },
+    ]);
+    const isMarked = ranking.positions.map((one) => 'isFormer' in one);
+    expect(isMarked).toEqual([true, false, false, false, false, true]);
+    expect(ranking).toMatchObject({ eligibleCount: 6, rankedCount: 6 });
+    expect(ranking.leftOut).toEqual({
+      aggregatesCount: 1,
+      notInDatasetCount: 245,
+      other: ['Scotland', 'South Yemen'],
+      withoutValueCount: 0,
+    });
+  });
+
+  it.each<[string, ToolInput, string]>([
+    ['at one time', { time: '1980' }, 'USSR, West Germany, Yugoslavia'],
+    ['in a region', { time: '1980', within: 'Europe' }, 'USSR, West Germany, Yugoslavia'],
+    ['among everything', { group: 'all', time: '1980' }, 'USSR, West Germany, Yugoslavia'],
+    ['by an older value', { max_age_years: 40, time: '2020' }, 'USSR, West Germany, Yugoslavia'],
+    // From the lowest, Yugoslavia is first.
+    ['from the lowest', { order: 'lowest', time: '1980' }, 'Yugoslavia, West Germany, USSR'],
+    // Yugoslavia has a value and no change, so it has no rank.
+    ['by change', { change_from: '1970', rank_by: 'change', time: '1980' }, 'USSR, West Germany'],
+    [
+      'by percent change',
+      { change_from: '1970', rank_by: 'percent_change', time: '1980' },
+      'USSR, West Germany',
+    ],
+    ['beside a change', { change_from: '1970', time: '1980' }, 'USSR, West Germany, Yugoslavia'],
+  ])('that is ranked %s beside countries of today is named', async (_, input, names) => {
+    serveCows(upstream(), COLD_WAR);
+    const ranking = await rankCows({ ...input, include_missing: true });
+    expect(ranking.notice).toBe(noticeFor(names));
+    const marked = ranking.rows.filter(({ isFormer }) => isFormer).map(({ entity }) => entity);
+    expect(marked.join(', ')).toBe(names);
+  });
+
+  it.each([
+    [{ limit: 1 }, ['1 China']],
+    [{ limit: 2, offset: 2 }, ['3 Russia', '4 Germany']],
+  ])('is named on a page without one, too: %j', async (page, ranks) => {
+    serveCows(upstream(), COLD_WAR);
+    const ranking = await rankCows({ ...page, include_missing: true, time: '1980' });
+    expect(ranksOf(ranking)).toEqual(ranks);
+    expect(ranking.notice).toContain(noticeFor('USSR, West Germany, Yugoslavia'));
+  });
+
+  it('is named in the singular when it is the only one', async () => {
+    serveCows(upstream(), ['USSR,OWID_USS,1980,27', 'Russia,RUS,1980,14', 'Peru,PER,1980,17']);
+    const ranking = await rankCows({ include_missing: true });
+    expect(ranksOf(ranking)).toEqual(['1 USSR', '2 Peru', '3 Russia']);
+    expect(ranking.notice).toBe(
+      'This ranked country no longer exists: USSR. Where the countries that replaced it are ranked too, the same place is counted twice and the ranks after it are shifted. Its row has isFormer.',
+    );
+  });
+
+  it.each<[string, ToolInput]>([
+    ['none has a value then', { time: '2020' }],
+    ['none has a change to rank by', { change_from: '1980', rank_by: 'change', time: '2020' }],
+    ['aggregates are ranked', { group: 'aggregates', time: '1980' }],
+    ['the region has none', { time: '1980', within: 'Asia' }],
+  ])('is not mentioned when %s', async (_, input) => {
+    serveCows(upstream(), COLD_WAR);
+    const ranking = await rankCows({ ...input, include_missing: true });
+    expect(ranking.notice ?? '').not.toMatch(/no longer exist|isFormer/);
+    expect(ranking.rows.filter((one) => 'isFormer' in one)).toEqual([]);
+  });
+
+  it('is only marked when no country of today is ranked with it', async () => {
+    serveCows(upstream(), [
+      ...['USSR,OWID_USS,1980,27', 'Yugoslavia,OWID_YGS,1980,2', 'World,OWID_WRL,1980,450'],
+      ...['Peru,PER,2020,33', 'Chad,TCD,2020,16'],
+    ]);
+    for (const input of [{}, { group: 'all' }]) {
+      const ranking = await rankCows({ ...input, include_missing: true, time: '1980' });
+      expect(ranking.rows.filter(({ isFormer }) => isFormer)).toHaveLength(2);
+      expect(ranking).not.toHaveProperty('notice');
+    }
   });
 });
 

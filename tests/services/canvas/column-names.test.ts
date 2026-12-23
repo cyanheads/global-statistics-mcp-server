@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { isSystemName, sqlNamesFor } from '@/services/canvas/column-names.js';
 import { fixtureText } from '../../helpers/owid-site.js';
 
-const FIXED = ['entity', 'code', 'kind', 'time', 'year', 'period_start'];
+const FIXED = ['entity', 'code', 'kind', 'is_former', 'time', 'year', 'period_start'];
 
 const nameFor = (name: string) => sqlNamesFor([name], FIXED)[0];
 
@@ -40,7 +40,7 @@ describe('any other name', () => {
     expect(nameFor('a😀b')).toBe('a_b');
   });
 
-  it.each(['entity', 'code', 'kind', 'time', 'year', 'period_start', 'Year', 'CODE'])(
+  it.each([...FIXED, 'Year', 'CODE', 'Is_Former'])(
     'is numbered when every table has a column %s',
     (name) => {
       expect(nameFor(name)).toBe(`${name}_2`);

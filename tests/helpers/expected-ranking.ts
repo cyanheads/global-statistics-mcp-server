@@ -11,6 +11,8 @@ import type { DataResult } from './expected-data.js';
 import {
   creditPart,
   type DatasetHeading,
+  type EntityResult,
+  entityShown,
   headingFields,
   labeled,
   listed,
@@ -19,17 +21,11 @@ import {
 } from './expected-parts.js';
 import { readParts } from './markdown-reader.js';
 
-interface EntityResult {
-  readonly code?: string;
-  readonly entity: string;
-  readonly kind: string;
-}
-
 interface Measured {
   readonly change?: number;
   readonly percentChange?: number;
   readonly percentChangeOmitted?: string;
-  readonly start?: { readonly time: string; readonly value: number };
+  readonly start?: { readonly column?: string; readonly time: string; readonly value: number };
 }
 
 interface Nearest {
@@ -147,16 +143,26 @@ function expectNobodyDropped(result: RankingResult): void {
 const cell = (value: number | string | undefined): string =>
   value === undefined ? '' : String(value);
 
-const measuredHeadings = [
-  ...['Start time', 'Start value', 'Change', 'Percent change', 'Percent change omitted'],
-];
+/** Headings and cells for what is measured in one table. Its starts can all be in one column. */
+function measuredParts(rows: readonly Measured[]) {
+  const isElsewhere = rows.some(({ start }) => start?.column !== undefined);
+  return {
+    cells: ({ change, percentChange, percentChangeOmitted, start }: Measured) => [
+      ...[start?.time, start?.value].map(cell),
+      ...(isElsewhere ? [cell(start?.column)] : []),
+      ...[change, percentChange, percentChangeOmitted].map(cell),
+    ],
+    headings: [
+      ...['Start time', 'Start value'],
+      ...(isElsewhere ? ['Start column'] : []),
+      ...['Change', 'Percent change', 'Percent change omitted'],
+    ],
+  };
+}
 const nearestHeadings = ['Nearest before', 'Nearest after'];
 
-const measuredCells = ({ change, percentChange, percentChangeOmitted, start }: Measured) =>
-  [start?.time, start?.value, change, percentChange, percentChangeOmitted].map(cell);
 const nearestCells = ({ nearestAfter, nearestBefore }: Nearest) =>
   [nearestBefore, nearestAfter].map(cell);
-const who = ({ code, entity, kind }: EntityResult) => [entity, cell(code), kind];
 
 /** Every value of the result is in the text, under its label, and nothing else is. */
 export function expectSameRanking({ result, text }: Answer<RankingResult>): void {
@@ -164,6 +170,8 @@ export function expectSameRanking({ result, text }: Answer<RankingResult>): void
   const { missing } = leftOut;
   const [body = '', trailer = ''] = text.split('\n\n\n');
   const hasChange = changeFrom !== undefined;
+  const ofPositions = measuredParts(positions);
+  const ofRows = measuredParts(rows);
 
   expect(readParts(body)).toEqual({
     [result.title]: part({
@@ -221,14 +229,14 @@ export function expectSameRanking({ result, text }: Answer<RankingResult>): void
         table: [
           [
             ...['Rank', 'No rank because', 'Entity', 'Code', 'Kind', 'Value', 'Time'],
-            ...(hasChange ? measuredHeadings : []),
+            ...(hasChange ? ofPositions.headings : []),
             ...nearestHeadings,
           ],
           ...positions.map((position) => [
             ...[position.rank, position.reason].map(cell),
-            ...who(position),
+            ...entityShown(position),
             ...[position.value, position.time].map(cell),
-            ...(hasChange ? measuredCells(position) : []),
+            ...(hasChange ? ofPositions.cells(position) : []),
             ...nearestCells(position),
           ]),
         ],
@@ -264,13 +272,13 @@ export function expectSameRanking({ result, text }: Answer<RankingResult>): void
             table: [
               [
                 ...['Rank', 'Entity', 'Code', 'Kind', 'Value', 'Time'],
-                ...(hasChange ? measuredHeadings : []),
+                ...(hasChange ? ofRows.headings : []),
               ],
               ...rows.map((row) => [
                 cell(row.rank),
-                ...who(row),
+                ...entityShown(row),
                 ...[row.value, row.time].map(cell),
-                ...(hasChange ? measuredCells(row) : []),
+                ...(hasChange ? ofRows.cells(row) : []),
               ]),
             ],
           }),

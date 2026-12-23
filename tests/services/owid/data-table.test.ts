@@ -10,6 +10,7 @@ import {
   type ColumnSpec,
   copyOf,
   type DataTable,
+  identifyEntity,
   readCell,
   TableBuilder,
   tableByteSize,
@@ -146,9 +147,63 @@ describe('TableBuilder', () => {
     expect(result.ok && result.table.entities).toEqual([
       { code: 'EI_AFR', kind: 'aggregate', name: 'Africa (EI)' },
       { code: 'FRA', kind: 'country', name: 'France' },
-      { kind: 'other', name: 'Less developed regions, excluding China' },
+      { kind: 'aggregate', name: 'Less developed regions, excluding China' },
       { code: 'MADDISON_WO', kind: 'aggregate', name: 'Western offshoots (Maddison)' },
     ]);
+  });
+
+  it.each([
+    ['OECD average', undefined, { kind: 'aggregate', name: 'OECD average' }],
+    // A code that the table lacks says nothing, and one that it has decides.
+    ['OECD average', 'OWID_NEW', { code: 'OWID_NEW', kind: 'aggregate', name: 'OECD average' }],
+    ['OECD average', 'OWID_SML', { code: 'OWID_SML', kind: 'other', name: 'OECD average' }],
+    ['Atlantis', 'OWID_NEW', { code: 'OWID_NEW', kind: 'other', name: 'Atlantis' }],
+  ])('tells the kind of %s with the code %s', (name, code, entity) => {
+    expect(identifyEntity(name, code)).toEqual(entity);
+  });
+
+  it.each([
+    ['Austria-Hungary', 'OWID_AUH'],
+    ['Czechoslovakia', 'OWID_CZS'],
+    ['Democratic Republic of Vietnam', 'OWID_DRV'],
+    ['Duchy of Modena and Reggio', 'OWID_MOD'],
+    ['Duchy of Parma and Piacenza', 'OWID_PAR'],
+    ['East Germany', 'OWID_GDR'],
+    ['Ethiopia (former)', 'OWID_ERE'],
+    ['Federal Republic of Central America', 'OWID_RCA'],
+    ['Grand Duchy of Baden', 'OWID_BAD'],
+    ['Grand Duchy of Tuscany', 'OWID_TSC'],
+    ['Great Colombia', 'OWID_GCL'],
+    ['Kingdom of Bavaria', 'OWID_BAV'],
+    ['Kingdom of Sardinia', 'OWID_SAR'],
+    ['Kingdom of Saxony', 'OWID_SAX'],
+    ['Kingdom of Wurttemberg', 'OWID_WTB'],
+    ['Kingdom of the Two Sicilies', 'OWID_DSI'],
+    ['Korea (former)', 'OWID_KRU'],
+    ['Netherlands Antilles', 'ANT'],
+    ['Orange Free State', 'OWID_OFS'],
+    ['Pakistan (former)', 'OWID_FPK'],
+    ['Republic of Vietnam', 'OWID_RVN'],
+    ['Serbia and Montenegro', 'OWID_SRM'],
+    ['Sudan (former)', 'OWID_SDN'],
+    ['USSR', 'OWID_USS'],
+    ['West Germany', 'OWID_GFR'],
+    ['Yemen Arab Republic', 'OWID_YAR'],
+    ["Yemen People's Republic", 'OWID_YPR'],
+    ['Yugoslavia', 'OWID_YGS'],
+  ])('marks %s as a state that no longer exists', (name, code) => {
+    const marked = { code, isFormer: true, kind: 'country', name };
+    expect(identifyEntity(name, code)).toStrictEqual(marked);
+    expect(identifyEntity(name, '')).toStrictEqual(marked);
+    expect(identifyEntity('Another spelling', code)).toMatchObject({ isFormer: true });
+  });
+
+  it.each([
+    ...['Russia', 'Germany', 'Sudan', 'World', 'Scotland', 'Atlantis', 'OECD average'],
+    // Spellings that the regions table lacks, so nothing here knows what they are.
+    ...['South Yemen', 'Soviet Union (former)', 'German Democratic Republic', 'Sudan [former]'],
+  ])('has no such mark on %s', (name) => {
+    expect(identifyEntity(name)).not.toHaveProperty('isFormer');
   });
 
   it('rejects a time of another kind', () => {

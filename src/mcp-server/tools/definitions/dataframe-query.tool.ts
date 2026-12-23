@@ -34,7 +34,7 @@ const queryTool = tool(TOOL, {
       .min(1)
       .max(10_000)
       .describe(
-        "One SELECT in DuckDB SQL, such as SELECT year, sum(population) FROM df_AB12C_DE34F WHERE kind = 'country' GROUP BY year. Every table has entity, code, kind, time and year. World, continents and income groups are rows too, so filter on kind before a sum, average or count. Join yearly tables on code and year, and monthly or daily ones on code and time.",
+        "One SELECT in DuckDB SQL, such as SELECT year, sum(population) FROM df_AB12C_DE34F WHERE kind = 'country' AND NOT is_former GROUP BY year. Every table has entity, code, kind, is_former, time and year. World, continents and other groups are rows too, most with kind aggregate and a few with kind other, so keep only kind = 'country' before a sum, average or count of countries. Former states such as the USSR have kind country too, often for the same years as the countries that replaced them, so leave them out of a sum. Compare the sum with World's row: it falls short for years when a successor has no value yet. Join yearly tables on code and year, and monthly or daily ones on code and time.",
       ),
     limit: limitInput.schema,
   }),
