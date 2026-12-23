@@ -1,7 +1,7 @@
 {
   "name": "global-statistics-mcp-server",
   "version": "0.1.1",
-  "description": "Search, compare, and query Our World in Data charts and indicators by country and year via MCP. STDIO or Streamable HTTP.",
+  "description": "Search Our World in Data charts and indicators, compare countries over time, and rank them via MCP. STDIO or Streamable HTTP.",
   "author": {
     "name": "cyanheads",
     "email": "casey@caseyjhand.com",
@@ -17,6 +17,7 @@
     "our-world-in-data",
     "owid",
     "global-statistics",
+    "statistics",
     "development-indicators",
     "open-data",
     "time-series",
@@ -32,8 +33,8 @@
   "mcpServers": "./.codex-plugin/mcp.json",
   "interface": {
     "displayName": "global-statistics-mcp-server",
-    "shortDescription": "Search, compare, and query Our World in Data charts and indicators by country and year via MCP. STDIO or Streamable HTTP.",
-    "longDescription": "Read-only access to Our World in Data with no API key. Search charts by keyword, country, and topic, or search indicators by meaning, and read a dataset's documentation and the choices of a multi-view chart. Read observations for named countries or regions with each one's change over the period, and rank countries by value or by change. Datasets can be staged as DuckDB tables, then described and queried with SQL; dropping a staged table is an opt-in tool. Data results carry definitions, units, and credit to Our World in Data and the original producers.",
+    "shortDescription": "Search Our World in Data charts and indicators, compare countries over time, and rank them via MCP. STDIO or Streamable HTTP.",
+    "longDescription": "Read-only access to Our World in Data with no API key. Search charts by keyword, country, and topic, or search indicators by meaning, and read a dataset's documentation and the choices of a multi-view chart. Read observations for named countries or regions with each one's change over the period, and rank countries by value or by change. Stage datasets as DuckDB tables to join or aggregate them with SQL. Each read and ranking comes with definitions, units, notes on breaks in method, and credit to Our World in Data and the original producers.",
     "developerName": "cyanheads",
     "category": "research",
     "capabilities": [

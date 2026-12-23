@@ -129,7 +129,7 @@ ENV NODE_ENV=production
 # OCI image metadata (https://github.com/opencontainers/image-spec/blob/main/annotations.md)
 ARG APP_VERSION
 LABEL org.opencontainers.image.title="global-statistics-mcp-server"
-LABEL org.opencontainers.image.description="Search, compare, and query Our World in Data charts and indicators by country and year via MCP. STDIO or Streamable HTTP."
+LABEL org.opencontainers.image.description="Search Our World in Data charts and indicators, compare countries over time, and rank them via MCP. STDIO or Streamable HTTP."
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 LABEL org.opencontainers.image.version="${APP_VERSION}"
 LABEL org.opencontainers.image.source="https://github.com/cyanheads/global-statistics-mcp-server"

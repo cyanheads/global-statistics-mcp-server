@@ -8,6 +8,10 @@
     "env": {
       "MCP_TRANSPORT_TYPE": "stdio"
     },
-    "env_vars": ["GLOBALSTATS_CLAMP_LIMITS"]
+    "env_vars": [
+      "CANVAS_PROVIDER_TYPE",
+      "GLOBALSTATS_CLAMP_LIMITS",
+      "GLOBALSTATS_DATAFRAME_DROP_ENABLED"
+    ]
   }
 }

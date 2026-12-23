@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "global-statistics-mcp-server",
   "version": "0.1.1",
-  "description": "Search, compare, and query Our World in Data charts and indicators by country and year via MCP. STDIO or Streamable HTTP.",
+  "description": "Search Our World in Data charts and indicators, compare countries over time, and rank them via MCP. STDIO or Streamable HTTP.",
   "author": {
     "name": "cyanheads"
   },
@@ -39,7 +39,7 @@
     "GLOBALSTATS_CLAMP_LIMITS": {
       "type": "boolean",
       "title": "Serve over-cap limits at the cap",
-      "description": "On: a limit above a tool's maximum returns the maximum and says so. Off: the call is rejected.",
+      "description": "true (the default): a limit above a tool's maximum returns the maximum and says so. false: the call is rejected.",
       "required": false,
       "default": true
     }

@@ -1,12 +1,18 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.cyanheads/global-statistics-mcp-server",
-  "description": "Search, compare, and query Our World in Data charts and indicators by country and year.",
+  "description": "Search Our World in Data charts and indicators, compare countries over time, and rank them.",
   "repository": {
     "url": "https://github.com/cyanheads/global-statistics-mcp-server",
     "source": "github"
   },
   "version": "0.1.1",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://global-statistics.caseyjhand.com/mcp"
+    }
+  ],
   "packages": [
     {
       "registryType": "npm",

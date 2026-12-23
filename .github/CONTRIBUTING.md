@@ -2,7 +2,10 @@
 
 Thanks for using `global-statistics-mcp-server`. Bugs, feature requests, and documentation gaps all belong in an issue — that's where they get read and picked up.
 
-Open one from the **Issues** tab and pick the **Bug Report** or **Feature Request** form. Both are structured, and filling in the fields is what makes an issue actionable. Anything that fits neither can be a plain issue — a half-formed idea in your own words is fine.
+- [Report a bug](https://github.com/cyanheads/global-statistics-mcp-server/issues/new?template=bug_report.yml)
+- [Request a feature](https://github.com/cyanheads/global-statistics-mcp-server/issues/new?template=feature_request.yml)
+
+Both forms are structured, and filling in the fields is what makes an issue actionable. Anything that fits neither can be a plain issue — a half-formed idea in your own words is fine.
 
 ## Server bug or framework bug?
 
@@ -23,8 +26,8 @@ A few things that save a round-trip:
 
 ## What makes an issue actionable
 
-- Server version, `mcp-ts-core` version, runtime (Bun / Node / Workers), and transport (stdio / HTTP).
-- The tool, resource, or prompt involved, and the arguments you called it with.
+- Server version, `mcp-ts-core` version, runtime (Bun / Node), and transport (stdio / HTTP).
+- The tool involved, the arguments you called it with, and the `dataset` value.
 - Actual vs expected behavior, verbatim: error messages and stack traces as they appeared.
 - For features: the use case first, then the API as you'd want to call it.
 
