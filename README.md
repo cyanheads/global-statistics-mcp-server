@@ -1,6 +1,6 @@
 <div align="center">
   <h1>@cyanheads/global-statistics-mcp-server</h1>
-  <p><b>Search, compare, and query Our World in Data charts and indicators by country and year via MCP. STDIO or Streamable HTTP.</b>
+  <p><b>Search Our World in Data charts and indicators, compare countries over time, and rank them via MCP. STDIO or Streamable HTTP.</b>
   <div>8 Tools</div>
   </p>
 </div>
@@ -19,13 +19,19 @@
 
 </div>
 
+<div align="center">
+
+**Public Hosted Server:** [https://global-statistics.caseyjhand.com/mcp](https://global-statistics.caseyjhand.com/mcp)
+
+</div>
+
 ---
 
 ## Overview
 
-Cross-country, long-run statistics from [Our World in Data](https://ourworldindata.org): health, energy, population, poverty, education, climate, and more. Find a chart or an indicator, read observations for named countries or regions with each one's change over the period, rank places, and stage a dataset as a table for SQL. Every data result carries each column's definition, unit, and source. No API key is needed. Runs as a stdio process or a Streamable HTTP server.
+Cross-country, long-run statistics from [Our World in Data](https://ourworldindata.org): health, energy, population, poverty, education, climate, and more. Find a chart or an indicator, read observations for named countries or regions with each one's change over the period, rank countries, and stage a dataset as a table for SQL. Every read and ranking carries the definitions, units, and sources Our World in Data publishes for its columns. No API key is needed. Runs as a stdio process, a local Streamable HTTP server, or the public hosted endpoint above. Ships the `global-statistics-guide` agent skill (`skill://global-statistics-guide/SKILL.md`), which MCP clients read for the checks to make before stating, comparing, or ranking a value: breaks in method, shared periods, missing countries, and producers' licenses.
 
-Our World in Data's own work is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original producers are credited in each result and keep their own terms, so credit both. Some charts can't be redistributed; the server describes them without returning values. This project is not affiliated with Our World in Data.
+Our World in Data's own work is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original producers keep their own terms, which can be stricter, and each result names them, so credit both. When a producer doesn't let Our World in Data re-share its values, the server describes the chart without them. This project is not affiliated with Our World in Data.
 
 The Claude Desktop bundle (`.mcpb`) ships with `CANVAS_PROVIDER_TYPE=none`, so it has no SQL tools.
 
@@ -42,17 +48,9 @@ The Claude Desktop bundle (`.mcpb`) ships with `CANVAS_PROVIDER_TYPE=none`, so i
 | `globalstats_dataframe_query` | Run one read-only SQL `SELECT` over staged tables |
 | `globalstats_dataframe_drop` | Drop a staged table. Off unless `GLOBALSTATS_DATAFRAME_DROP_ENABLED=true` |
 
-### Skills
-
-| Skill | Description |
-|:---|:---|
-| [`global-statistics-guide`](./skills/global-statistics-guide/SKILL.md) | Checks to make before stating, comparing, or ranking a value: choosing a dataset, breaks in method, shared periods, missing countries, and SQL over staged tables. Served at `skill://global-statistics-guide/SKILL.md` |
-
 ## Capability reference
 
-The data tools take a `dataset` string from a search hit: a chart slug (`life-expectancy`), a slug with its view (`electricity-mix?frequency=annual&metric=share_of_generation&source=solar`), or `indicator:<id>`. A chart URL works too.
-
-A `limit` above a tool's maximum returns the maximum with a notice.
+`globalstats_describe_dataset`, `globalstats_get_data`, and `globalstats_rank_entities` take a `dataset` string from a search hit: a chart slug (`life-expectancy`), a slug with its view (`electricity-mix?frequency=annual&metric=share_of_generation&source=solar`), or `indicator:<id>`. A chart URL works too. A `limit` above a tool's maximum returns the maximum with a notice.
 
 ### `globalstats_search_charts` <sub>tool</sub>
 
@@ -71,7 +69,7 @@ A `limit` above a tool's maximum returns the maximum with a notice.
 
 ### `globalstats_describe_dataset` <sub>tool</sub>
 
-- A multi-view slug alone, or with only some dimensions, returns the choices. `include_entities` lists every entity
+- For a chart with several views, the slug alone or with only some dimensions returns the choices; the read and ranking tools refuse it as `view_required`. `include_entities` lists every entity
 - `detail: "full"` adds key points, processing notes, breaks in method, the producer's own description, and complete citations
 - Returns coverage, producer records with their licenses, and `redistributable` when known; it reads no values, so it also works for data that can't be redistributed
 
@@ -80,17 +78,21 @@ A `limit` above a tool's maximum returns the maximum with a notice.
 ### `globalstats_get_data` <sub>tool</sub>
 
 - Up to 100 `entities` (English names, ISO codes, or `OWID_` codes), a `from` / `to` period, up to 100 `columns`, and `latest_only`; `limit` defaults to 100, at most 5,000 rows, with `offset`
-- Naming entities adds `changes` on the first page (not with `latest_only`); when their start or end times differ, `sharedPeriod` gives a period that covers them all, if one exists. Changes in percentages are in percentage points
-- Missing data is reported in `unmatched` (with suggested names) and `withoutRows` (with the nearest times that have a value); no other year is substituted
+- Naming entities adds `changes` on the first page (not with `latest_only`): each one's first and last value and the difference, in percentage points for percentages. When those times differ, `sharedPeriod` gives the period every change can be measured over, if there is one
+- With `from` set, a projection named in `columns` is measured from the first value in the period, which can be an observed one
+- Missing data is reported in `unmatched` (with suggested names) and `withoutRows` (with the nearest times that have a value); no other year is substituted. A `latest_only` row is blank in a column that ends sooner, and a notice names it
 - `stage: true` also loads every matching row into a table for SQL
 
 ---
 
 ### `globalstats_rank_entities` <sub>tool</sub>
 
-- Ranks one `column` at `time`, or by `change` or `percent_change` since `change_from`; `order` is `highest` or `lowest`; `limit` defaults to 20, at most 5,000, with `offset`
-- Ranks countries unless `group` is `aggregates` or `all`; `within` limits to a region's countries, and up to 50 `entities` get their positions
+- Ranks one `column` (required when the dataset has several numeric ones) at `time`, or by `change` or `percent_change` since `change_from`; `order` is `highest` or `lowest`; `limit` defaults to 20, at most 5,000, with `offset`
+- Ranks countries unless `group` is `aggregates` or `all`; `within` limits to a region's countries, and up to 50 `entities` get their positions, which also covers groups such as the G7 that `within` lacks
 - The default `time` is the latest at which at least half of the ranked entities have a value; `max_age_years` admits older values, and `include_missing` names the countries left out
+- A named projection can be ranked by its change since an observed year, such as population from 2000 to 2050
+- `percent_change` leaves out percentages, temperatures in °C or °F, scores that go below 0, and starts that are zero, negative or close to zero in a series that also goes below it; rank those by `change`
+- Former states such as the USSR are ranked with countries and marked `isFormer`; a notice names them when countries of today are ranked too
 
 ---
 
@@ -98,18 +100,15 @@ A `limit` above a tool's maximum returns the maximum with a notice.
 
 - Takes a `table` name, or lists all of your tables. Over HTTP with auth off, callers share one space and `table` is required
 - Returns SQL column names and types, row count, `expiresAt`, annotations, and credit
+- A table expires an hour after its last read. Staged tables share a budget of 2,500,000 rows per tenant, and one unread for 10 minutes can be dropped to make room
 
 ---
 
 ### `globalstats_dataframe_query` <sub>tool</sub>
 
-- One DuckDB `SELECT` of up to 10,000 characters; `limit` defaults to 100, at most 5,000 rows; a query over 30 seconds fails as `query_timeout`
-- Two queries run at a time and others wait their turn; one that waits too long fails as `sql_busy`
-- A result over 32 MB or 1,000 columns fails as `result_too_large`; rows are never cut to fit
-- Staged tables share a budget of 2,500,000 rows per tenant
-- Every table has `entity`, `code`, `kind`, `time`, and `year`. World, continents, and income groups are rows too, so filter on `kind` before aggregating
-- `sources` credits each table the query reads
-- A table expires an hour after its last read; one unread for 10 minutes can be dropped to make room
+- One DuckDB `SELECT` of up to 10,000 characters; `limit` defaults to 100, at most 5,000 rows; `sources` credits each table the query reads
+- Every table has `entity`, `code`, `kind`, `is_former`, `time`, and `year`. World, continents, other groups, and former states are rows too, so keep only `kind = 'country' AND NOT is_former` before aggregating countries
+- Rows are never cut to fit: a result over 32 MB or 1,000 columns fails as `result_too_large`. A query over 30 seconds fails as `query_timeout`, and one that waits too long behind others as `sql_busy`
 
 ---
 
@@ -125,20 +124,26 @@ Built on [`@cyanheads/mcp-ts-core`](https://github.com/cyanheads/mcp-ts-core): s
 Our World in Data-specific:
 
 - One `dataset` string covers charts, views of multi-view charts, and single indicators
-- A bundled copy of Our World in Data's regions table resolves country names and codes and keeps aggregates out of country rankings
+- A bundled copy of Our World in Data's regions table, with a reviewed list of other country groups, resolves country names and codes and keeps aggregates out of country rankings. Names match with any dash or apostrophe, as pasted text has them
 - Datasets are fetched whole, filtered locally, and cached in memory for up to an hour
-- Paced requests with retries, under one 45-second deadline per tool call; a download over 64 MB fails as `dataset_too_large`
+- At most six upstream requests at once, retried on transient failures, under one 45-second deadline per tool call; a download over 64 MB fails as `dataset_too_large`
 
 Agent-friendly output:
 
 - Provenance: `credit` on every data result and SQL source, with `retrievedAt` on reads and rankings
-- Breaks in method: `note` and `annotations` travel with the numbers they affect
+- Breaks in method: `note` and `annotations` travel with the numbers they affect, and a notice names the changes that cross a break
 - Gaps stay visible: missing values are never filled or taken from another time, and projection columns end in `__projected`
 - Typed failures: reasons such as `view_required` and `not_redistributable` come with a recovery step
 
 ## Getting started
 
-Add it to Claude Code:
+Connect to the hosted instance, no install:
+
+```sh
+claude mcp add --transport http global-statistics-mcp-server https://global-statistics.caseyjhand.com/mcp
+```
+
+Or run it locally:
 
 ```sh
 claude mcp add global-statistics-mcp-server -- npx -y @cyanheads/global-statistics-mcp-server
