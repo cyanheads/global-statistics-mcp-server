@@ -274,10 +274,22 @@ describe('crossesBreak', () => {
     ['a period that holds the end alone', { text: 'x', time: 2015, timeEnd: 2025 }, true],
     ['a period that holds the start alone', { text: 'x', time: 2005, timeEnd: 2015 }, true],
     ['a period that holds both', { text: 'x', time: 2005, timeEnd: 2025 }, false],
-    ['a period that holds neither', { text: 'x', time: 2012, timeEnd: 2015 }, false],
+    ['a period strictly inside the change', { text: 'x', time: 2012, timeEnd: 2015 }, true],
+    ['a period completely before the change', { text: 'x', time: 2005, timeEnd: 2009 }, false],
+    ['a period completely after the change', { text: 'x', time: 2021, timeEnd: 2025 }, false],
     ['a note for every time', { text: 'x' }, false],
   ])('with %s, between 2010 and 2020', (_, record, expected) => {
     expect(crosses(record, '2010', '2020')).toBe(expected);
+  });
+
+  it('matches a coarse dated range strictly inside a sub-year change', () => {
+    const notes = readAnnotations([{ text: 'x', time: 2015, timeEnd: 2017 }], 'month');
+    const monthly = (first: string, last: string) =>
+      crossesBreak(notes, { ...span('India', first, last), isChange: true });
+    expect(monthly('2014-06', '2018-06')).toBe(true);
+    expect(monthly('2015-02', '2017-11')).toBe(false);
+    expect(monthly('2012-01', '2014-12')).toBe(false);
+    expect(monthly('2018-01', '2019-01')).toBe(false);
   });
 
   it('never for one observation, which has no other side', () => {

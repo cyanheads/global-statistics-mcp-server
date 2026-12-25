@@ -129,8 +129,8 @@ export function scopeAnnotations(
 }
 
 /**
- * Whether a change compares values from both sides of a break in method, or one from inside a period
- * that a note covers with one from outside it.
+ * Whether a change compares values from both sides of a break in method, crosses a dated note's
+ * period, or compares one value from inside a dated note with one from outside it.
  */
 export function crossesBreak(
   annotations: readonly ColumnAnnotation[],
@@ -144,7 +144,7 @@ export function crossesBreak(
     if (timing.kind !== 'range') return false;
     const covers = ({ endDay, startDay }: Period): boolean =>
       timing.from.startDay <= endDay && startDay <= timing.to.endDay;
-    return covers(change.first) !== covers(change.last);
+    return overlaps(timing, change) && !(covers(change.first) && covers(change.last));
   });
 }
 
