@@ -140,6 +140,14 @@ export function changeUnitOf(
   return column.valueType === 'number' && isPercentage(column) ? 'percentage points' : undefined;
 }
 
+/** Whether two columns measure in the same unit, going by `shortUnit` when neither has a `unit`. */
+export function sameUnit(
+  a: Pick<TableColumn, 'shortUnit' | 'unit'>,
+  b: Pick<TableColumn, 'shortUnit' | 'unit'>,
+): boolean {
+  return a.unit === b.unit && (a.unit !== undefined || a.shortUnit === b.shortUnit);
+}
+
 /**
  * The observed column that a projection continues, so that a change can run from one to the other: the
  * one numeric column of observations with its title and unit. Titles tell, and names don't, because
@@ -158,8 +166,7 @@ export function observedPartner(
       other.role === 'observation' &&
       other.valueType === 'number' &&
       other.title === column.title &&
-      other.unit === column.unit &&
-      (other.unit !== undefined || other.shortUnit === column.shortUnit),
+      sameUnit(other, column),
   );
   const [partner] = candidates;
   if (!partner || candidates.length > 1) return;

@@ -13,6 +13,7 @@ import {
   changeUnitOf,
   originalTimeColumn,
   percentChangeBarrier,
+  sameUnit,
   startColumns,
 } from '@/services/owid/change.js';
 import { creditFor } from '@/services/owid/credit.js';
@@ -52,7 +53,7 @@ import {
 import { lookUpPlace, type Region } from '@/services/owid/regions.js';
 import { valueTimes } from '@/services/owid/row-selection.js';
 import { blankAsUnset } from '../blank-as-unset.js';
-import { countInput } from '../count-input.js';
+import { countInput, placeListInput } from '../count-input.js';
 import {
   describeBreaks,
   describeFutureTime,
@@ -60,7 +61,7 @@ import {
   describeSeasons,
 } from '../data-notices.js';
 import { datasetInput, describeData } from '../dataset-fields.js';
-import { noticeTrailer, setNotice } from '../notice.js';
+import { type NoticeInput, noticeTrailer, renderChartNotice, setNotice } from '../notice.js';
 import {
   describeLeftOutEntities,
   describePosition,
@@ -85,6 +86,8 @@ import { timeInput } from '../time-input.js';
 
 const TOOL = 'globalstats_rank_entities';
 
+const { clampLimits } = toolSwitches();
+
 const limitInput = countInput(
   {
     cap: 5000,
@@ -93,7 +96,18 @@ const limitInput = countInput(
     field: 'limit',
     tool: TOOL,
   },
-  toolSwitches().clampLimits,
+  clampLimits,
+);
+
+const entitiesInput = placeListInput(
+  {
+    cap: 100,
+    description: 'Entities whose place to report, wherever in the ranking they fall.',
+    field: 'entities',
+    itemDescription: 'A country, region or other entity: its English name, ISO code or OWID_ code.',
+    tool: TOOL,
+  },
+  clampLimits,
 );
 
 export const rankEntitiesTool = tool(TOOL, {
@@ -140,15 +154,7 @@ export const rankEntitiesTool = tool(TOOL, {
     within: blankAsUnset(placeText.optional()).describe(
       'A region whose countries to rank, by name or code: Africa, European Union (27), High-income countries, Africa (WHO). Its current members are used for every time. For a group that is not a listed region, such as the G7, name its members in entities instead.',
     ),
-    entities: z
-      .array(
-        placeText.describe(
-          'A country, region or other entity: its English name, ISO code or OWID_ code.',
-        ),
-      )
-      .max(50, 'Expected at most 50 entities')
-      .optional()
-      .describe('Entities whose place to report, wherever in the ranking they fall.'),
+    entities: entitiesInput.schema,
     include_missing: z
       .boolean()
       .default(false)
@@ -277,6 +283,7 @@ export const rankEntitiesTool = tool(TOOL, {
     if (rankBy !== 'value' && input.change_from === undefined) throw changeFromRequired(rankBy);
     const region = input.within === undefined ? undefined : findRegionGroup(input.within);
     const served = limitInput.clamp(input.limit, ctx);
+    const servedEntities = entitiesInput.clamp(input.entities, ctx);
 
     const load = await getDatasetService().load(input.dataset, openCall(ctx));
     const { dataset, table: rowTable } = load.dataset;
@@ -310,7 +317,7 @@ export const rankEntitiesTool = tool(TOOL, {
     const page = ranking.ranked.slice(input.offset, input.offset + served.count);
     const pageEnd = input.offset + page.length;
     const nextOffset = page.length > 0 && pageEnd < total ? pageEnd : undefined;
-    const { matches, misses } = resolveEntities(input.entities ?? [], table.entities);
+    const { matches, misses } = resolveEntities(servedEntities.places ?? [], table.entities);
     const named = matches.map(({ entityIndex }) => entityIndex);
     const namedStandings = named.map((entity) => measureStanding(ranked, entity, request));
     // Every page has the columns and the credit of the whole ranking, whoever is on it.
@@ -336,7 +343,8 @@ export const rankEntitiesTool = tool(TOOL, {
     const measured = [...ranking.ranked, ...namedStandings].filter(hasChange);
     setNotice(ctx, [
       served.notice,
-      ...load.notices,
+      servedEntities.notice,
+      ...load.notices.map(renderChartNotice),
       describeGroupChange(
         group.changedBecause,
         rankedEntities.some(({ kind }) => kind === 'country'),
@@ -518,7 +526,7 @@ function describeGaps(
   { changeFrom, group, time }: RankingRequest,
   words: RankingWords,
   columns: readonly TableColumn[],
-): readonly (string | undefined)[] {
+): readonly NoticeInput[] {
   const { column, table } = ranked;
   const { entities } = group;
   const isEmptyAt = (
@@ -537,15 +545,15 @@ function describeGaps(
     if (!at || !isEmptyAt(at, counted)) return;
     const times = valueTimes(table, { columns: counted, entities, times: at.span });
     if (!times) return;
-    const others =
-      input === 'time'
-        ? columns
-            .filter(isNumeric)
-            // A pinned column has values on rows of times that they aren't from.
-            .filter((other) => !originalTimeColumn(other, columns))
-            .filter((other) => other.name !== column.name && !isEmptyAt(at, [other]))
-            .map(({ name }) => name)
-        : [];
+    const countedNames = new Set(counted.map(({ name }) => name));
+    const others = columns
+      .filter(isNumeric)
+      // A pinned column has values on rows of times that they aren't from.
+      .filter((other) => !originalTimeColumn(other, columns))
+      .filter((other) => !countedNames.has(other.name))
+      .filter((other) => input === 'time' || sameUnit(other, column))
+      .filter((other) => !isEmptyAt(at, [other]))
+      .map(({ name }) => name);
     return describeEmptyTime(input, at.label, times, words, others);
   };
   return [describe('time', time), describe('change_from', changeFrom)];

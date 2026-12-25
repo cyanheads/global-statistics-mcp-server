@@ -16,18 +16,45 @@ import {
   getSearchService,
   MAX_HITS,
   MAX_REACHABLE_CHARTS,
+  MAX_SEARCH_COUNTRIES,
 } from '@/services/owid/search-service.js';
 import { blankAsUnset } from '../blank-as-unset.js';
-import { countInput } from '../count-input.js';
+import { countInput, MAX_CLAMPABLE_PLACES, placeListInput } from '../count-input.js';
 import { code, codeList, labeled } from '../markdown-fields.js';
-import { noticeTrailer, setNotice } from '../notice.js';
-import { placeText, searchText, topicText } from '../text-input.js';
+import {
+  joinNotices,
+  literal,
+  literalList,
+  type Notice,
+  notice,
+  noticeTrailer,
+  setNotice,
+} from '../notice.js';
+import { chartSearchText, topicText } from '../text-input.js';
 
 const TOOL = 'globalstats_search_charts';
 
+const { clampLimits } = toolSwitches();
+
 const limitInput = countInput(
   { cap: MAX_HITS, default: 20, description: 'Charts to return.', field: 'limit', tool: TOOL },
-  toolSwitches().clampLimits,
+  clampLimits,
+);
+
+const countriesInput = placeListInput(
+  {
+    bounds: {
+      clamp: `Searches up to ${MAX_SEARCH_COUNTRIES} translated names (some aliases expand to two); up to ${MAX_CLAMPABLE_PLACES} may be passed and the rest are left out with a notice unless require_all_countries is true.`,
+      strict: `At most ${MAX_SEARCH_COUNTRIES} translated names (some aliases expand to two).`,
+    },
+    cap: MAX_SEARCH_COUNTRIES,
+    description:
+      "Keep charts that cover at least one of these countries or regions. Our World in Data's search index misses some, so search without it when a chart you expect is absent.",
+    field: 'countries',
+    itemDescription: 'A country or region: its English name, ISO code, or OWID_ code.',
+    tool: TOOL,
+  },
+  clampLimits,
 );
 
 export const searchChartsTool = tool(TOOL, {
@@ -36,16 +63,10 @@ export const searchChartsTool = tool(TOOL, {
     'Search Our World in Data charts by keyword. A hit is a chart or one view of a multi-view chart, and its dataset value goes to the other globalstats tools as is. Filter to charts that cover given countries or belong to a topic. Omit query to browse. To search by meaning, or to find a data series that no chart shows, use globalstats_search_indicators.',
   annotations: { readOnlyHint: true, openWorldHint: true, idempotentHint: true },
   input: z.object({
-    query: blankAsUnset(searchText.optional()).describe(
+    query: blankAsUnset(chartSearchText.optional()).describe(
       'Words to look for, such as "child mortality". Put places in countries and not here, where "population of Nigeria" finds nothing. Omit it to browse.',
     ),
-    countries: z
-      .array(placeText.describe('A country or region: its English name, ISO code, or OWID_ code.'))
-      .max(50, 'Expected at most 50 countries')
-      .optional()
-      .describe(
-        "Keep charts that cover at least one of these countries or regions. Our World in Data's search index misses some, so search without it when a chart you expect is absent.",
-      ),
+    countries: countriesInput.schema,
     require_all_countries: z
       .boolean()
       .default(false)
@@ -142,6 +163,15 @@ export const searchChartsTool = tool(TOOL, {
       thrownBy: 'service',
     },
     {
+      reason: 'too_many_countries',
+      code: JsonRpcErrorCode.ValidationError,
+      when: 'countries expands to more than 50 names and either require_all_countries is true or limit clamping is off, or a single item expands past 50 names.',
+      recovery: clampLimits
+        ? 'Pass at most 50 countries (some aliases expand to two names), or set require_all_countries to false.'
+        : 'Pass at most 50 countries (some aliases expand to two names).',
+      thrownBy: 'service',
+    },
+    {
       reason: 'rate_limited',
       code: JsonRpcErrorCode.RateLimited,
       when: 'Our World in Data is limiting requests.',
@@ -153,8 +183,10 @@ export const searchChartsTool = tool(TOOL, {
 
   async handler(input, ctx) {
     const served = limitInput.clamp(input.limit, ctx);
+    const requestedCountries = input.countries ?? [];
     const search = {
-      countries: input.countries ?? [],
+      clampCountries: clampLimits,
+      countries: requestedCountries,
       limit: served.count,
       page: input.page,
       query: input.query,
@@ -162,6 +194,12 @@ export const searchChartsTool = tool(TOOL, {
       topic: input.topic,
     };
     const found = await getSearchService().searchCharts(search, openCall(ctx));
+    const countriesNotice = countriesInput.recordDrop(
+      found.droppedCountries,
+      found.countries.length,
+      requestedCountries.length,
+      ctx,
+    );
     const hasNextPage = input.page + 1 < found.pageCount;
     const places = findPlaces(input.query ?? '');
 
@@ -175,6 +213,7 @@ export const searchChartsTool = tool(TOOL, {
     });
     setNotice(ctx, [
       served.notice,
+      countriesNotice,
       describeOmitted(found),
       describeEmptyPage(search, found, places),
       describePlaces(places, found),
@@ -231,10 +270,10 @@ function describeEmptyPage(
   { page, requireAllCountries, topic }: SearchedWith,
   { countries, hits, omittedCount, pageCount }: ChartSearchPage,
   places: readonly string[],
-): string | undefined {
+): Notice | undefined {
   if (hits.length + omittedCount > 0) return;
   if (page >= pageCount && pageCount > 0) {
-    return `Page ${page} is past the last page, ${pageCount - 1}.`;
+    return notice`Page ${page} is past the last page, ${pageCount - 1}.`;
   }
   const filters = [
     ...(countries.length > 0 ? ['countries'] : []),
@@ -242,28 +281,34 @@ function describeEmptyPage(
     ...(topic === undefined ? [] : ['topic']),
   ];
   if (filters.length === 0) {
-    return 'No chart matched. Try fewer or broader words, or globalstats_search_indicators, which matches by meaning.';
+    return notice`No chart matched. Try fewer or broader words, or globalstats_search_indicators, which matches by meaning.`;
   }
-  const within = topic === undefined ? '' : ` in topic ${topic}`;
-  const covering =
+  const head = joinNotices([
+    'No chart',
+    topic === undefined ? undefined : notice`in topic ${literal(topic)}`,
+    'matched',
     countries.length === 0
-      ? ''
-      : ` with these countries: ${countries.map(({ name }) => name).join('; ')}`;
+      ? undefined
+      : notice`with these countries: ${literalList(
+          countries.map(({ name }) => name),
+          '; ',
+        )}`,
+  ]);
   const unlisted = countries.filter(({ isKnown }) => !isKnown).map(({ name }) => name);
-  const spelling =
-    unlisted.length === 0
-      ? ''
-      : ` Possibly misspelled: ${unlisted.map(withSuggestions).join('; ')}.`;
-  const outcome = `No chart${within} matched${covering}.${spelling}`;
-  if (places.length > 0) return outcome;
-  return `${outcome} Call again ${filters.map((filter) => `without ${filter}`).join(', or ')}.`;
+  const suggestions = joinNotices(unlisted.map(withSuggestions), '; ');
+  const spelling = suggestions ? notice`Possibly misspelled: ${suggestions}.` : undefined;
+  const advice =
+    places.length > 0
+      ? undefined
+      : `Call again ${filters.map((filter) => `without ${filter}`).join(', or ')}.`;
+  return joinNotices([notice`${head ?? ''}.`, spelling, advice]);
 }
 
 /**
  * Names the regions table doesn't list and no hit covers. Beside a country that did match, a
  * misspelled one would otherwise go unnoticed.
  */
-function describeUnmatchedNames({ countries, hits }: ChartSearchPage): string | undefined {
+function describeUnmatchedNames({ countries, hits }: ChartSearchPage): Notice | undefined {
   if (hits.length === 0) return;
   const matched = new Set(
     hits.flatMap(({ matchedCountries = [] }) => matchedCountries.map(normalizeName)),
@@ -272,15 +317,21 @@ function describeUnmatchedNames({ countries, hits }: ChartSearchPage): string | 
     ({ isKnown, name }) => !isKnown && !matched.has(normalizeName(name)),
   );
   if (unmatched.length === 0) return;
-  const names = unmatched.map(({ name }) => withSuggestions(name)).join('; ');
-  return `No chart on this page covers ${names}. Check the spelling in countries.`;
+  const names = joinNotices(
+    unmatched.map(({ name }) => withSuggestions(name)),
+    '; ',
+  );
+  if (!names) return;
+  return notice`No chart on this page covers ${names}. Check the spelling in countries.`;
 }
 
 /** Groups count only for a near spelling: so many share a word that they would crowd out countries. */
-function withSuggestions(name: string): string {
+function withSuggestions(name: string): Notice {
   const groups = [...groupNames].filter((group) => isNearSpelling(name, group));
   const similar = suggestNames(name, [...placeNames, ...groups]);
-  return similar.length === 0 ? name : `${name} (did you mean ${similar.join(' or ')}?)`;
+  return similar.length === 0
+    ? literal(name)
+    : notice`${literal(name)} (did you mean ${literalList(similar, ' or ')}?)`;
 }
 
 /**
@@ -291,13 +342,13 @@ function withSuggestions(name: string): string {
 function describePlaces(
   places: readonly string[],
   { countries }: ChartSearchPage,
-): string | undefined {
+): Notice | undefined {
   if (places.length === 0) return;
   const given = new Set(countries.map(({ name }) => name));
   const advice = places.every((name) => given.has(name))
     ? 'take it out of query'
     : 'pass it in countries instead';
-  return `The search matches query as words, so a place there hides charts that cover it but don't name it. If you mean a place by ${places.join(', ')}, ${advice}.`;
+  return notice`The search matches query as words, so a place there hides charts that cover it but don't name it. If you mean a place by ${literalList(places)}, ${advice}.`;
 }
 
 /** Matches that exist, or probably do, and that no page can show. */

@@ -5,8 +5,20 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { serveChart, type ToolInput, withOwid } from '../../../helpers/dataset-tool.js';
-import { missingOf, ranksOf, readRanking } from '../../../helpers/expected-ranking.js';
+import { rankEntitiesTool } from '@/mcp-server/tools/definitions/rank-entities.tool.js';
+import {
+  answer,
+  noticeOf,
+  serveChart,
+  type ToolInput,
+  withOwid,
+} from '../../../helpers/dataset-tool.js';
+import {
+  missingOf,
+  type RankingResult,
+  ranksOf,
+  readRanking,
+} from '../../../helpers/expected-ranking.js';
 import { COWS, serveCows } from '../../../helpers/small-chart.js';
 import { failOnUnhandledRejections } from '../../../helpers/virtual-time.js';
 
@@ -753,6 +765,20 @@ describe('a former state', () => {
       expect(ranking.rows.filter(({ isFormer }) => isFormer)).toHaveLength(2);
       expect(ranking).not.toHaveProperty('notice');
     }
+  });
+
+  it('puts former state names in code spans in content[] while keeping plain structuredContent.notice', async () => {
+    serveCows(upstream(), COLD_WAR);
+    const out = await answer<RankingResult>(rankEntitiesTool, {
+      dataset: COWS,
+      include_missing: true,
+      time: '1980',
+    });
+    expect(noticeOf(out)).toBe(noticeFor('USSR, West Germany, Yugoslavia'));
+    const [, trailer = ''] = out.text.split('\n\n\n');
+    expect(trailer).toContain(
+      'These ranked countries no longer exist: `USSR`, `West Germany`, `Yugoslavia`.',
+    );
   });
 });
 

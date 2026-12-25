@@ -5,7 +5,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { serveChart, type ToolInput, withOwid } from '../../../helpers/dataset-tool.js';
+import { getDataTool } from '@/mcp-server/tools/definitions/get-data.tool.js';
+import {
+  answer,
+  noticeOf,
+  serveChart,
+  type ToolInput,
+  withOwid,
+} from '../../../helpers/dataset-tool.js';
 import {
   type ChangeResult,
   type DataResult,
@@ -922,5 +929,36 @@ describe('a change that is not all real', () => {
     serveCows(upstream(), rows, { kind: 'month' });
     const { notice } = await readData({ dataset: COWS, entities: ['Chad', 'Peru'] });
     expect(notice).toContain('Choose times in the same month of their years to rule that out.');
+  });
+
+  it('renders copy-back column and entity names in content[] code spans without escaping', async () => {
+    serveChart(upstream(), POPULATION);
+    const unmeasured = await answer<DataResult>(getDataTool, {
+      dataset: POPULATION,
+      entities: ['France'],
+    });
+    expect(noticeOf(unmeasured)).toContain(`named in columns: ${PROJECTED}.`);
+    const [, trailer = ''] = unmeasured.text.split('\n\n\n');
+    expect(trailer).toContain(`named in columns: \`${PROJECTED}\`.`);
+    expect(trailer).not.toContain('\\_\\_');
+    // Copying the exact identifier out of the content[] code span succeeds.
+    const copied = /named in columns: `([^`]+)`\./.exec(trailer)?.[1];
+    expect(copied).toBe(PROJECTED);
+    const rerun = await readData({
+      columns: [copied as string],
+      dataset: POPULATION,
+      entities: ['France'],
+    });
+    expect(rerun.changes?.[0]?.column).toBe(PROJECTED);
+
+    serveChart(upstream(), Q2);
+    const pinned = await answer<DataResult>(getDataTool, {
+      dataset: Q2,
+      entities: ['Austria'],
+    });
+    const [, pinnedTrailer = ''] = pinned.text.split('\n\n\n');
+    expect(pinnedTrailer).toContain(`Values in \`${PINNED}\` can be`);
+    expect(pinnedTrailer).toContain(`add to columns: \`${PINNED}__original_year\`.`);
+    expect(pinnedTrailer).not.toContain('\\_\\_');
   });
 });

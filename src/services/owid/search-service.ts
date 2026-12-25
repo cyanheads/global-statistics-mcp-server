@@ -19,8 +19,13 @@ export const MAX_HITS = 100;
 /** How many of a chart search's matches can be paged to, whatever the page size. */
 export const MAX_REACHABLE_CHARTS = 1000;
 
+/** The most `~`-separated country names the upstream chart search accepts in one request. */
+export const MAX_SEARCH_COUNTRIES = 50;
+
 /** What to look for. Without `query`, `countries` or `topic` it lists every chart. */
 export interface ChartSearch {
+  /** Clamp over-cap post-translation countries when `requireAllCountries` is false. Defaults to true. */
+  readonly clampCountries?: boolean | undefined;
   /** As the caller wrote them: names, codes or aliases. */
   readonly countries: readonly string[];
   /** At most {@link MAX_HITS}. */
@@ -60,6 +65,8 @@ export interface ChartHit {
 /** One page of a chart search. */
 export interface ChartSearchPage {
   readonly countries: readonly SearchedCountry[];
+  /** Caller `countries` items left out to stay within {@link MAX_SEARCH_COUNTRIES} translated names. */
+  readonly droppedCountries: readonly string[];
   readonly hits: ChartHit[];
   /** Hits left out of `hits` because no `dataset` value can name them, such as explorer views. */
   readonly omittedCount: number;
@@ -70,16 +77,34 @@ export interface ChartSearchPage {
   readonly totalIsLowerBound: boolean;
 }
 
+/** Another release of the same indicator series, from an older or uncharted catalog version. */
+export interface IndicatorRelease {
+  readonly dataset: string;
+  readonly release: string;
+  readonly title?: string | undefined;
+}
+
 /** An indicator. What the upstream left out is absent. */
 export interface IndicatorHit {
   readonly catalogPath?: string | undefined;
   readonly chartCount?: number | undefined;
   readonly dataset: string;
   readonly description?: string | undefined;
+  /** Other releases of the same series, newest first. Absent when only one release matched. */
+  readonly otherReleases?: IndicatorRelease[] | undefined;
   readonly popularity?: number | undefined;
   /** The upstream's similarity to the query, unchanged. */
   readonly score?: number | undefined;
   readonly title?: string | undefined;
+}
+
+/** Deduplicated results of an indicator search. */
+export interface IndicatorSearchResult {
+  readonly hits: IndicatorHit[];
+  /** Raw hits the upstream returned before collapsing releases, up to {@link MAX_HITS}. */
+  readonly rawCount: number;
+  /** Distinct series found within the upstream's raw hits, before slicing to `limit`. */
+  readonly totalSeries: number;
 }
 
 /** Only what names a hit is required, so one with a field missing doesn't cost the whole page. */
@@ -150,11 +175,12 @@ export class SearchService {
   }
 
   /**
-   * Searches charts and chart views. Throws `unknown_country` for a code nothing knows, before any
-   * request, and `unknown_topic` with the upstream's own list of topics.
+   * Searches charts and chart views. Throws `unknown_country` for a code nothing knows,
+   * `too_many_countries` when >{@link MAX_SEARCH_COUNTRIES} translated names cannot be clamped,
+   * before any request, and `unknown_topic` with the upstream's own list of topics.
    */
   async searchCharts(search: ChartSearch, call: OwidCall): Promise<ChartSearchPage> {
-    const countries = searchedCountries(search);
+    const { countries, dropped } = searchedCountries(search);
     const answer = await this.#requestCharts(search, countries, call);
     if (answer.warnings?.length) {
       const { warnings } = answer;
@@ -164,6 +190,7 @@ export class SearchService {
     const hits = answer.results.flatMap((hit) => readChartHit(hit, wanted) ?? []);
     return {
       countries,
+      droppedCountries: dropped,
       hits,
       omittedCount: answer.results.length - hits.length,
       pageCount: answer.nbPages,
@@ -172,9 +199,17 @@ export class SearchService {
     };
   }
 
-  /** Searches indicators by meaning, best match first. It has no pages. */
-  async searchIndicators(query: string, limit: number, call: OwidCall): Promise<IndicatorHit[]> {
-    const parameters = Object.entries({ q: query, limit: String(limit) });
+  /**
+   * Searches indicators by meaning, best match first, collapsing catalog releases of the same
+   * series into one hit. Always requests {@link MAX_HITS} raw hits so `limit` counts distinct
+   * series. It has no pages.
+   */
+  async searchIndicators(
+    query: string,
+    limit: number,
+    call: OwidCall,
+  ): Promise<IndicatorSearchResult> {
+    const parameters = Object.entries({ q: query, limit: String(MAX_HITS) });
     const { results } = answeredValue(
       await this.#client.getJson(
         { host: 'search', path: '/indicators', query: parameters },
@@ -182,15 +217,12 @@ export class SearchService {
         call,
       ),
     );
-    return results.map((hit) => ({
-      catalogPath: hit.catalog_path,
-      chartCount: hit.n_charts,
-      dataset: formatDatasetRef({ id: hit.indicator_id, kind: 'indicator' }),
-      description: hit.description,
-      popularity: hit.popularity,
-      score: hit.score,
-      title: hit.title,
-    }));
+    const series = deduplicateIndicators(results);
+    return {
+      hits: series.slice(0, limit),
+      rawCount: results.length,
+      totalSeries: series.length,
+    };
   }
 
   async #requestCharts(
@@ -250,35 +282,88 @@ function answeredValue<T>(answer: OwidAnswer<T>): T {
   });
 }
 
+interface TranslatedCountries {
+  readonly countries: readonly SearchedCountry[];
+  readonly dropped: readonly string[];
+}
+
 /**
  * The upstream matches names alone, case by case, and finds nothing for a code. So codes and aliases
  * become names, and names get the spelling that charts have. An alias that is also a listed group goes
- * out beside the name it stands for, unless a chart has to cover both.
+ * out beside the name it stands for, unless a chart has to cover both. Whole caller items are kept up
+ * to {@link MAX_SEARCH_COUNTRIES} translated names when clamping is allowed.
  */
 function searchedCountries({
+  clampCountries = true,
   countries: inputs,
   requireAllCountries,
-}: Pick<ChartSearch, 'countries' | 'requireAllCountries'>): readonly SearchedCountry[] {
-  const countries = new Map<string, SearchedCountry>();
+}: Pick<ChartSearch, 'clampCountries' | 'countries' | 'requireAllCountries'>): TranslatedCountries {
   const unknownCodes: string[] = [];
-  for (const input of inputs.flatMap((given) => given.split(COUNTRY_SEPARATOR))) {
-    const given = plainPunctuation(input).replace(/\s+/g, ' ').trim();
-    if (!given) continue;
-    const known = [lookUpPlace(given)?.name, findGroupName(given)].filter(
-      (name) => name !== undefined,
-    );
-    if (known.length === 0 && CODE_SHAPE.test(given)) {
-      unknownCodes.push(given);
+  const translatedItems: {
+    readonly entries: readonly { readonly country: SearchedCountry; readonly key: string }[];
+    readonly raw: string;
+  }[] = [];
+  const allKeys = new Set<string>();
+
+  for (const raw of inputs) {
+    const entries: { readonly country: SearchedCountry; readonly key: string }[] = [];
+    const seenInItem = new Set<string>();
+    for (const part of raw.split(COUNTRY_SEPARATOR)) {
+      const given = plainPunctuation(part).replace(/\s+/g, ' ').trim();
+      if (!given) continue;
+      const known = [lookUpPlace(given)?.name, findGroupName(given)].filter(
+        (name) => name !== undefined,
+      );
+      if (known.length === 0 && CODE_SHAPE.test(given)) {
+        unknownCodes.push(given);
+        continue;
+      }
+      const names =
+        known.length === 0 ? [given] : known.slice(0, requireAllCountries ? 1 : undefined);
+      for (const name of names) {
+        const key = normalizeName(name);
+        allKeys.add(key);
+        if (seenInItem.has(key)) continue;
+        seenInItem.add(key);
+        entries.push({ country: { isKnown: known.length > 0, name }, key });
+      }
+    }
+    if (entries.length > 0) translatedItems.push({ entries, raw });
+  }
+
+  if (unknownCodes.length > 0) throw unknownCountry(unknownCodes);
+
+  if (allKeys.size > MAX_SEARCH_COUNTRIES && (requireAllCountries || !clampCountries)) {
+    throw tooManyCountries(allKeys.size, requireAllCountries);
+  }
+
+  const countries = new Map<string, SearchedCountry>();
+  const dropped: string[] = [];
+  const droppedKeys = new Set<string>();
+  let overflowed = false;
+
+  for (const { entries, raw } of translatedItems) {
+    const additions = entries.filter(({ key }) => !countries.has(key));
+    if (additions.length === 0) continue;
+    if (overflowed || countries.size + additions.length > MAX_SEARCH_COUNTRIES) {
+      overflowed = true;
+      const droppedKey = normalizeName(raw);
+      if (!droppedKeys.has(droppedKey)) {
+        droppedKeys.add(droppedKey);
+        dropped.push(raw);
+      }
       continue;
     }
-    const names =
-      known.length === 0 ? [given] : known.slice(0, requireAllCountries ? 1 : undefined);
-    for (const name of names) {
-      countries.set(normalizeName(name), { isKnown: known.length > 0, name });
+    for (const { country, key } of additions) {
+      countries.set(key, country);
     }
   }
-  if (unknownCodes.length > 0) throw unknownCountry(unknownCodes);
-  return [...countries.values()];
+
+  if (countries.size === 0 && dropped.length > 0) {
+    throw tooManyCountries(allKeys.size, requireAllCountries);
+  }
+
+  return { countries: [...countries.values()], dropped };
 }
 
 /** @param wanted - The searched countries' names, normalized. Empty when there was no filter. */
@@ -359,4 +444,120 @@ function unknownCountry(codes: readonly string[]): McpError {
     { codes, reason: 'unknown_country' },
     { literals: codes },
   );
+}
+
+function tooManyCountries(translatedCount: number, requireAllCountries: boolean): McpError {
+  const message = requireAllCountries
+    ? `Our World in Data takes at most ${MAX_SEARCH_COUNTRIES} countries in one search, and this list translates to ${translatedCount}. Searching only part of the list with require_all_countries true would return charts that do not cover the rest. Pass at most ${MAX_SEARCH_COUNTRIES} countries, or set require_all_countries to false.`
+    : `Our World in Data takes at most ${MAX_SEARCH_COUNTRIES} countries in one search, and this list translates to ${translatedCount}. Pass fewer countries (some aliases expand to two names).`;
+  return validationError(message, {
+    cap: MAX_SEARCH_COUNTRIES,
+    reason: 'too_many_countries',
+    requireAllCountries,
+    translatedCount,
+  });
+}
+
+/** Date-shaped catalog version: `YYYY`, `YYYY-MM`, or `YYYY-MM-DD`. `latest` does not match. */
+const RELEASE_DATE = /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/;
+
+type RawIndicatorHit = z.infer<typeof IndicatorAnswerSchema>['results'][number];
+
+interface IndexedIndicator {
+  readonly hit: IndicatorHit;
+  readonly rank: number;
+  readonly release: string;
+}
+
+/**
+ * Collapses raw indicator hits that share `<channel>/<namespace>/<release>/<rest>` (with a
+ * date-shaped `<release>`) into one hit per series at its best-matched upstream position.
+ */
+function deduplicateIndicators(rawHits: readonly RawIndicatorHit[]): IndicatorHit[] {
+  const groups: ([IndexedIndicator, ...IndexedIndicator[]] | IndicatorHit)[] = [];
+  const bySeries = new Map<string, [IndexedIndicator, ...IndexedIndicator[]]>();
+
+  for (const [rank, raw] of rawHits.entries()) {
+    const hit: IndicatorHit = {
+      catalogPath: raw.catalog_path,
+      chartCount: raw.n_charts,
+      dataset: formatDatasetRef({ id: raw.indicator_id, kind: 'indicator' }),
+      description: raw.description,
+      popularity: raw.popularity,
+      score: raw.score,
+      title: raw.title,
+    };
+    const parsed = parseSeriesKey(hit.catalogPath);
+    if (!parsed) {
+      groups.push(hit);
+      continue;
+    }
+    const existing = bySeries.get(parsed.key);
+    const entry: IndexedIndicator = { hit, rank, release: parsed.release };
+    if (existing) {
+      existing.push(entry);
+    } else {
+      const entries: [IndexedIndicator, ...IndexedIndicator[]] = [entry];
+      bySeries.set(parsed.key, entries);
+      groups.push(entries);
+    }
+  }
+
+  return groups.map((group) => (Array.isArray(group) ? collapseSeries(group) : group));
+}
+
+/**
+ * Splits `<channel>/<namespace>/<release>/<rest>` into a series identity and its release date.
+ * Returns `undefined` when the path is absent, has fewer than four segments, or has a non-date
+ * release segment such as `latest` — those hits stand alone.
+ */
+function parseSeriesKey(
+  catalogPath: string | undefined,
+): { readonly key: string; readonly release: string } | undefined {
+  if (!catalogPath) return undefined;
+  const parts = catalogPath.split('/');
+  if (parts.length < 4) return undefined;
+  const [channel, namespace, release, ...rest] = parts;
+  if (!channel || !namespace || !release || !RELEASE_DATE.test(release)) return undefined;
+  const suffix = rest.join('/');
+  if (!suffix) return undefined;
+  return { key: `${channel}\0${namespace}\0${suffix}`, release };
+}
+
+/**
+ * Picks the leading release (newest with `chartCount > 0`, else newest; ties broken by higher
+ * `chartCount`, then earlier upstream rank) and attaches the remaining releases newest-first.
+ */
+function collapseSeries(entries: readonly [IndexedIndicator, ...IndexedIndicator[]]): IndicatorHit {
+  if (entries.length === 1) return entries[0].hit;
+  const leader = entries.reduce((best, candidate) =>
+    compareLeader(candidate, best) < 0 ? candidate : best,
+  );
+  const otherReleases: IndicatorRelease[] = entries
+    .filter((entry) => entry !== leader)
+    .sort(compareReleaseDesc)
+    .map(({ hit, release }) => ({
+      dataset: hit.dataset,
+      release,
+      ...(hit.title !== undefined && { title: hit.title }),
+    }));
+  return { ...leader.hit, otherReleases };
+}
+
+function compareLeader(a: IndexedIndicator, b: IndexedIndicator): number {
+  const aCharted = (a.hit.chartCount ?? 0) > 0;
+  const bCharted = (b.hit.chartCount ?? 0) > 0;
+  if (aCharted !== bCharted) return aCharted ? -1 : 1;
+  return compareReleaseDesc(a, b);
+}
+
+/**
+ * Sorts `YYYY-MM-DD`, `YYYY-MM`, and `YYYY` newest-first by ASCII code-unit order, then higher
+ * `chartCount`, then earlier upstream rank.
+ */
+function compareReleaseDesc(a: IndexedIndicator, b: IndexedIndicator): number {
+  if (a.release !== b.release) return a.release > b.release ? -1 : 1;
+  const chartDiff = (b.hit.chartCount ?? 0) - (a.hit.chartCount ?? 0);
+  if (chartDiff !== 0) return chartDiff;
+  return a.rank - b.rank;
 }

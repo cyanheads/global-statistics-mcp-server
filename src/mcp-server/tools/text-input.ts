@@ -28,5 +28,18 @@ export const placeText = textUpTo(200);
 /** Words to search for. The titles they are matched with have up to 102 characters. */
 export const searchText = textUpTo(500);
 
+/** Whether search text carries a letter, number, currency symbol, or percent/permille sign. */
+const HAS_SEARCH_WORD = /[\p{L}\p{N}\p{Sc}%‰]/u;
+
+/**
+ * Chart search words: at most 500 characters and not punctuation alone. Uses `.refine()` rather
+ * than `.regex(/.../u)` so the generated JSON Schema carries no Unicode property escape in
+ * `pattern`.
+ */
+export const chartSearchText = searchText.refine(
+  (text) => HAS_SEARCH_WORD.test(text),
+  'Expected some words to look for',
+);
+
 /** The name of an Our World in Data topic: 45 characters. */
 export const topicText = textUpTo(200);

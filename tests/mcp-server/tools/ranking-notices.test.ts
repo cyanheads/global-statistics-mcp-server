@@ -20,6 +20,7 @@ import {
 import type { PercentChangeOmission } from '@/services/owid/change.js';
 import type { RankingGroup, RankingTime, TimeCoverage } from '@/services/owid/ranking.js';
 import { lookUpPlace, type Region } from '@/services/owid/regions.js';
+import { renderNotice } from '../../helpers/render-notice.js';
 
 const region = (name: string) => lookUpPlace(name) as Region;
 
@@ -131,23 +132,61 @@ describe('a group with nothing to rank', () => {
   const times = { first: '1950', last: '2023', nearestAfter: '2010', nearestBefore: '2000' };
 
   it('has none at one time, with the nearest on either side', () => {
-    expect(describeEmptyTime('time', '2005', times, words('aggregates'))).toBe(
+    expect(renderNotice(describeEmptyTime('time', '2005', times, words('aggregates'))).plain).toBe(
       'No aggregate has a value at 2005. The nearest times with values are 2000 and 2010.',
     );
     const before = { first: '1950', last: '2023', nearestBefore: '2023' };
-    expect(describeEmptyTime('time', '2030', before, words(), ['a', 'b'])).toBe(
-      'No country has a value at 2030. The nearest time with values is 2023. Other columns do have values then: a, b.',
+    const withCols = renderNotice(
+      describeEmptyTime('time', '2030', before, words(), [
+        'population_projection__projected',
+        'value__metric_popshare__location_type_urban_total__data_type_projections__projected',
+      ]),
     );
+    expect(withCols.plain).toBe(
+      'No country has a value at 2030. The nearest time with values is 2023. Other columns do have values then: population_projection__projected, value__metric_popshare__location_type_urban_total__data_type_projections__projected.',
+    );
+    expect(withCols.shown).toContain(
+      'Other columns do have values then: `population_projection__projected`, `value__metric_popshare__location_type_urban_total__data_type_projections__projected`.',
+    );
+    expect(withCols.shown).not.toContain('\\_');
   });
 
   it('has none at the start of a change, or in the years before it', () => {
     const lenient = words('countries', { maxAgeYears: 3 });
-    expect(describeEmptyTime('change_from', '2005', times, lenient)).toBe(
+    expect(renderNotice(describeEmptyTime('change_from', '2005', times, lenient)).plain).toBe(
       'No country has a value at 2005 or in the 3 years before it to measure change from. The nearest times with values are 2000 and 2010.',
     );
-    expect(describeEmptyTime('time', '2005', times, words('all', { maxAgeYears: 1 }))).toContain(
-      'No entity has a value at 2005 or in the 1 year before it.',
+    expect(
+      renderNotice(describeEmptyTime('time', '2005', times, words('all', { maxAgeYears: 1 })))
+        .plain,
+    ).toContain('No entity has a value at 2005 or in the 1 year before it.');
+  });
+
+  it('names qualifying columns at change_from with code spans and respects max_age_years', () => {
+    const before = { first: '2020', last: '2100', nearestAfter: '2020' };
+    const col = 'value__metric_popshare__location_type_urban_total__data_type_estimates';
+    const exact = renderNotice(describeEmptyTime('change_from', '1990', before, words(), [col]));
+    expect(exact.plain).toBe(
+      `No country has a value at 1990 to measure change from. The nearest time with values is 2020. Other columns have values at 1990 but can't start this change: ${col}. To compare, read both columns with globalstats_get_data.`,
     );
+    expect(exact.shown).toContain(
+      `Other columns have values at 1990 but can't start this change: \`${col}\`. To compare, read both columns with globalstats_get_data.`,
+    );
+    expect(exact.shown).not.toContain('\\_');
+
+    const withAge = renderNotice(
+      describeEmptyTime('change_from', '1990', before, words('countries', { maxAgeYears: 3 }), [
+        'population_historical',
+        'population__alt',
+      ]),
+    );
+    expect(withAge.plain).toBe(
+      "No country has a value at 1990 or in the 3 years before it to measure change from. The nearest time with values is 2020. Other columns have values at 1990 or in the 3 years before it but can't start this change: population_historical, population__alt. To compare, read both columns with globalstats_get_data.",
+    );
+    expect(withAge.shown).toContain(
+      "but can't start this change: `population_historical`, `population__alt`.",
+    );
+    expect(withAge.shown).not.toContain('\\_');
   });
 
   it('has no percentages of percentages', () => {
@@ -197,21 +236,29 @@ describe('describeFormerStates', () => {
   const scotland = { kind: 'other', name: 'Scotland' } as const;
 
   it('names every one that is ranked beside a country of today, in the order of the ranking', () => {
-    expect(
+    const built = renderNotice(
       describeFormerStates([
         ...[country('China'), former('USSR'), country('Russia')],
         ...[former('West Germany'), former('Sudan (former)')],
       ]),
-    ).toBe(
+    );
+    expect(built.plain).toBe(
       'These ranked countries no longer exist: USSR, West Germany, Sudan (former). Where the countries that replaced one are ranked too, the same place is counted twice and the ranks after it are shifted. Their rows have isFormer.',
+    );
+    expect(built.shown).toContain(
+      'These ranked countries no longer exist: `USSR`, `West Germany`, `Sudan (former)`.',
     );
   });
 
   it('names a single one in the singular, wherever it stands', () => {
     const sentence =
       'This ranked country no longer exists: USSR. Where the countries that replaced it are ranked too, the same place is counted twice and the ranks after it are shifted. Its row has isFormer.';
-    expect(describeFormerStates([world, former('USSR'), country('Russia')])).toBe(sentence);
-    expect(describeFormerStates([country('Russia'), scotland, former('USSR')])).toBe(sentence);
+    const first = renderNotice(describeFormerStates([world, former('USSR'), country('Russia')]));
+    expect(first.plain).toBe(sentence);
+    expect(first.shown).toContain('This ranked country no longer exists: `USSR`.');
+    expect(
+      renderNotice(describeFormerStates([country('Russia'), scotland, former('USSR')])).plain,
+    ).toBe(sentence);
   });
 
   it.each([
@@ -272,8 +319,11 @@ describe('describeLeftOut', () => {
   });
 });
 
-it('describeOwnTimes names the column and the unit its times are in', () => {
-  expect(describeOwnTimes('gdp__in_2020', 'year')).toBe(
+it('describeOwnTimes names the column in a code span and the unit its times are in', () => {
+  const built = renderNotice(describeOwnTimes('gdp__in_2020', 'year'));
+  expect(built.plain).toBe(
     'The chart repeats each value of gdp__in_2020 at times it is not from. Here it counts only at its own time, given as a year.',
   );
+  expect(built.shown).toContain('each value of `gdp__in_2020` at times');
+  expect(built.shown).not.toContain('\\_');
 });

@@ -12,7 +12,7 @@ const ServerConfigSchema = z.object({
   clampLimits: z
     .stringbool()
     .default(DEFAULTS.clampLimits)
-    .describe('Serve an over-cap limit at the cap with a notice. False rejects it.'),
+    .describe('Serve an over-cap limit or place list at its cap with a notice. False rejects it.'),
   dataframeDrop: z
     .stringbool()
     .default(DEFAULTS.dataframeDrop)
@@ -50,7 +50,7 @@ export interface ToolSwitches {
   readonly canvas: boolean;
   /** `CANVAS_PROVIDER_TYPE` was not set, so the entry point supplies this server's default. */
   readonly canvasUnset: boolean;
-  /** An over-cap `limit` is served at the cap; when false the schema rejects it. */
+  /** An over-cap `limit` or place list is served at its cap; when false the schema rejects it. */
   readonly clampLimits: boolean;
   /** The operator asked for `globalstats_dataframe_drop`. It still needs `canvas`. */
   readonly dataframeDrop: boolean;

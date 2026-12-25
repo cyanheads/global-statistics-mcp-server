@@ -14,6 +14,7 @@ import type {
 } from '@/services/owid/change.js';
 import { atSamePartOfYear, partOfYear, type TimeKind } from '@/services/owid/periods.js';
 import type { LeftOutColumn, ValueTimes } from '@/services/owid/row-selection.js';
+import { joinNotices, literal, literalList, type Notice, notice } from './notice.js';
 
 /** Where a page lies among the rows that match, and how to read the rest. */
 export function describePaging(page: {
@@ -34,10 +35,10 @@ export function describePaging(page: {
 }
 
 /** What to do with the table a call staged, or why it has none. */
-export function describeStaging(table: StagedTable | undefined): string {
-  if (!table) return 'No row matched, so no table was staged.';
+export function describeStaging(table: StagedTable | undefined): Notice {
+  if (!table) return notice`No row matched, so no table was staged.`;
   const rows = table.rowCount === 1 ? 'The 1 row is' : `All ${table.rowCount} rows are`;
-  return `${rows} in table ${table.name}. Call globalstats_dataframe_describe for its columns, then globalstats_dataframe_query.`;
+  return notice`${rows} in table ${literal(table.name)}. Call globalstats_dataframe_describe for its columns, then globalstats_dataframe_query.`;
 }
 
 /** Why no row matched. */
@@ -50,22 +51,24 @@ export type NoRows =
   | { readonly kind: 'period'; readonly times: ValueTimes | undefined };
 
 /** Explains an empty selection, with what to change. */
-export function describeNoRows(reason: NoRows): string {
+export function describeNoRows(reason: NoRows): Notice {
   switch (reason.kind) {
     case 'only_labels':
-      return `The chosen columns only label the rows, and a row needs a value. Add one of these to columns: ${reason.columns.join(', ')}.`;
+      return notice`The chosen columns only label the rows, and a row needs a value. Add one of these to columns: ${literalList(reason.columns)}.`;
     case 'named_entities':
-      return reason.isElsewhere
-        ? 'None of the named entities has a value in this period. withoutRows gives the times that have one.'
-        : 'None of the named entities has a value in the chosen columns at any time.';
+      return notice`${
+        reason.isElsewhere
+          ? 'None of the named entities has a value in this period. withoutRows gives the times that have one.'
+          : 'None of the named entities has a value in the chosen columns at any time.'
+      }`;
     case 'period': {
-      if (!reason.times) return 'The chosen columns have no values at any time.';
+      if (!reason.times) return notice`The chosen columns have no values at any time.`;
       const { first, last, nearestAfter, nearestBefore } = reason.times;
       const nearest =
         nearestBefore === undefined || nearestAfter === undefined
           ? ''
           : ` The nearest times with values are ${nearestBefore} and ${nearestAfter}.`;
-      return `No entity has a value in this period. Values run from ${first} to ${last}.${nearest}`;
+      return notice`No entity has a value in this period. Values run from ${first} to ${last}.${nearest}`;
     }
   }
 }
@@ -80,23 +83,22 @@ export interface PinnedColumn {
 export function describePinned(
   pinned: readonly PinnedColumn[],
   shown: readonly string[],
-): string | undefined {
+): Notice | undefined {
   if (pinned.length === 0) return;
-  const names = pinned.map(({ name }) => name).join(', ');
+  const names = literalList(pinned.map(({ name }) => name));
   const hidden = pinned
     .map(({ originalTime }) => originalTime)
     .filter((name) => !shown.includes(name));
-  const advice =
-    hidden.length === 0
-      ? ''
-      : ` To see the time each is from, add to columns: ${hidden.join(', ')}.`;
-  return `Values in ${names} can be from another time than their row and repeat across rows, so no change is given for them.${advice}`;
+  const base = notice`Values in ${names} can be from another time than their row and repeat across rows, so no change is given for them.`;
+  if (hidden.length === 0) return base;
+  const advice = notice`To see the time each is from, add to columns: ${literalList(hidden)}.`;
+  return notice`${base} ${advice}`;
 }
 
 /** @param projections - Names of the projection columns whose change was left out. */
-export function describeUnmeasured(projections: readonly string[]): string | undefined {
+export function describeUnmeasured(projections: readonly string[]): Notice | undefined {
   if (projections.length === 0) return;
-  return `No change is given for projections unless they are named in columns: ${projections.join(', ')}.`;
+  return notice`No change is given for projections unless they are named in columns: ${literalList(projections)}.`;
 }
 
 /** More names than this are counted. A chart that has this many can spell each in 130 characters. */
@@ -112,14 +114,14 @@ const MAX_NAMED_ENTITIES = 3;
 export function describeEmptyColumns(
   empty: readonly string[],
   columnCount: number,
-): string | undefined {
+): Notice | undefined {
   if (empty.length === 0) return;
   if (empty.length > MAX_NAMED_COLUMNS) {
-    return `${empty.length} of the ${columnCount} columns have no value for any of the named entities and were left out. globalstats_describe_dataset lists them.`;
+    return notice`${empty.length} of the ${columnCount} columns have no value for any of the named entities and were left out. globalstats_describe_dataset lists them.`;
   }
   const [subject, verb] =
     empty.length === 1 ? ['This column has', 'was'] : ['These columns have', 'were'];
-  return `${subject} no value for any of the named entities and ${verb} left out: ${empty.join(', ')}.`;
+  return notice`${subject} no value for any of the named entities and ${verb} left out: ${literalList(empty)}.`;
 }
 
 /** For `latest_only` rows of entities that have projections in the period and nothing observed. */
@@ -139,19 +141,24 @@ export function describeProjectionsAhead(last: string): string {
 export function describeLeftOutValues(
   leftOut: readonly LeftOutColumn[],
   shownCount: number,
-): string | undefined {
+): Notice | undefined {
   const [first] = leftOut;
   if (!first) return;
   const isOneRow = shownCount === 1;
-  const columns = leftOut
-    .slice(0, MAX_NAMED_COLUMNS)
-    .map(({ last, name, rowCount }) =>
-      isOneRow ? `${name} (up to ${last})` : `${name} in ${rowCount} of these rows (up to ${last})`,
-    );
-  const others = leftOut.length - columns.length;
+  const shown = leftOut.slice(0, MAX_NAMED_COLUMNS);
+  const columns = joinNotices(
+    shown.map(({ last, name, rowCount }) =>
+      isOneRow
+        ? notice`${literal(name)} (up to ${last})`
+        : notice`${literal(name)} in ${rowCount} of these rows (up to ${last})`,
+    ),
+    ', ',
+  );
+  if (!columns) return;
+  const others = leftOut.length - shown.length;
   const more = others === 0 ? '' : ` and ${others} more ${others === 1 ? 'column' : 'columns'}`;
   const which = leftOut.length === 1 ? 'it' : 'one of these columns';
-  return `${isOneRow ? 'The' : 'Each'} row shows one time, so earlier values are left out: ${columns.join(', ')}${more}. Name ${which} alone in columns to read its own latest values.`;
+  return notice`${isOneRow ? 'The' : 'Each'} row shows one time, so earlier values are left out: ${columns}${more}. Name ${which} alone in columns to read its own latest values.`;
 }
 
 /**
@@ -188,19 +195,20 @@ export function describeFutureTime(time: string, earlier: string | undefined): s
 }
 
 /** @param names - Entities with a change across a break in method. A name can repeat. */
-export function describeBreaks(names: readonly string[]): string | undefined {
+export function describeBreaks(names: readonly string[]): Notice | undefined {
   const entities = [...new Set(names)];
-  if (entities.length === 0) return;
-  const [subject, part] =
+  const [first] = entities;
+  if (first === undefined) return;
+  const [subject, part]: readonly [Notice, string] =
     entities.length === 1
-      ? [`The change for ${entities[0]} crosses`, 'it']
-      : [`The changes for ${listEntities(entities)} cross`, 'each'];
-  return `${subject} a break in method, so part of ${part} can come from the new method and not from real change. annotations says when each break was.`;
+      ? [notice`The change for ${literal(first)} crosses`, 'it']
+      : [notice`The changes for ${listEntities(entities)} cross`, 'each'];
+  return notice`${subject} a break in method, so part of ${part} can come from the new method and not from real change. annotations says when each break was.`;
 }
 
-function listEntities(entities: readonly string[]): string {
-  if (entities.length > MAX_NAMED_ENTITIES) return `${entities.length} of these entities`;
-  return `${entities.slice(0, -1).join(', ')} and ${entities.at(-1)}`;
+function listEntities(entities: readonly string[]): Notice {
+  if (entities.length > MAX_NAMED_ENTITIES) return notice`${entities.length} of these entities`;
+  return notice`${literalList(entities.slice(0, -1))} and ${literal(entities.at(-1) as string)}`;
 }
 
 /** Units whose values often follow the seasons. A date is seldom chosen for its place in the year. */
@@ -250,55 +258,55 @@ export function describeSeasons(
 export function describePeriodComparison(
   comparison: PeriodComparison,
   changes: readonly ColumnChanges[],
-): string | undefined {
+): Notice | undefined {
   switch (comparison.kind) {
     case 'same':
       return;
     case 'shared':
       return comparison.from === comparison.to
-        ? `Start and end times differ, and ${comparison.from} is the only time with a value in every one, so they have no period in common to measure change over.`
-        : `Start and end times differ. Pass from ${comparison.from} and to ${comparison.to} to measure every change over the same period.`;
+        ? notice`Start and end times differ, and ${comparison.from} is the only time with a value in every one, so they have no period in common to measure change over.`
+        : notice`Start and end times differ. Pass from ${comparison.from} and to ${comparison.to} to measure every change over the same period.`;
     case 'none': {
       if (comparison.reason.kind === 'separate_columns') {
         const isComparable = changes.some(({ results }) => results.length > 1);
         const advice = isComparable ? ' To compare entities, name one of them in columns.' : '';
-        return `Start and end times differ, and no row has a value in more than one of these columns, so their changes have no period in common.${advice}`;
+        return notice`Start and end times differ, and no row has a value in more than one of these columns, so their changes have no period in common.${advice}`;
       }
       if (comparison.reason.kind === 'no_shared_end') {
-        return 'Start and end times differ, and there is no time at which every change could end, since one in a projection ends at a projected value. Leave out what does not overlap to compare the rest over one period.';
+        return notice`Start and end times differ, and there is no time at which every change could end, since one in a projection ends at a projected value. Leave out what does not overlap to compare the rest over one period.`;
       }
       const reason = explain(comparison.reason, seriesNamer(changes));
-      return `Start and end times differ, and no time has a value in every one. ${reason} Leave out what does not overlap to compare the rest over one period.`;
+      return notice`Start and end times differ, and no time has a value in every one. ${reason} Leave out what does not overlap to compare the rest over one period.`;
     }
   }
 }
 
 function explain(
   reason: Exclude<NoSharedTime, { kind: 'no_shared_end' | 'separate_columns' }>,
-  nameOf: (series: Series) => string,
-): string {
+  nameOf: (series: Series) => Notice,
+): Notice {
   switch (reason.kind) {
     case 'missing': {
       const others = reason.count - 1;
       const pairs = others === 1 ? 'pair' : 'pairs';
       const more =
         others === 0 ? '' : ` The same is true of ${others} other ${pairs} of entity and column.`;
-      return `${reason.series.entity} has no value for ${reason.series.column} in the period.${more}`;
+      return notice`${literal(reason.series.entity)} has no value for ${literal(reason.series.column)} in the period.${more}`;
     }
     case 'apart':
-      return `${nameOf(reason.earlier)} ends at ${reason.earlier.end}, before ${nameOf(reason.later)} starts at ${reason.later.start}.`;
+      return notice`${nameOf(reason.earlier)} ends at ${reason.earlier.end}, before ${nameOf(reason.later)} starts at ${reason.later.start}.`;
     case 'interleaved':
       return reason.other
-        ? `${nameOf(reason.series)} and ${nameOf(reason.other)} never have a value at the same time.`
-        : `${nameOf(reason.series)} has no value at the times the others share.`;
+        ? notice`${nameOf(reason.series)} and ${nameOf(reason.other)} never have a value at the same time.`
+        : notice`${nameOf(reason.series)} has no value at the times the others share.`;
   }
 }
 
 /** Names a series by what tells it from the others: its entity, its column or both. */
-function seriesNamer(changes: readonly ColumnChanges[]): (series: Series) => string {
+function seriesNamer(changes: readonly ColumnChanges[]): (series: Series) => Notice {
   if (changes.filter(({ results }) => results.length > 0).length === 1)
-    return ({ entity }) => entity;
+    return ({ entity }) => literal(entity);
   const entities = new Set(changes.flatMap(({ results }) => results.map(({ entity }) => entity)));
-  if (entities.size === 1) return ({ column }) => column;
-  return ({ column, entity }) => `${column} for ${entity}`;
+  if (entities.size === 1) return ({ column }) => literal(column);
+  return ({ column, entity }) => notice`${literal(column)} for ${literal(entity)}`;
 }

@@ -5,11 +5,17 @@
 
 import { tool, z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
-import { markdown } from '@cyanheads/mcp-ts-core/utils';
+import { escapeMarkdownInline, markdown } from '@cyanheads/mcp-ts-core/utils';
 import { toolSwitches } from '@/config/server-config.js';
 import { DATASET_RECOVERY } from '@/services/owid/dataset-errors.js';
 import { openCall } from '@/services/owid/owid-client.js';
-import { getSearchService, type IndicatorHit, MAX_HITS } from '@/services/owid/search-service.js';
+import {
+  getSearchService,
+  type IndicatorHit,
+  type IndicatorRelease,
+  type IndicatorSearchResult,
+  MAX_HITS,
+} from '@/services/owid/search-service.js';
 import { countInput } from '../count-input.js';
 import { code, labeled } from '../markdown-fields.js';
 import { noticeTrailer, setNotice } from '../notice.js';
@@ -24,14 +30,20 @@ const TOOL = 'globalstats_search_indicators';
 const WEAK_SCORE = 0.75;
 
 const limitInput = countInput(
-  { cap: MAX_HITS, default: 10, description: 'Indicators to return.', field: 'limit', tool: TOOL },
+  {
+    cap: MAX_HITS,
+    default: 10,
+    description: 'Indicator series to return.',
+    field: 'limit',
+    tool: TOOL,
+  },
   toolSwitches().clampLimits,
 );
 
 export const searchIndicatorsTool = tool(TOOL, {
   title: 'Search indicators',
   description:
-    "Search Our World in Data indicators by meaning. It reaches single data series that no chart shows, along with older versions of current ones. Each hit's dataset value works in the other globalstats tools. To find a published chart, or to filter by country or topic, use globalstats_search_charts.",
+    "Search Our World in Data indicators by meaning, returning one hit per data series with its other releases listed in otherReleases. It reaches single data series that no chart shows, along with older versions of current ones. Each hit's dataset value works in the other globalstats tools. To find a published chart, or to filter by country or topic, use globalstats_search_charts.",
   annotations: { readOnlyHint: true, openWorldHint: true, idempotentHint: true },
   input: z.object({
     query: searchText
@@ -60,18 +72,41 @@ export const searchIndicatorsTool = tool(TOOL, {
               .string()
               .optional()
               .describe(
-                "Where the indicator sits in the source's catalog. The date in it is the release, which tells apart versions with the same title.",
+                "Where the indicator sits in the source's catalog, including its release date. Other releases of the same series are listed in otherReleases.",
+              ),
+            otherReleases: z
+              .array(
+                z
+                  .object({
+                    dataset: z.string().describe('Pass this to the other globalstats tools.'),
+                    release: z.string().describe('Release date from the catalog path.'),
+                    title: z
+                      .string()
+                      .optional()
+                      .describe(
+                        'Title of this release, which can differ from the leading release.',
+                      ),
+                  })
+                  .describe('Another release of the same series.'),
+              )
+              .optional()
+              .describe(
+                'Other releases of the same indicator series, newest first. Absent when only one release matched.',
               ),
           })
           .describe('An indicator.'),
       )
-      .describe('Matching indicators, best match first.'),
+      .describe(
+        'Matching indicator series, best match first. Each leads with the newest release used by charts, or the newest release.',
+      ),
   }),
   enrichment: {
     truncated: z
       .boolean()
-      .describe('True when limit was reached, so more indicators probably match.'),
-    shown: z.number().describe('Indicators returned.'),
+      .describe(
+        'True when more series matched than limit, or when the search reached its 100-match ceiling.',
+      ),
+    shown: z.number().describe('Indicator series returned.'),
     cap: z.number().describe('The limit that was applied.'),
     notice: z.string().optional().describe('What to know about this result, or what to try next.'),
   },
@@ -94,17 +129,11 @@ export const searchIndicatorsTool = tool(TOOL, {
 
   async handler(input, ctx) {
     const { count: cap, notice } = limitInput.clamp(input.limit, ctx);
-    const hits = await getSearchService().searchIndicators(input.query, cap, openCall(ctx));
-    const truncated = hits.length >= cap;
-    ctx.enrich({ truncated, shown: hits.length, cap });
-    setNotice(ctx, [
-      notice,
-      describeMatches(hits),
-      truncated && cap === MAX_HITS
-        ? `${MAX_HITS} is the most one search returns, and there is no next page. Use a more specific query to find others.`
-        : undefined,
-    ]);
-    return { indicators: hits };
+    const result = await getSearchService().searchIndicators(input.query, cap, openCall(ctx));
+    const truncated = result.totalSeries > cap || result.rawCount >= MAX_HITS;
+    ctx.enrich({ truncated, shown: result.hits.length, cap });
+    setNotice(ctx, [notice, describeMatches(result.hits), describeTruncation(result, cap)]);
+    return { indicators: result.hits };
   },
 
   format: ({ indicators }) => {
@@ -121,12 +150,27 @@ export const searchIndicatorsTool = tool(TOOL, {
             labeled('Charts', indicator.chartCount),
             labeled('Popularity', indicator.popularity),
             labeled('Catalog path', indicator.catalogPath, code),
+            labeled(
+              'Other releases',
+              indicator.otherReleases?.length ? indicator.otherReleases : undefined,
+              formatOtherReleases,
+            ),
           ].flat(),
         );
     }
     return [{ type: 'text', text: text.build() }];
   },
 });
+
+function formatOtherReleases(releases: readonly IndicatorRelease[]): string {
+  return releases
+    .map(({ dataset, release, title }) =>
+      title === undefined
+        ? `${code(dataset)} (${escapeMarkdownInline(release)})`
+        : `${code(dataset)} (${escapeMarkdownInline(release)} — ${escapeMarkdownInline(title)})`,
+    )
+    .join('; ');
+}
 
 /** Warns when nothing came back, or when what did is no closer than unrelated text would be. */
 function describeMatches(hits: readonly IndicatorHit[]): string | undefined {
@@ -137,4 +181,22 @@ function describeMatches(hits: readonly IndicatorHit[]): string | undefined {
   const best = Math.max(...scores);
   if (scores.length === 0 || best >= WEAK_SCORE) return;
   return `The best match scores ${best.toFixed(2)}. Text unrelated to any indicator scores about this much, so check the titles before using one.`;
+}
+
+/** Explains why the result is cut off: more series behind a higher limit, or the 100-match ceiling. */
+function describeTruncation(
+  { hits, rawCount, totalSeries }: IndicatorSearchResult,
+  cap: number,
+): string | undefined {
+  if (totalSeries > cap) {
+    return rawCount >= MAX_HITS
+      ? `Showing ${hits.length} of ${totalSeries} series from the top ${MAX_HITS} matches. Raise limit to see the rest, or use a more specific query to find others.`
+      : `Showing ${hits.length} of ${totalSeries} matching series. Raise limit to see the rest.`;
+  }
+  if (rawCount >= MAX_HITS) {
+    return totalSeries < rawCount
+      ? `The search reached its ${MAX_HITS}-match ceiling (${totalSeries} series after grouping releases), and there is no next page. Use a more specific query to find others.`
+      : `${MAX_HITS} is the most one search returns, and there is no next page. Use a more specific query to find others.`;
+  }
+  return undefined;
 }

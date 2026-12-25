@@ -8,6 +8,7 @@ import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { runToolContract } from '@cyanheads/mcp-ts-core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { rankEntitiesTool } from '@/mcp-server/tools/definitions/rank-entities.tool.js';
+import { currentCountries } from '@/services/owid/regions.js';
 import {
   answer,
   noticeOf,
@@ -1234,7 +1235,7 @@ describe('a page', () => {
     [{ rank_by: 'growth' }],
     [{ order: 'desc' }],
     [{ group: 'regions' }],
-    [{ entities: Array(51).fill('France') }],
+    [{ entities: Array(501).fill('France') }],
   ])('is refused for %j before any request', async (input) => {
     const { error } = await refusal(rankEntitiesTool, { dataset: COWS, ...input });
     expect(error.code).toBe(JsonRpcErrorCode.InvalidParams);
@@ -1310,5 +1311,304 @@ describe('a note on comparability', () => {
     expect(ranking.rows[0]?.change).toBe(-24.552284367382526);
     // India has breaks in 2011 and 2022. The first is where the change starts.
     expect(ranking.annotations).toMatchObject([{ entities: ['India'], from: '2022', to: '2022' }]);
+  });
+});
+
+describe('qualifying columns when change_from has no values (#17) and notice code spans (#16)', () => {
+  const URBAN_EST = 'value__metric_popshare__location_type_urban_total__data_type_estimates';
+  const URBAN_PROJ =
+    'value__metric_popshare__location_type_urban_total__data_type_projections__projected';
+
+  it('names a same-unit observed column that cannot pair by title, with code spans in content[]', async () => {
+    serveCows(upstream(), ['Chad,TCD,1990,20,', 'Chad,TCD,2020,30,30', 'Chad,TCD,2030,,35'], {
+      columns: {
+        [URBAN_EST]: {
+          titleShort: 'Share of population living in urban areas',
+          unit: '%',
+        },
+        [URBAN_PROJ]: {
+          titleShort: 'Projected share of population living in urban areas',
+          unit: '%',
+        },
+      },
+    });
+    const out = await answer<RankingResult>(rankEntitiesTool, {
+      change_from: '1990',
+      column: URBAN_PROJ,
+      dataset: COWS,
+      rank_by: 'change',
+      time: '2030',
+    });
+    // #8 equal-title pairing stays unchanged: nobody is ranked.
+    expect(out.result).toMatchObject({ eligibleCount: 1, rankedCount: 0, rows: [] });
+    const notice = noticeOf(out);
+    expect(notice).toContain(
+      `No country has a value at 1990 to measure change from. The nearest time with values is 2020. Other columns have values at 1990 but can't start this change: ${URBAN_EST}. To compare, read both columns with globalstats_get_data.`,
+    );
+    const [, trailer = ''] = out.text.split('\n\n\n');
+    expect(trailer).toContain(
+      `Other columns have values at 1990 but can't start this change: \`${URBAN_EST}\`. To compare, read both columns with globalstats_get_data.`,
+    );
+    expect(trailer).not.toContain('\\_\\_');
+  });
+
+  it('excludes non-numeric, mismatched-unit, pinned, and startColumns columns, and lists multiple qualifiers', async () => {
+    serveCows(upstream(), ['Chad,TCD,1990,10,12,99,cat,5,2020,', 'Chad,TCD,2030,,,,,,2020,25'], {
+      columns: {
+        pop_alt__estimates: { titleShort: 'Population alt', unit: 'people' },
+        pop_hist: { titleShort: 'Population', unit: 'people' },
+        gdp: { titleShort: 'GDP', unit: 'international-$' },
+        note_text: { titleShort: 'Category', type: 'String', unit: '' },
+        pinned__in_2020: { titleShort: 'Pinned pop', unit: 'people' },
+        pinned__in_2020__original_year: { titleShort: 'Year', type: 'String', unit: '' },
+        pop_proj__projected: { titleShort: 'Population (projections)', unit: 'people' },
+      },
+    });
+    const out = await answer<RankingResult>(rankEntitiesTool, {
+      change_from: '1990',
+      column: 'pop_proj__projected',
+      dataset: COWS,
+      rank_by: 'change',
+      time: '2030',
+    });
+    const notice = noticeOf(out);
+    expect(notice).toContain(
+      "Other columns have values at 1990 but can't start this change: pop_alt__estimates, pop_hist. To compare, read both columns with globalstats_get_data.",
+    );
+    expect(notice).not.toContain('gdp');
+    expect(notice).not.toContain('note_text');
+    expect(notice).not.toContain('pinned__in_2020');
+    const [, trailer = ''] = out.text.split('\n\n\n');
+    expect(trailer).toContain('`pop_alt__estimates`, `pop_hist`.');
+    expect(trailer).not.toContain('\\_\\_');
+  });
+
+  it('matches two unitless columns and excludes shortUnit mismatch when unit is absent', async () => {
+    serveCows(upstream(), ['Chad,TCD,1990,1,2,3,', 'Chad,TCD,2030,,,,4'], {
+      columns: {
+        unitless_a: { shortUnit: '', titleShort: 'Index A', unit: '' },
+        short_pct: { shortUnit: '%', titleShort: 'Share A', unit: '' },
+        short_usd: { shortUnit: '$', titleShort: 'Dollar A', unit: '' },
+        target__projected: { shortUnit: '', titleShort: 'Target Index', unit: '' },
+      },
+    });
+    const unitless = await rankCows({
+      change_from: '1990',
+      column: 'target__projected',
+      rank_by: 'change',
+      time: '2030',
+    });
+    expect(unitless.notice).toContain("can't start this change: unitless_a.");
+    expect(unitless.notice).not.toContain('short_pct');
+    expect(unitless.notice).not.toContain('short_usd');
+  });
+
+  it('matches equal shortUnit when unit is absent and excludes unitless or differing shortUnit', async () => {
+    serveCows(upstream(), ['Chad,TCD,1990,1,2,3,', 'Chad,TCD,2030,,,,4'], {
+      columns: {
+        unitless_a: { shortUnit: '', titleShort: 'Index A', unit: '' },
+        short_pct: { shortUnit: '%', titleShort: 'Share A', unit: '' },
+        short_usd: { shortUnit: '$', titleShort: 'Dollar A', unit: '' },
+        target__projected: { shortUnit: '%', titleShort: 'Target Share', unit: '' },
+      },
+    });
+    const shortMatch = await rankCows({
+      change_from: '1990',
+      column: 'target__projected',
+      rank_by: 'change',
+      time: '2030',
+    });
+    expect(shortMatch.notice).toContain("can't start this change: short_pct.");
+    expect(shortMatch.notice).not.toContain('unitless_a');
+    expect(shortMatch.notice).not.toContain('short_usd');
+  });
+
+  it('omits the sentence when no other column qualifies, including when values exist only outside group/within', async () => {
+    serveCows(
+      upstream(),
+      ['World,OWID_WRL,1990,100,', 'Chad,TCD,2020,20,', 'Chad,TCD,2030,,30', 'Peru,PER,1990,50,'],
+      {
+        columns: {
+          est: { titleShort: 'Estimates', unit: '%' },
+          proj__projected: { titleShort: 'Projections', unit: '%' },
+        },
+      },
+    );
+    // In Africa, neither Chad nor any African country has a value in 1990 (only World and Peru do).
+    const africa = await rankCows({
+      change_from: '1990',
+      column: 'proj__projected',
+      rank_by: 'change',
+      time: '2030',
+      within: 'Africa',
+    });
+    expect(africa.notice).toContain(
+      'No country in Africa has a value at 1990 to measure change from.',
+    );
+    expect(africa.notice).not.toContain('Other columns');
+
+    // For countries globally, Peru (country) has a value in 1990, so est qualifies.
+    const countries = await rankCows({
+      change_from: '1990',
+      column: 'proj__projected',
+      rank_by: 'change',
+      time: '2030',
+    });
+    expect(countries.notice).toContain("can't start this change: est.");
+  });
+
+  it('excludes paired startColumns(ranked) and respects max_age_years span and phrasing', async () => {
+    serveCows(upstream(), ['Chad,TCD,1988,,15,', 'Chad,TCD,2000,20,,', 'Chad,TCD,2030,,,30'], {
+      columns: {
+        paired_obs: { titleShort: 'Herd', unit: 'cows' },
+        other_obs: { titleShort: 'Other Herd', unit: 'cows' },
+        herd__projected: { titleShort: 'Herd', unit: 'cows' },
+      },
+    });
+    // At 1990 with max_age_years=0, no column has a value -> sentence omitted.
+    const exact = await rankCows({
+      change_from: '1990',
+      column: 'herd__projected',
+      rank_by: 'change',
+      time: '2030',
+    });
+    expect(exact.notice).not.toContain('Other columns');
+
+    // max_age_years=3 reaches 1988 in other_obs, while paired_obs (in startColumns) is excluded.
+    const withAge = await rankCows({
+      change_from: '1990',
+      column: 'herd__projected',
+      max_age_years: 3,
+      rank_by: 'change',
+      time: '2030',
+    });
+    expect(withAge.notice).toContain(
+      "Other columns have values at 1990 or in the 3 years before it but can't start this change: other_obs. To compare, read both columns with globalstats_get_data.",
+    );
+    expect(withAge.notice).not.toContain('paired_obs');
+
+    // max_age_years=1 does not reach 1988 -> omitted.
+    const tooNarrow = await rankCows({
+      change_from: '1990',
+      column: 'herd__projected',
+      max_age_years: 1,
+      rank_by: 'change',
+      time: '2030',
+    });
+    expect(tooNarrow.notice).not.toContain('Other columns');
+  });
+
+  it('omits qualifying columns for a pinned ranked column with its own time axis', async () => {
+    serveChart(upstream(), Q2);
+    const pin = 'gdp_growth_from_previous_year__2020_q2__in_2020';
+    const ranking = await readRanking({
+      change_from: '2019',
+      column: pin,
+      dataset: Q2,
+      rank_by: 'change',
+      time: '2020',
+    });
+    expect(ranking.notice).toContain('No country has a value at 2019 to measure change from.');
+    expect(ranking.notice).not.toContain('Other columns');
+  });
+
+  it('keeps empty-time notice wording unchanged and renders code spans in content[] for empty time and own-times notices', async () => {
+    serveChart(upstream(), POPULATION);
+    const emptyTime = await answer<RankingResult>(rankEntitiesTool, {
+      dataset: POPULATION,
+      time: '2024',
+    });
+    const proj = 'population__sex_all__age_all__variant_medium__projected';
+    expect(noticeOf(emptyTime)).toContain(`Other columns do have values then: ${proj}.`);
+    const [, emptyTrailer = ''] = emptyTime.text.split('\n\n\n');
+    expect(emptyTrailer).toContain(`Other columns do have values then: \`${proj}\`.`);
+    expect(emptyTrailer).not.toContain('\\_\\_');
+
+    serveChart(upstream(), Q2);
+    const pin = 'gdp_growth_from_previous_year__2020_q2__in_2020';
+    const ownTimes = await answer<RankingResult>(rankEntitiesTool, {
+      column: pin,
+      dataset: Q2,
+    });
+    const [, ownTrailer = ''] = ownTimes.text.split('\n\n\n');
+    expect(ownTrailer).toContain(`The chart repeats each value of \`${pin}\` at times`);
+    expect(ownTrailer).not.toContain('\\_\\_');
+  });
+});
+
+describe('blank list items (#19) and over-cap place clamping (#15)', () => {
+  const PLACES = currentCountries.slice(0, 105).map(({ name }) => name);
+
+  it('drops blank and invisible items in entities without emitting blank unmatched entries', async () => {
+    serveCows(upstream(), HERDS);
+    const omitted = await rankCows();
+    for (const entities of [[''], ['  '], ['\u200b', ' \u00ad ']]) {
+      const ranked = await rankCows({ entities });
+      expect(ranked).toEqual(omitted);
+      expect(ranked.unmatched).toEqual([]);
+    }
+
+    const mixed = await rankCows({ entities: ['', '\u200b', 'Chad', '  '] });
+    expect(mixed.positions.map(({ entity }) => entity)).toEqual(['Chad']);
+    expect(mixed.unmatched).toEqual([]);
+  });
+
+  it('accepts 56 places without clamping and clamps >100 up to 500 with a code-spanned notice', async () => {
+    const rows = PLACES.map((name, index) => `${name},,2020,${index + 1}`);
+    serveCows(upstream(), rows);
+
+    const commonwealthSized = await answer<RankingResult>(rankEntitiesTool, {
+      dataset: COWS,
+      entities: PLACES.slice(0, 56),
+    });
+    expect(commonwealthSized.result.positions).toHaveLength(56);
+    expect(noticeOf(commonwealthSized) ?? '').not.toContain('above the maximum');
+
+    const exact = await answer<RankingResult>(rankEntitiesTool, {
+      dataset: COWS,
+      entities: ['', '\u200b', ...PLACES.slice(0, 100), '  ', ' \u00ad ', ''],
+    });
+    expect(exact.result.positions).toHaveLength(100);
+    expect(noticeOf(exact) ?? '').not.toContain('above the maximum');
+
+    const droppedName = PLACES[100] as string;
+    const clamped = await answer<RankingResult>(rankEntitiesTool, {
+      dataset: COWS,
+      entities: ['', ...PLACES.slice(0, 101), '  ', '\u200b', '\t', ' \u00ad '],
+    });
+    expect(clamped.result.positions).toHaveLength(100);
+    expect(clamped.result.positions.map(({ entity }) => entity)).not.toContain(droppedName);
+    const notice = noticeOf(clamped);
+    expect(notice).toContain('101');
+    expect(notice).toContain('100');
+    expect(notice).toContain(droppedName);
+    const [, trailer = ''] = clamped.text.split('\n\n\n');
+    expect(trailer).toContain(`\`${droppedName}\``);
+    expect(trailer).not.toContain('&#32;');
+  });
+
+  it('enforces the 100-place cap at schema level when GLOBALSTATS_CLAMP_LIMITS=false', async () => {
+    vi.resetModules();
+    vi.stubEnv('GLOBALSTATS_CLAMP_LIMITS', 'false');
+    try {
+      const strict = await import('@/mcp-server/tools/definitions/rank-entities.tool.js');
+      const refused = await runToolContract(strict.rankEntitiesTool, {
+        dataset: COWS,
+        entities: PLACES.slice(0, 101),
+      });
+      expect(refused.structuredContent).toMatchObject({
+        error: { code: JsonRpcErrorCode.InvalidParams },
+      });
+      expect(upstream().requests).toHaveLength(0);
+      expect(
+        strict.rankEntitiesTool.input.safeParse({
+          dataset: COWS,
+          entities: ['', '\u200b', ...PLACES.slice(0, 100)],
+        }).success,
+      ).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 });

@@ -8,6 +8,7 @@ import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { logger } from '@cyanheads/mcp-ts-core/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OwidClient } from '@/services/owid/owid-client.js';
+import { currentCountries } from '@/services/owid/regions.js';
 import { type ChartSearch, SearchService } from '@/services/owid/search-service.js';
 import { FakeUpstream, json, type Reply, silence, status } from '../../helpers/fake-upstream.js';
 import {
@@ -95,6 +96,7 @@ describe('a chart search', () => {
     const { hits, ...found } = await done(search({ query: 'measles' }));
     expect(found).toEqual({
       countries: [],
+      droppedCountries: [],
       omittedCount: 0,
       pageCount: 1,
       totalCount: 25,
@@ -383,6 +385,98 @@ describe('the countries of a search', () => {
     const { hits } = await done(search({ countries: ['ember-region'] }));
     expect(hits[0]?.matchedCountries).toEqual(['Ember\u2013region']);
   });
+
+  describe('over the 50-name upstream limit (#15)', () => {
+    const CODES = currentCountries.slice(0, 55).map(({ code }) => code);
+
+    it('keeps whole caller items up to 50 translated names without half-splitting aliases or tilde pairs', async () => {
+      const euOverflow = await done(search({ countries: [...CODES.slice(0, 49), 'EU'] }));
+      expect(euOverflow.countries).toHaveLength(49);
+      expect(euOverflow.droppedCountries).toEqual(['EU']);
+      expect(sentParameters()[0]?.countries?.split('~')).toHaveLength(49);
+
+      const exactWithEu = await done(search({ countries: [...CODES.slice(0, 48), 'EU', 'OECD'] }));
+      expect(exactWithEu.countries).toHaveLength(50);
+      expect(exactWithEu.droppedCountries).toEqual(['OECD']);
+      expect(exactWithEu.countries.map(({ name }) => name)).toContain('European Union (27)');
+      expect(exactWithEu.countries.map(({ name }) => name)).toContain('EU');
+
+      const tildePair = `${CODES[49]}~${CODES[50]}`;
+      const tildeOverflow = await done(search({ countries: [...CODES.slice(0, 49), tildePair] }));
+      expect(tildeOverflow.countries).toHaveLength(49);
+      expect(tildeOverflow.droppedCountries).toEqual([tildePair]);
+    });
+
+    it('does not count duplicate caller items against the 50-name cap', async () => {
+      const found = await done(
+        search({ countries: [...CODES.slice(0, 50), CODES[0] as string, CODES[1] as string] }),
+      );
+      expect(found.countries).toHaveLength(50);
+      expect(found.droppedCountries).toEqual([]);
+
+      // When European Union (27) is already present, EU adds only 1 new name and fits at slot 50.
+      const sharedAlias = await done(
+        search({ countries: [...CODES.slice(0, 48), 'European Union (27)', 'EU'] }),
+      );
+      expect(sharedAlias.countries).toHaveLength(50);
+      expect(sharedAlias.droppedCountries).toEqual([]);
+
+      // A duplicate of an already-kept item after overflow is not reported as dropped.
+      const dupAfterOverflow = await done(
+        search({ countries: [...CODES.slice(0, 49), 'EU', CODES[0] as string] }),
+      );
+      expect(dupAfterOverflow.countries).toHaveLength(49);
+      expect(dupAfterOverflow.droppedCountries).toEqual(['EU']);
+
+      // A repeated dropped item after overflow is named only once.
+      const dupDropped = await done(
+        search({ countries: [...CODES.slice(0, 49), 'EU', 'EU', 'eu'] }),
+      );
+      expect(dupDropped.countries).toHaveLength(49);
+      expect(dupDropped.droppedCountries).toEqual(['EU']);
+    });
+
+    it('throws too_many_countries instead of running an unfiltered search when a single item exceeds 50 names', async () => {
+      const fiftyOneTwoLetter = currentCountries
+        .map(({ isoAlpha2 }) => isoAlpha2)
+        .filter((code): code is string => code !== undefined)
+        .slice(0, 51)
+        .join('~');
+      const error = await failed(search({ countries: [fiftyOneTwoLetter] }));
+      expect(error).toMatchObject({
+        code: JsonRpcErrorCode.ValidationError,
+        data: { reason: 'too_many_countries', requireAllCountries: false, translatedCount: 51 },
+      });
+      expect(upstream.requests).toHaveLength(0);
+    });
+
+    it('throws too_many_countries when requireAllCountries is true or clamping is off', async () => {
+      const reqAll = await failed(
+        search({ countries: [...CODES.slice(0, 50), 'EU'], requireAllCountries: true }),
+      );
+      expect(reqAll).toMatchObject({
+        code: JsonRpcErrorCode.ValidationError,
+        data: { reason: 'too_many_countries', requireAllCountries: true, translatedCount: 51 },
+      });
+      expect(upstream.requests).toHaveLength(0);
+
+      const strict = await failed(
+        search({ clampCountries: false, countries: [...CODES.slice(0, 49), 'EU'] }),
+      );
+      expect(strict).toMatchObject({
+        code: JsonRpcErrorCode.ValidationError,
+        data: { reason: 'too_many_countries', requireAllCountries: false, translatedCount: 51 },
+      });
+      expect(upstream.requests).toHaveLength(0);
+
+      const unknownAmongMany = await failed(search({ countries: [...CODES.slice(0, 51), 'ZZZ'] }));
+      expect(unknownAmongMany).toMatchObject({
+        code: JsonRpcErrorCode.ValidationError,
+        data: { codes: ['ZZZ'], reason: 'unknown_country' },
+      });
+      expect(upstream.requests).toHaveLength(0);
+    });
+  });
 });
 
 describe('the topic of a search', () => {
@@ -454,15 +548,21 @@ describe('the topic of a search', () => {
 });
 
 describe('an indicator search', () => {
-  it('asks the search host for a number of hits', async () => {
-    await done(service.searchIndicators('child mortality & sex', 3, newCall()));
+  it('always asks the search host for 100 raw hits and slices to limit', async () => {
+    const found = await done(service.searchIndicators('child mortality & sex', 2, newCall()));
     const [request] = upstream.requests;
     expect(request?.url.origin).toBe('https://search.owid.io');
-    expect(sentParameters()).toEqual([{ limit: '3', q: 'child mortality & sex' }]);
+    expect(sentParameters()).toEqual([{ limit: '100', q: 'child mortality & sex' }]);
+    expect(found.rawCount).toBe(3);
+    expect(found.totalSeries).toBe(3);
+    expect(found.hits).toHaveLength(2);
   });
 
   it('reads each hit with its score unchanged, and leaves out what is blank', async () => {
-    const hits = await done(service.searchIndicators('child mortality', 3, newCall()));
+    const { hits, rawCount, totalSeries } = await done(
+      service.searchIndicators('child mortality', 3, newCall()),
+    );
+    expect({ rawCount, totalSeries }).toEqual({ rawCount: 3, totalSeries: 3 });
     expect(hits).toHaveLength(3);
     expect(hits[1]).toEqual({
       catalogPath:
@@ -480,18 +580,363 @@ describe('an indicator search', () => {
       description: undefined,
       popularity: 0,
     });
+    expect(hits[0]).not.toHaveProperty('otherReleases');
   });
 
   it('takes the glossary links out of a description', async () => {
     upstream.on(INDICATORS, jsonFixture('indicator-search-glossary.json'));
-    const [hit] = await done(service.searchIndicators('solar', 1, newCall()));
+    const {
+      hits: [hit],
+    } = await done(service.searchIndicators('solar', 1, newCall()));
     expect(hit?.description).toBe('Measured as a percentage of total energy supply.');
   });
 
   it('takes a hit with only an ID', async () => {
     upstream.on(INDICATORS, json({ results: [{ indicator_id: 7, title: null }] }));
-    const hits = await done(service.searchIndicators('x', 1, newCall()));
+    const { hits, rawCount, totalSeries } = await done(service.searchIndicators('x', 1, newCall()));
+    expect({ rawCount, totalSeries }).toEqual({ rawCount: 1, totalSeries: 1 });
     expect(JSON.parse(JSON.stringify(hits))).toEqual([{ dataset: 'indicator:7' }]);
+  });
+
+  it('returns empty counts when the upstream returns no hits', async () => {
+    upstream.on(INDICATORS, json({ results: [] }));
+    const found = await done(service.searchIndicators('nothing', 10, newCall()));
+    expect(found).toEqual({ hits: [], rawCount: 0, totalSeries: 0 });
+  });
+
+  it('always fetches 100 raw hits and prefers the newest charted release while keeping best-match rank and leader score', async () => {
+    upstream.on(
+      INDICATORS,
+      json({
+        results: [
+          {
+            catalog_path:
+              'grapher/un/2025-04-25/long_run_child_mortality/long_run_child_mortality#child_mortality_rate_full',
+            indicator_id: 1027764,
+            n_charts: 0,
+            score: 0.9088696837425232,
+            title: 'Child mortality rate (full)',
+          },
+          {
+            catalog_path: 'grapher/un/2024-07-08/maternal_mortality/maternal_mortality#mmr',
+            indicator_id: 959827,
+            n_charts: 8,
+            score: 0.8737853765487671,
+            title: 'Estimated maternal mortality ratio',
+          },
+          {
+            catalog_path: 'grapher/un/2025-08-29/maternal_mortality/maternal_mortality#mmr',
+            indicator_id: 1104683,
+            n_charts: 0,
+            score: 0.8737853765487671,
+            title: 'Estimated maternal mortality ratio',
+          },
+          {
+            catalog_path:
+              'grapher/un/2026-06-09/long_run_child_mortality/long_run_child_mortality#child_mortality_rate_full',
+            indicator_id: 1271834,
+            n_charts: 1,
+            score: 0.8991069197654724,
+            title: 'Child mortality rate (full)',
+          },
+        ],
+      }),
+    );
+
+    const found = await done(service.searchIndicators('mortality', 2, newCall()));
+    expect(sentParameters()).toEqual([{ limit: '100', q: 'mortality' }]);
+    expect(found.rawCount).toBe(4);
+    expect(found.totalSeries).toBe(2);
+    expect(found.hits.map(({ dataset }) => dataset)).toEqual([
+      'indicator:1271834',
+      'indicator:959827',
+    ]);
+    expect(found.hits[0]?.score).toBe(0.8991069197654724);
+    expect(found.hits[0]?.otherReleases).toEqual([
+      {
+        dataset: 'indicator:1027764',
+        release: '2025-04-25',
+        title: 'Child mortality rate (full)',
+      },
+    ]);
+    expect(found.hits[1]?.otherReleases).toEqual([
+      {
+        dataset: 'indicator:1104683',
+        release: '2025-08-29',
+        title: 'Estimated maternal mortality ratio',
+      },
+    ]);
+  });
+
+  it('preserves title changes across releases and picks newest charted over older charted', async () => {
+    upstream.on(
+      INDICATORS,
+      json({
+        results: [
+          {
+            catalog_path: 'grapher/worldbank_wdi/2025-01-24/wdi/wdi#ny_gdp_pcap_pp_kd',
+            indicator_id: 1008370,
+            n_charts: 0,
+            score: 0.913684606552124,
+            title: 'GDP per capita, PPP (constant 2021 international $)',
+          },
+          {
+            catalog_path: 'grapher/worldbank_wdi/2025-09-08/wdi/wdi#ny_gdp_pcap_pp_kd',
+            indicator_id: 1107059,
+            n_charts: 0,
+            score: 0.913684606552124,
+            title: 'GDP per capita, PPP (constant 2021 international $)',
+          },
+          {
+            catalog_path: 'grapher/worldbank_wdi/2026-01-29/wdi/wdi#ny_gdp_pcap_pp_kd',
+            indicator_id: 1144914,
+            n_charts: 0,
+            score: 0.913684606552124,
+            title: 'GDP per capita, PPP (constant 2021 international $)',
+          },
+          {
+            catalog_path: 'grapher/worldbank_wdi/2026-02-27/wdi/wdi#ny_gdp_pcap_pp_kd',
+            indicator_id: 1204826,
+            n_charts: 3,
+            score: 0.913684606552124,
+            title: 'GDP per capita, PPP (constant 2021 international $)',
+          },
+          {
+            catalog_path: 'grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_pcap_pp_kd',
+            indicator_id: 1294305,
+            n_charts: 179,
+            score: 0.913684606552124,
+            title: 'GDP per capita, PPP (constant 2021 international $)',
+          },
+          {
+            catalog_path: 'grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_pcap_pp_kd',
+            indicator_id: 905490,
+            n_charts: 0,
+            score: 0.89029860496521,
+            title: 'GDP per capita, PPP (constant 2017 international $)',
+          },
+        ],
+      }),
+    );
+
+    const { hits, rawCount, totalSeries } = await done(
+      service.searchIndicators('GDP per capita PPP', 10, newCall()),
+    );
+    expect({ rawCount, totalSeries }).toEqual({ rawCount: 6, totalSeries: 1 });
+    expect(hits[0]).toMatchObject({
+      catalogPath: 'grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_pcap_pp_kd',
+      chartCount: 179,
+      dataset: 'indicator:1294305',
+      title: 'GDP per capita, PPP (constant 2021 international $)',
+      otherReleases: [
+        {
+          dataset: 'indicator:1204826',
+          release: '2026-02-27',
+          title: 'GDP per capita, PPP (constant 2021 international $)',
+        },
+        {
+          dataset: 'indicator:1144914',
+          release: '2026-01-29',
+          title: 'GDP per capita, PPP (constant 2021 international $)',
+        },
+        {
+          dataset: 'indicator:1107059',
+          release: '2025-09-08',
+          title: 'GDP per capita, PPP (constant 2021 international $)',
+        },
+        {
+          dataset: 'indicator:1008370',
+          release: '2025-01-24',
+          title: 'GDP per capita, PPP (constant 2021 international $)',
+        },
+        {
+          dataset: 'indicator:905490',
+          release: '2024-05-20',
+          title: 'GDP per capita, PPP (constant 2017 international $)',
+        },
+      ],
+    });
+  });
+
+  it('groups YYYY, YYYY-MM, and YYYY-MM-DD releases, omits missing titles on otherReleases, and breaks same-date ties by chartCount then rank', async () => {
+    upstream.on(
+      INDICATORS,
+      json({
+        results: [
+          {
+            catalog_path: 'grapher/emissions/2018/co2/co2#total',
+            indicator_id: 101,
+            n_charts: 0,
+            score: 0.95,
+            title: null,
+          },
+          {
+            catalog_path: 'grapher/emissions/2020-06/co2/co2#total',
+            indicator_id: 102,
+            n_charts: 0,
+            score: 0.94,
+            title: 'CO2 2020-06',
+          },
+          {
+            catalog_path: 'grapher/emissions/2020-06-15/co2/co2#total',
+            indicator_id: 103,
+            n_charts: 0,
+            score: 0.93,
+            title: 'CO2 2020-06-15 first',
+          },
+          {
+            catalog_path: 'grapher/emissions/2020-06-15/co2/co2#total',
+            indicator_id: 104,
+            n_charts: 0,
+            score: 0.92,
+            title: 'CO2 2020-06-15 second',
+          },
+          {
+            catalog_path: 'grapher/emissions/2020-06/co2/co2#total',
+            indicator_id: 105,
+            n_charts: 0,
+            score: 0.91,
+            title: '',
+          },
+          // Same date with different chart counts: higher chartCount wins.
+          {
+            catalog_path: 'grapher/un/2025-01-01/pop/pop#total',
+            indicator_id: 201,
+            n_charts: 2,
+            score: 0.9,
+            title: 'Pop A',
+          },
+          {
+            catalog_path: 'grapher/un/2025-01-01/pop/pop#total',
+            indicator_id: 202,
+            n_charts: 7,
+            score: 0.89,
+            title: 'Pop B',
+          },
+          {
+            catalog_path: 'grapher/un/2025-01-01/pop/pop#total',
+            indicator_id: 203,
+            n_charts: 4,
+            score: 0.88,
+            title: 'Pop C',
+          },
+        ],
+      }),
+    );
+
+    const { hits, rawCount, totalSeries } = await done(
+      service.searchIndicators('co2', 10, newCall()),
+    );
+    expect({ rawCount, totalSeries }).toEqual({ rawCount: 8, totalSeries: 2 });
+    expect(hits[0]).toMatchObject({
+      dataset: 'indicator:103',
+      otherReleases: [
+        { dataset: 'indicator:104', release: '2020-06-15', title: 'CO2 2020-06-15 second' },
+        { dataset: 'indicator:102', release: '2020-06', title: 'CO2 2020-06' },
+        { dataset: 'indicator:105', release: '2020-06' },
+        { dataset: 'indicator:101', release: '2018' },
+      ],
+    });
+    expect(hits[0]?.otherReleases?.[2]).not.toHaveProperty('title');
+    expect(hits[0]?.otherReleases?.[3]).not.toHaveProperty('title');
+
+    expect(hits[1]).toMatchObject({
+      chartCount: 7,
+      dataset: 'indicator:202',
+      otherReleases: [
+        { dataset: 'indicator:203', release: '2025-01-01', title: 'Pop C' },
+        { dataset: 'indicator:201', release: '2025-01-01', title: 'Pop A' },
+      ],
+    });
+  });
+
+  it('keeps latest, non-date versions, short paths, missing catalogPath, and distinct namespaces ungrouped', async () => {
+    upstream.on(
+      INDICATORS,
+      json({
+        results: [
+          {
+            catalog_path: 'grapher/fasttrack/latest/loss/loss#rate',
+            indicator_id: 811125,
+            n_charts: 0,
+            score: 0.95,
+            title: 'Fasttrack latest A',
+          },
+          {
+            catalog_path: 'grapher/fasttrack/latest/loss/loss#rate',
+            indicator_id: 811126,
+            n_charts: 1,
+            score: 0.94,
+            title: 'Fasttrack latest B',
+          },
+          {
+            catalog_path: 'grapher/un/2026-12-07/undp_hdr/undp_hdr#mmr',
+            indicator_id: 1366526,
+            n_charts: 0,
+            score: 0.91,
+            title: 'Maternal mortality ratio (UNDP)',
+          },
+          {
+            catalog_path:
+              'grapher/maternal_mortality/2025-09-02/maternal_mortality/maternal_mortality#mmr',
+            indicator_id: 1104688,
+            n_charts: 0,
+            score: 0.9,
+            title: 'Maternal mortality ratio',
+          },
+          {
+            catalog_path: 'grapher/un/2025-08-29/maternal_mortality/maternal_mortality#mmr',
+            indicator_id: 1104683,
+            n_charts: 0,
+            score: 0.89,
+            title: 'Estimated maternal mortality ratio',
+          },
+          {
+            catalog_path: 'grapher/short/2025-01-01',
+            indicator_id: 501,
+            n_charts: 0,
+            score: 0.88,
+            title: 'Too few segments',
+          },
+          {
+            catalog_path: 'grapher/short/2025-01-01/',
+            indicator_id: 502,
+            n_charts: 0,
+            score: 0.87,
+            title: 'Empty suffix',
+          },
+          {
+            indicator_id: 503,
+            n_charts: 0,
+            score: 0.86,
+            title: 'No catalog path',
+          },
+          {
+            indicator_id: 504,
+            n_charts: 0,
+            score: 0.85,
+            title: 'Second without catalog path',
+          },
+        ],
+      }),
+    );
+
+    const { hits, rawCount, totalSeries } = await done(
+      service.searchIndicators('maternal', 20, newCall()),
+    );
+    expect({ rawCount, totalSeries }).toEqual({ rawCount: 9, totalSeries: 9 });
+    expect(hits.map(({ dataset }) => dataset)).toEqual([
+      'indicator:811125',
+      'indicator:811126',
+      'indicator:1366526',
+      'indicator:1104688',
+      'indicator:1104683',
+      'indicator:501',
+      'indicator:502',
+      'indicator:503',
+      'indicator:504',
+    ]);
+    for (const hit of hits) expect(hit).not.toHaveProperty('otherReleases');
   });
 });
 

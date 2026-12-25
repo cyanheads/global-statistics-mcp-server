@@ -4,11 +4,13 @@
  * @module tests/mcp-server/tools/definitions/search-charts.tool.test
  */
 
+import { z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { runToolContract } from '@cyanheads/mcp-ts-core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { searchChartsTool } from '@/mcp-server/tools/definitions/search-charts.tool.js';
 import { OwidClient } from '@/services/owid/owid-client.js';
+import { currentCountries } from '@/services/owid/regions.js';
 import { type ChartHit, initSearchService } from '@/services/owid/search-service.js';
 import type { ErrorResult } from '../../../helpers/error-result.js';
 import { FakeUpstream, json, type Reply, status } from '../../../helpers/fake-upstream.js';
@@ -245,7 +247,7 @@ describe('the input', () => {
     [{ page: 0.5 }],
     [{ limit: 0 }],
     [{ limit: 2.5 }],
-    [{ countries: Array(51).fill('France') }],
+    [{ countries: Array(501).fill('France') }],
     [{ countries: ['x'.repeat(201)] }],
   ])('refuses %j before any request', async (input) => {
     const { error } = await refuse(input);
@@ -542,5 +544,165 @@ describe('an error', () => {
     const { error, text } = await refuse({ query: 'x' });
     expect(error.code).toBe(JsonRpcErrorCode.ServiceUnavailable);
     expect(text).not.toContain('secret');
+  });
+});
+
+describe('punctuation-only query guard (#18)', () => {
+  it.each(['!!!', '...', '—', '---', '?!'])(
+    'rejects punctuation-only query %j before any upstream request',
+    async (query) => {
+      const { error, text } = await refuse({ query });
+      expect(error.code).toBe(JsonRpcErrorCode.InvalidParams);
+      expect(error.message).toContain('Expected some words to look for');
+      expect(text).toContain('Expected some words to look for');
+      expect(upstream.requests).toHaveLength(0);
+    },
+  );
+
+  it.each(['$', '%', '‰', '€', '£', '°C', '1.5°C', 'CO₂', '2024', '中国', '日本語'])(
+    'accepts meaningful symbol or non-Latin query %j',
+    async (query) => {
+      await find({ query });
+      expect(sent().q).toBe(query);
+    },
+  );
+
+  it('keeps over-500-char punctuation reporting only too_big and emits clean JSON Schema', () => {
+    const issues = searchChartsTool.input.safeParse({ query: '!'.repeat(501) }).error?.issues ?? [];
+    expect(issues.map(({ code }) => code)).toEqual(['too_big']);
+
+    const schema = z.toJSONSchema(searchChartsTool.input, { io: 'input' }) as {
+      properties?: { query?: { maxLength?: number; pattern?: string; type?: string } };
+    };
+    expect(schema.properties?.query).toMatchObject({ maxLength: 500, type: 'string' });
+    expect(schema.properties?.query?.pattern).toBeUndefined();
+    expect(JSON.stringify(schema.properties?.query)).not.toContain('\\p{');
+  });
+});
+
+describe('post-translation country clamping (#15) and notice code spans (#16)', () => {
+  const CODES = currentCountries.slice(0, 55).map(({ code }) => code);
+
+  it('clamps 49 codes + EU atomically to 49 names and names EU in a code span', async () => {
+    const result = await find({ countries: [...CODES.slice(0, 49), 'EU'] });
+    expect(result.found.effectiveCountries).toHaveLength(49);
+    expect(result.found.effectiveCountries).not.toContain('European Union (27)');
+    expect(result.found.effectiveCountries).not.toContain('EU');
+    const notice = noticeOf(result);
+    expect(notice).toContain('EU');
+    expect(notice).toContain('49');
+    const [, trailer = ''] = result.text.split('\n\n\n');
+    expect(trailer).toContain('`EU`');
+    expect(trailer).not.toContain('&#32;');
+  });
+
+  it('clamps 51 distinct codes to 50 and does not clamp 50 distinct + duplicates + blanks', async () => {
+    const padded = await find({
+      countries: ['', '  ', '\u200b', ...CODES.slice(0, 50), CODES[0] as string, ' \u00ad '],
+      require_all_countries: true,
+    });
+    expect(padded.found.effectiveCountries).toHaveLength(50);
+    expect(noticeOf(padded)).toBeUndefined();
+
+    const droppedCode = CODES[50] as string;
+    const clamped = await find({ countries: ['', ...CODES.slice(0, 51), '  '] });
+    expect(clamped.found.effectiveCountries).toHaveLength(50);
+    const notice = noticeOf(clamped);
+    expect(notice).toContain('50 country names were searched');
+    expect(notice).toContain(droppedCode);
+    const [, trailer = ''] = clamped.text.split('\n\n\n');
+    expect(trailer).toContain(`\`${droppedCode}\``);
+  });
+
+  it('keeps 49 codes + EU at 50 names when require_all_countries is true, and rejects 50 codes + EU', async () => {
+    const fits = await find({
+      countries: [...CODES.slice(0, 49), 'EU'],
+      require_all_countries: true,
+    });
+    expect(fits.found.effectiveCountries).toHaveLength(50);
+    expect(fits.found.effectiveCountries).toContain('European Union (27)');
+    expect(noticeOf(fits)).toBeUndefined();
+
+    upstream.requests.length = 0;
+    const { error, text } = await refuse({
+      countries: [...CODES.slice(0, 50), 'EU'],
+      require_all_countries: true,
+    });
+    expect(error).toMatchObject({
+      code: JsonRpcErrorCode.ValidationError,
+      data: {
+        reason: 'too_many_countries',
+        recovery: {
+          hint: expect.stringContaining('require_all_countries'),
+        },
+      },
+    });
+    expect(error.message).toContain('51');
+    expect(text).toContain('require_all_countries');
+    expect(upstream.requests).toHaveLength(0);
+  });
+
+  it('rejects post-translation overflow when GLOBALSTATS_CLAMP_LIMITS=false', async () => {
+    vi.resetModules();
+    vi.stubEnv('GLOBALSTATS_CLAMP_LIMITS', 'false');
+    try {
+      const strict = await import('@/mcp-server/tools/definitions/search-charts.tool.js');
+      const { initSearchService: initStrict } = await import('@/services/owid/search-service.js');
+      const { OwidClient: StrictClient } = await import('@/services/owid/owid-client.js');
+      initStrict(new StrictClient({ version: '1.2.3' }));
+
+      const overSchema = await runToolContract(strict.searchChartsTool, {
+        countries: CODES.slice(0, 51),
+      });
+      expect(overSchema.structuredContent).toMatchObject({
+        error: { code: JsonRpcErrorCode.InvalidParams },
+      });
+
+      const overTranslated = await runToolContract(strict.searchChartsTool, {
+        countries: [...CODES.slice(0, 49), 'EU'],
+      });
+      expect(overTranslated.structuredContent).toMatchObject({
+        error: {
+          code: JsonRpcErrorCode.ValidationError,
+          data: { reason: 'too_many_countries' },
+        },
+      });
+      const strictError = strict.searchChartsTool.errors?.find(
+        ({ reason }) => reason === 'too_many_countries',
+      );
+      expect(strictError?.recovery).not.toContain('require_all_countries');
+      expect(upstream.requests).toHaveLength(0);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+
+  it('renders topic, countries, suggestions, and places as code spans in content[] (#16)', async () => {
+    upstream.on(PATH, nothing);
+    const empty = await find({
+      countries: ['France', 'Germny', 'bad__name'],
+      topic: '*Energy* [now]',
+    });
+    const emptyNotice = noticeOf(empty) as string;
+    const [, emptyTrailer = ''] = empty.text.split('\n\n\n');
+    expect(emptyTrailer).toContain('`*Energy* [now]`');
+    expect(emptyTrailer).toContain('`France`; `Germny`; `bad__name`');
+    expect(emptyTrailer).toContain('`Germny` (did you mean `Germany`?)');
+    expect(emptyTrailer).not.toContain('\\_\\_');
+    expect(emptyTrailer).not.toContain('&#32;');
+    expect(readText(emptyTrailer.replace(/^> /gm, ''))).toContain(emptyNotice);
+
+    upstream.on(PATH, page({}, [hit('a', ['France'])]));
+    const unmatched = await find({
+      countries: ['France', 'Germny'],
+      query: 'life expectancy Japan',
+    });
+    const unmatchedNotice = noticeOf(unmatched) as string;
+    const [, unmatchedTrailer = ''] = unmatched.text.split('\n\n\n');
+    expect(unmatchedTrailer).toContain('by `Japan`, pass it in countries instead.');
+    expect(unmatchedTrailer).toContain('`Germny` (did you mean `Germany`?)');
+    expect(unmatchedTrailer).not.toContain('&#32;');
+    expect(readText(unmatchedTrailer.replace(/^> /gm, ''))).toContain(unmatchedNotice);
   });
 });

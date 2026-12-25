@@ -9,7 +9,11 @@ import { runToolContract } from '@cyanheads/mcp-ts-core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { searchIndicatorsTool } from '@/mcp-server/tools/definitions/search-indicators.tool.js';
 import { OwidClient } from '@/services/owid/owid-client.js';
-import { type IndicatorHit, initSearchService } from '@/services/owid/search-service.js';
+import {
+  type IndicatorHit,
+  type IndicatorRelease,
+  initSearchService,
+} from '@/services/owid/search-service.js';
 import type { ErrorResult } from '../../../helpers/error-result.js';
 import { FakeUpstream, json, type Reply, status } from '../../../helpers/fake-upstream.js';
 import { readSections, readText, textOf } from '../../../helpers/markdown-reader.js';
@@ -85,10 +89,19 @@ const LABELS: Readonly<Record<Exclude<keyof IndicatorHit, 'dataset'>, string>> =
   catalogPath: 'Catalog path',
   chartCount: 'Charts',
   description: 'Description',
+  otherReleases: 'Other releases',
   popularity: 'Popularity',
   score: 'Score',
   title: 'Title',
 };
+
+function formatExpectedReleases(releases: readonly IndicatorRelease[]): string {
+  return releases
+    .map(({ dataset, release, title }) =>
+      title === undefined ? `${dataset} (${release})` : `${dataset} (${release} — ${title})`,
+    )
+    .join('; ');
+}
 
 /** Every field of every hit is in its own section of the text, and nothing else is. */
 function expectSameHits(indicators: readonly IndicatorHit[], text: string): void {
@@ -99,7 +112,9 @@ function expectSameHits(indicators: readonly IndicatorHit[], text: string): void
   for (const [index, { dataset: _, ...fields }] of indicators.entries()) {
     const expected = Object.entries(fields).map(([name, value]) => [
       LABELS[name as keyof typeof LABELS],
-      String(value),
+      name === 'otherReleases'
+        ? formatExpectedReleases(value as readonly IndicatorRelease[])
+        : String(value),
     ]);
     expect(sections[index]?.fields).toEqual(Object.fromEntries(expected));
   }
@@ -166,17 +181,31 @@ describe('a page of indicators', () => {
 });
 
 describe('the limit', () => {
-  it('is 10 unless given', async () => {
-    await find();
-    await find({ limit: 3 });
-    expect(upstream.requests.map(({ url }) => url.searchParams.get('limit'))).toEqual(['10', '3']);
+  it('is 10 unless given, while always requesting 100 raw hits upstream', async () => {
+    upstream.on(PATH, hits(12));
+    const first = await find();
+    const second = await find({ limit: 3 });
+    expect(first.found).toMatchObject({ cap: 10, shown: 10, truncated: true });
+    expect(second.found).toMatchObject({ cap: 3, shown: 3, truncated: true });
+    expect(upstream.requests.map(({ url }) => url.searchParams.get('limit'))).toEqual([
+      '100',
+      '100',
+    ]);
   });
 
-  it('when reached marks the page as cut off, with no more to say below 100', async () => {
+  it('is not truncated when all series fit and fewer than 100 raw hits came back', async () => {
+    const result = await find({ limit: 3 });
+    expect(result.found).toMatchObject({ cap: 3, shown: 3, truncated: false });
+    expect(result.text).toContain('**Limit reached:** false');
+    expect(noticeOf(result)).toBeUndefined();
+  });
+
+  it('when more series exist than limit marks truncated and counts matching series', async () => {
+    upstream.on(PATH, hits(8));
     const result = await find({ limit: 3 });
     expect(result.found).toMatchObject({ cap: 3, shown: 3, truncated: true });
     expect(result.text).toContain('**Limit reached:** true');
-    expect(noticeOf(result)).toBeUndefined();
+    expect(noticeOf(result)).toBe('Showing 3 of 8 matching series. Raise limit to see the rest.');
   });
 
   it('when reached at 100 says to refine the query, and offers no next page', async () => {
@@ -259,5 +288,204 @@ describe('an error', () => {
     const { error, text } = await refuse({ query: 'x' });
     expect(error.code).toBe(JsonRpcErrorCode.ServiceUnavailable);
     expect(text).not.toContain('secret');
+  });
+});
+
+describe('release deduplication', () => {
+  it('collapses releases of one series, leading with the newest release and listing older ones on both surfaces', async () => {
+    upstream.on(
+      PATH,
+      json({
+        results: [
+          {
+            catalog_path:
+              'grapher/core_econ/2019-03-07/te_3_2_gdp/te_3_2_gdp#gdp_per_capita__dollarppp',
+            indicator_id: 1229239,
+            n_charts: 2,
+            popularity: 0.494068,
+            score: 0.9928995966911316,
+            title: 'GDP per capita ($PPP)',
+          },
+          {
+            catalog_path: 'grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_pcap_pp_cd',
+            indicator_id: 905520,
+            n_charts: 0,
+            score: 0.971636176109314,
+            title: 'GDP per capita, PPP (current international $)',
+          },
+          {
+            catalog_path: 'grapher/worldbank_wdi/2025-01-24/wdi/wdi#ny_gdp_pcap_pp_cd',
+            indicator_id: 1008369,
+            n_charts: 0,
+            score: 0.971636176109314,
+            title: 'GDP per capita, PPP (current international $)',
+          },
+          {
+            catalog_path: 'grapher/worldbank_wdi/2025-09-08/wdi/wdi#ny_gdp_pcap_pp_cd',
+            indicator_id: 1107058,
+            n_charts: 0,
+            score: 0.971636176109314,
+            title: 'GDP per capita, PPP (current international $)',
+          },
+          {
+            catalog_path: 'grapher/worldbank_wdi/2026-01-29/wdi/wdi#ny_gdp_pcap_pp_cd',
+            indicator_id: 1144913,
+            n_charts: 0,
+            score: 0.971636176109314,
+            title: 'GDP per capita, PPP (current international $)',
+          },
+          {
+            catalog_path: 'grapher/worldbank_wdi/2026-02-27/wdi/wdi#ny_gdp_pcap_pp_cd',
+            indicator_id: 1204825,
+            n_charts: 0,
+            score: 0.971636176109314,
+            title: 'GDP per capita, PPP (current international $)',
+          },
+          {
+            catalog_path: 'grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_pcap_pp_cd',
+            indicator_id: 1294303,
+            n_charts: 0,
+            score: 0.971636176109314,
+            title: 'GDP per capita, PPP (current international $)',
+          },
+        ],
+      }),
+    );
+
+    const { found, text } = await find({ limit: 10, query: 'GDP per capita PPP' });
+    expect(upstream.requests).toHaveLength(1);
+    expect(upstream.requests[0]?.url.searchParams.get('limit')).toBe('100');
+    expect(found).toMatchObject({ cap: 10, shown: 2, truncated: false });
+    expect(found.indicators.map(({ dataset }) => dataset)).toEqual([
+      'indicator:1229239',
+      'indicator:1294303',
+    ]);
+    expect(found.indicators[0]).not.toHaveProperty('otherReleases');
+    expect(found.indicators[1]).toMatchObject({
+      catalogPath: 'grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_pcap_pp_cd',
+      dataset: 'indicator:1294303',
+      otherReleases: [
+        {
+          dataset: 'indicator:1204825',
+          release: '2026-02-27',
+          title: 'GDP per capita, PPP (current international $)',
+        },
+        {
+          dataset: 'indicator:1144913',
+          release: '2026-01-29',
+          title: 'GDP per capita, PPP (current international $)',
+        },
+        {
+          dataset: 'indicator:1107058',
+          release: '2025-09-08',
+          title: 'GDP per capita, PPP (current international $)',
+        },
+        {
+          dataset: 'indicator:1008369',
+          release: '2025-01-24',
+          title: 'GDP per capita, PPP (current international $)',
+        },
+        {
+          dataset: 'indicator:905520',
+          release: '2024-05-20',
+          title: 'GDP per capita, PPP (current international $)',
+        },
+      ],
+    });
+    expect(readText(text)).toContain(
+      'indicator:1204825 (2026-02-27 — GDP per capita, PPP (current international $))',
+    );
+    expectSameHits(found.indicators, text);
+  });
+
+  it('surfaces charted older release as leader, newer uncharted release in otherReleases, title changes, and Markdown escaping', async () => {
+    upstream.on(
+      PATH,
+      json({
+        results: [
+          {
+            catalog_path: 'grapher/un/2024-07-08/maternal_mortality/maternal_mortality#mmr',
+            indicator_id: 959827,
+            n_charts: 8,
+            score: 0.8737853765487671,
+            title: 'Estimated maternal mortality ratio',
+          },
+          {
+            catalog_path: 'grapher/un/2025-08-29/maternal_mortality/maternal_mortality#mmr',
+            indicator_id: 1104683,
+            n_charts: 0,
+            score: 0.8737853765487671,
+            title: null,
+          },
+          {
+            catalog_path: 'grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_pcap_pp_kd',
+            indicator_id: 1294305,
+            n_charts: 179,
+            score: 0.913684606552124,
+            title: 'GDP per capita, PPP (constant 2021 international $)',
+          },
+          {
+            catalog_path: 'grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_pcap_pp_kd',
+            indicator_id: 905490,
+            n_charts: 0,
+            score: 0.89029860496521,
+            title: '`GDP` *constant* <b>2017</b> [PPP](https://example.com)',
+          },
+        ],
+      }),
+    );
+
+    const { found, text } = await find({ limit: 10, query: 'maternal' });
+    expect(found).toMatchObject({ cap: 10, shown: 2, truncated: false });
+    expect(found.indicators[0]).toMatchObject({
+      dataset: 'indicator:959827',
+      otherReleases: [{ dataset: 'indicator:1104683', release: '2025-08-29' }],
+    });
+    expect(found.indicators[0]?.otherReleases?.[0]).not.toHaveProperty('title');
+    expect(found.indicators[1]).toMatchObject({
+      dataset: 'indicator:1294305',
+      otherReleases: [
+        {
+          dataset: 'indicator:905490',
+          release: '2024-05-20',
+          title: '`GDP` *constant* <b>2017</b> [PPP](https://example.com)',
+        },
+      ],
+    });
+    expectSameHits(found.indicators, text);
+    expect(text).not.toMatch(/(?<!\\)<b>/);
+  });
+
+  const hundredRawTwentyFiveSeries = Array.from({ length: 100 }, (_, index) => {
+    const series = Math.floor(index / 4);
+    const release = `202${(index % 4) + 2}-01-01`;
+    return {
+      catalog_path: `grapher/worldbank_wdi/${release}/wdi/wdi#series_${series}`,
+      indicator_id: index + 1,
+      n_charts: 0,
+      score: 0.95 - series / 1000,
+      title: `Series ${series}`,
+    };
+  });
+
+  it('marks truncated and emits the 100-hit ceiling notice when 100 raw hits collapse below limit', async () => {
+    upstream.on(PATH, json({ results: hundredRawTwentyFiveSeries }));
+
+    const result = await find({ limit: 50, query: 'GDP per capita PPP' });
+    expect(result.found).toMatchObject({ cap: 50, shown: 25, truncated: true });
+    expect(noticeOf(result)).toContain('100');
+    expect(noticeOf(result)).toContain('25 series');
+    expect(noticeOf(result)).toContain('more specific query');
+    expectSameHits(result.found.indicators, result.text);
+  });
+
+  it('announces both series truncation and the 100-match ceiling when limit is below totalSeries and 100 raw hits returned', async () => {
+    upstream.on(PATH, json({ results: hundredRawTwentyFiveSeries }));
+
+    const result = await find({ limit: 10, query: 'GDP per capita PPP' });
+    expect(result.found).toMatchObject({ cap: 10, shown: 10, truncated: true });
+    expect(noticeOf(result)).toBe(
+      'Showing 10 of 25 series from the top 100 matches. Raise limit to see the rest, or use a more specific query to find others.',
+    );
   });
 });

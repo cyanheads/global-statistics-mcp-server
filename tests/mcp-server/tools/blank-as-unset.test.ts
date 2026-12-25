@@ -5,7 +5,8 @@
 
 import { z } from '@cyanheads/mcp-ts-core';
 import { describe, expect, it } from 'vitest';
-import { blankAsUnset } from '@/mcp-server/tools/blank-as-unset.js';
+import { blankAsUnset, omitBlankItems } from '@/mcp-server/tools/blank-as-unset.js';
+import { plainPunctuation } from '@/services/owid/regions.js';
 
 const optionalYear = z
   .string()
@@ -47,4 +48,43 @@ it('advertises the schema it wraps, still optional, under its own description', 
   expect(properties(blankAsUnset(optionalYear).describe('A year.'))).toEqual(
     properties(optionalYear.describe('A year.')),
   );
+});
+
+describe('omitBlankItems', () => {
+  const optionalList = z.array(z.string().max(10).describe('An item.')).max(3).optional();
+  const isBlankPlace = (value: string) => plainPunctuation(value).trim() === '';
+
+  it.each([[[]], [['']], [[' ', '\t\n']]])('maps %j to undefined', (value) => {
+    expect(omitBlankItems(optionalList).parse(value)).toBeUndefined();
+  });
+
+  it('drops blank items while keeping non-blank items intact and before max-item checks', () => {
+    expect(omitBlankItems(optionalList).parse(['', ' a ', '  ', 'b', 'c', ''])).toEqual([
+      ' a ',
+      'b',
+      'c',
+    ]);
+    expect(omitBlankItems(optionalList).parse(undefined)).toBeUndefined();
+  });
+
+  it('supports a custom blank predicate such as invisible format characters', () => {
+    const places = omitBlankItems(optionalList, isBlankPlace);
+    expect(places.parse(['\u200b', ' \u00ad '])).toBeUndefined();
+    expect(places.parse(['\u200b', 'Kenya', ' \u00ad '])).toEqual(['Kenya']);
+  });
+
+  it('still rejects non-arrays, non-string items, over-length items, and too many non-blank items', () => {
+    const schema = omitBlankItems(optionalList);
+    for (const value of ['a', null, [42, ''], ['x'.repeat(11)], ['a', 'b', 'c', 'd']]) {
+      expect(schema.safeParse(value).success).toBe(false);
+    }
+  });
+
+  it('advertises the wrapped array schema, maxItems, item schema, and description', () => {
+    const properties = (field: z.ZodType) =>
+      z.toJSONSchema(z.object({ items: field }), { io: 'input' });
+    expect(properties(omitBlankItems(optionalList).describe('Items.'))).toEqual(
+      properties(optionalList.describe('Items.')),
+    );
+  });
 });

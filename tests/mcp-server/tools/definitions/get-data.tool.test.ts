@@ -8,6 +8,8 @@ import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { runToolContract } from '@cyanheads/mcp-ts-core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDataTool } from '@/mcp-server/tools/definitions/get-data.tool.js';
+import * as canvasBridge from '@/services/canvas/canvas-bridge.js';
+import { currentCountries } from '@/services/owid/regions.js';
 import {
   answer,
   noticeOf,
@@ -154,7 +156,7 @@ describe('a page of rows', () => {
     [{ limit: 1.5 }],
     [{ offset: -1 }],
     [{ offset: 0.5 }],
-    [{ entities: Array(101).fill('France') }],
+    [{ entities: Array(501).fill('France') }],
     [{ from: 'last year' }],
     [{ to: '2020-1' }],
     [{ from: '2020-01-01T00:00' }],
@@ -740,5 +742,190 @@ describe('the dataset', () => {
     const page = await readData({ dataset: SOLAR, limit: 1 });
     expect(page.notice).toMatch(/^The view could not be checked for completeness\./);
     expect(page.notice).toMatch(/9 rows match/);
+  });
+
+  it('renders copy-back column names in content[] code spans without underscore escaping', async () => {
+    serveCows(upstream(), ['Chad,TCD,2000,1,2', 'Chad,TCD,2001,,3'], {
+      columns: {
+        value__metric_a__estimates: {},
+        value__metric_b__estimates: {},
+      },
+    });
+    const latest = await answer<DataResult>(getDataTool, { dataset: COWS, latest_only: true });
+    expect(noticeOf(latest)).toContain('value__metric_a__estimates (up to 2000)');
+    const [, latestTrailer = ''] = latest.text.split('\n\n\n');
+    expect(latestTrailer).toContain('`value__metric_a__estimates` (up to 2000)');
+    expect(latestTrailer).not.toContain('value\\_\\_metric_a');
+
+    serveChart(upstream(), VS_GDP);
+    const onlyLabels = await answer<DataResult>(getDataTool, {
+      columns: ['owid_region'],
+      dataset: VS_GDP,
+    });
+    expect(noticeOf(onlyLabels)).toContain(
+      'life_expectancy_0, gdp_per_capita, population_historical',
+    );
+    const [, labelsTrailer = ''] = onlyLabels.text.split('\n\n\n');
+    expect(labelsTrailer).toContain(
+      '`life_expectancy_0`, `gdp_per_capita`, `population_historical`.',
+    );
+  });
+});
+
+describe('blank list items (#19) and over-cap place clamping (#15)', () => {
+  const PLACES = currentCountries.slice(0, 105).map(({ name }) => name);
+
+  it('drops blank and invisible items in entities and columns, normalizing empty/all-blank lists to unset', async () => {
+    const omitted = await answer<DataResult>(getDataTool, {
+      dataset: 'life-expectancy',
+      limit: 5,
+    });
+    for (const input of [
+      { columns: [''], entities: [''] },
+      { columns: ['  '], entities: ['  '] },
+      { columns: [' \t '], entities: ['\u200b', ' \u00ad '] },
+    ]) {
+      const page = await answer<DataResult>(getDataTool, {
+        dataset: 'life-expectancy',
+        limit: 5,
+        ...input,
+      });
+      expect(page).toEqual(omitted);
+    }
+
+    const mixed = await answer<DataResult>(getDataTool, {
+      columns: ['', '  ', 'life_expectancy_0'],
+      dataset: 'life-expectancy',
+      entities: ['', '\u200b', 'France', ' \u00ad '],
+      from: '2023',
+    });
+    expect(mixed.result.rows.map(({ entity }) => entity)).toEqual(['France']);
+    expect(mixed.result.unmatched).toEqual([]);
+  });
+
+  it('omits filters.entities and filters.columns when staging with empty or all-blank lists', async () => {
+    const stageSpy = vi.fn().mockResolvedValue({
+      columns: [{ column: 'life_expectancy_0', name: 'life_expectancy_0' }],
+      expiresAt: '2026-12-22T13:00:00.000Z',
+      name: 'df_AAAAA_BBBBB',
+      rowCount: 20,
+    });
+    vi.spyOn(canvasBridge, 'getCanvasBridge').mockReturnValue({
+      stage: stageSpy,
+    } as unknown as canvasBridge.CanvasBridge);
+
+    for (const lists of [
+      { columns: ['', '  '], entities: ['', '\u200b'] },
+      { columns: [], entities: [] },
+    ]) {
+      stageSpy.mockClear();
+      await answer<DataResult>(getDataTool, {
+        ...lists,
+        dataset: 'life-expectancy',
+        stage: true,
+      });
+      expect(stageSpy).toHaveBeenCalledOnce();
+      const request = stageSpy.mock.calls[0]?.[0] as canvasBridge.StageRequest;
+      expect(request.filters.entities).toBeUndefined();
+      expect(request.filters.columns).toBeUndefined();
+    }
+  });
+
+  it('counts only non-blank places against the cap and clamps >100 up to 500 with a notice and clamped stage filters', async () => {
+    const rows = PLACES.map((name, index) => `${name},,2020,${index + 1}`);
+    serveCows(upstream(), rows);
+
+    const exact = await answer<DataResult>(getDataTool, {
+      dataset: COWS,
+      entities: ['', '  ', '\u200b', ...PLACES.slice(0, 100), ' ', '\u00ad'],
+    });
+    expect(exact.result.rows).toHaveLength(100);
+    expect(noticeOf(exact)).toBeUndefined();
+
+    const stageSpy = vi.fn().mockResolvedValue({
+      columns: [{ column: 'cows', name: 'cows' }],
+      expiresAt: '2026-12-22T13:00:00.000Z',
+      name: 'df_CCCCC_DDDDD',
+      rowCount: 100,
+    });
+    vi.spyOn(canvasBridge, 'getCanvasBridge').mockReturnValue({
+      stage: stageSpy,
+    } as unknown as canvasBridge.CanvasBridge);
+
+    const droppedName = PLACES[100] as string;
+    const clamped = await answer<DataResult>(getDataTool, {
+      dataset: COWS,
+      entities: ['', ...PLACES.slice(0, 101), '  ', '\u200b', '\t', ' \u00ad '],
+      stage: true,
+    });
+    expect(clamped.result.rows).toHaveLength(100);
+    expect(clamped.result.rows.map(({ entity }) => entity)).not.toContain(droppedName);
+    const notice = noticeOf(clamped);
+    expect(notice).toContain('101');
+    expect(notice).toContain('100');
+    expect(notice).toContain(droppedName);
+    expect(notice).toContain('changes, sharedPeriod, and any staged table');
+    const [, trailer = ''] = clamped.text.split('\n\n\n');
+    expect(trailer).toContain(`\`${droppedName}\``);
+    expect(trailer).not.toContain('&#32;');
+    expect(stageSpy).toHaveBeenCalledOnce();
+    const request = stageSpy.mock.calls[0]?.[0] as canvasBridge.StageRequest;
+    expect(request.filters.entities).toEqual(PLACES.slice(0, 100));
+  });
+
+  it('never mentions staged tables or SQL in the clamping notice when canvas is off', async () => {
+    vi.resetModules();
+    vi.stubEnv('CANVAS_PROVIDER_TYPE', 'none');
+    try {
+      const noCanvas = await import('@/mcp-server/tools/definitions/get-data.tool.js');
+      const { initChartService } = await import('@/services/owid/chart-service.js');
+      const { initDatasetService } = await import('@/services/owid/dataset-service.js');
+      const { initIndicatorService } = await import('@/services/owid/indicator-service.js');
+      const { OwidClient } = await import('@/services/owid/owid-client.js');
+      const client = new OwidClient({ version: '1.2.3' });
+      initDatasetService(initChartService(client), initIndicatorService(client));
+
+      const rows = PLACES.map((name, index) => `${name},,2020,${index + 1}`);
+      serveCows(upstream(), rows);
+
+      const clamped = await answer<DataResult>(noCanvas.getDataTool, {
+        dataset: COWS,
+        entities: PLACES.slice(0, 101),
+      });
+      const notice = noticeOf(clamped);
+      expect(notice).toContain(PLACES[100] as string);
+      expect(notice).toContain('changes and sharedPeriod');
+      expect(`${notice ?? ''}\n${clamped.text}`).not.toMatch(
+        /dataframe|\bSQL\b|\bstag(?:e|ed|es|ing)\b|\bdf_|duckdb|canvas/i,
+      );
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+
+  it('enforces the 100-place cap at schema level when GLOBALSTATS_CLAMP_LIMITS=false', async () => {
+    vi.resetModules();
+    vi.stubEnv('GLOBALSTATS_CLAMP_LIMITS', 'false');
+    try {
+      const strict = await import('@/mcp-server/tools/definitions/get-data.tool.js');
+      const refused = await runToolContract(strict.getDataTool, {
+        dataset: 'life-expectancy',
+        entities: PLACES.slice(0, 101),
+      });
+      expect(refused.structuredContent).toMatchObject({
+        error: { code: JsonRpcErrorCode.InvalidParams },
+      });
+      expect(upstream().requests).toHaveLength(0);
+      expect(
+        strict.getDataTool.input.safeParse({
+          dataset: 'life-expectancy',
+          entities: ['', '  ', '\u200b', ...PLACES.slice(0, 100)],
+        }).success,
+      ).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 });

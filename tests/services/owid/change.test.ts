@@ -14,6 +14,7 @@ import {
   measureChanges,
   observedPartner,
   originalTimeColumn,
+  sameUnit,
 } from '@/services/owid/change.js';
 import type { ColumnSpec, DataTable, TableColumn } from '@/services/owid/data-table.js';
 import {
@@ -326,6 +327,18 @@ describe('originalTimeColumn', () => {
     // A column that has values of its own dates nothing.
     const [x] = buildTable([numberColumn('x')], []).columns;
     expect(x && originalTimeColumn(x, columns)).toBeUndefined();
+  });
+});
+
+describe('sameUnit', () => {
+  it('matches equal units, and falls back to shortUnit only when unit is absent', () => {
+    expect(sameUnit({ unit: '%' }, { unit: '%' })).toBe(true);
+    expect(sameUnit({ shortUnit: '%', unit: 'percent' }, { unit: 'percent' })).toBe(true);
+    expect(sameUnit({ unit: 'people' }, { unit: 'years' })).toBe(false);
+    expect(sameUnit({ unit: '%' }, { shortUnit: '%' })).toBe(false);
+    expect(sameUnit({ shortUnit: '%' }, { shortUnit: '%' })).toBe(true);
+    expect(sameUnit({ shortUnit: '%' }, {})).toBe(false);
+    expect(sameUnit({}, {})).toBe(true);
   });
 });
 

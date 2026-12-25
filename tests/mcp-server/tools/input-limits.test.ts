@@ -6,7 +6,10 @@
 
 import { z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
+import { validateDefinitions } from '@cyanheads/mcp-ts-core/linter';
+import { createMockContext, type MockContextLogger } from '@cyanheads/mcp-ts-core/testing';
 import { describe, expect, it } from 'vitest';
+import { placeListInput } from '@/mcp-server/tools/count-input.js';
 import { describeDatasetTool } from '@/mcp-server/tools/definitions/describe-dataset.tool.js';
 import { getDataTool } from '@/mcp-server/tools/definitions/get-data.tool.js';
 import { rankEntitiesTool } from '@/mcp-server/tools/definitions/rank-entities.tool.js';
@@ -52,12 +55,12 @@ const TEXTS: readonly (readonly [ToolName, string, number])[] = [
   ['searchIndicators', 'query', 500],
 ];
 
-/** Every list with its limit in items. */
+/** Every list with its limit in items (when `GLOBALSTATS_CLAMP_LIMITS` is on). */
 const LISTS: readonly (readonly [ToolName, string, number])[] = [
-  ['getData', 'entities', 100],
+  ['getData', 'entities', 500],
   ['getData', 'columns', 100],
-  ['rank', 'entities', 50],
-  ['searchCharts', 'countries', 50],
+  ['rank', 'entities', 500],
+  ['searchCharts', 'countries', 500],
 ];
 
 const TIMES = ['from', 'to', 'time', 'change_from'];
@@ -119,6 +122,7 @@ describe.each(LISTS)('%s takes %s', (tool, input, limit) => {
 });
 
 it.each([
+  ['searchCharts', 'query', '!'],
   ['searchIndicators', 'query', ' '],
   ['getData', 'from', 'x'],
   ['rank', 'time', '-'],
@@ -127,6 +131,19 @@ it.each([
   (tool, input, character) => {
     const issues = issuesOf(tool, withText(tool, input, character.repeat(501)));
     expect(issues.map(({ code }) => code)).toEqual(['too_big']);
+  },
+);
+
+describe.each(LISTS)(
+  '%s drops blank items from %s before counting its cap',
+  (tool, input, limit) => {
+    it('so blank entries never consume cap slots', () => {
+      const padded = {
+        ...REQUIRED[tool],
+        [input]: ['', '  ', ...Array.from({ length: limit }, (_, index) => `x${index}`), ' \t '],
+      };
+      expect(issuesOf(tool, padded)).toEqual([]);
+    });
   },
 );
 
@@ -194,5 +211,67 @@ describe('a call with a text that is too long', () => {
       expect(shown).toContain('columns: Expected at most 100 columns');
     }
     expect(upstream().requests).toEqual([]);
+  });
+});
+
+describe('placeListInput telemetry and definition lint', () => {
+  it('logs over-cap clamps and post-translation drops with structured fields', () => {
+    const input = placeListInput(
+      {
+        cap: 2,
+        description: 'Places.',
+        field: 'entities',
+        itemDescription: 'A place.',
+        tool: 'globalstats_get_data',
+      },
+      true,
+    );
+    const ctx = createMockContext();
+    const within = input.clamp(['France', 'Peru'], ctx);
+    expect(within).toEqual({ places: ['France', 'Peru'] });
+    expect((ctx.log as MockContextLogger).calls).toEqual([]);
+
+    const clamped = input.clamp(['France', 'Peru', 'Chad'], ctx);
+    expect(clamped.places).toEqual(['France', 'Peru']);
+    expect(clamped.notice?.plain).toContain('Chad');
+    expect(clamped.notice?.markdown).toContain('`Chad`');
+    expect((ctx.log as MockContextLogger).calls).toMatchObject([
+      {
+        data: {
+          cap: 2,
+          dropped: 1,
+          field: 'entities',
+          requested: 3,
+          served: 2,
+          tool: 'globalstats_get_data',
+        },
+        level: 'info',
+      },
+    ]);
+
+    const searchCtx = createMockContext();
+    const dropNotice = input.recordDrop(['EU'], 1, 2, searchCtx);
+    expect(dropNotice?.plain).toContain('1 country name was searched and EU was left out.');
+    expect(dropNotice?.markdown).toContain('`EU`');
+    expect((searchCtx.log as MockContextLogger).calls).toMatchObject([
+      {
+        data: {
+          cap: 2,
+          dropped: 1,
+          field: 'entities',
+          requested: 2,
+          served: 1,
+          tool: 'globalstats_get_data',
+        },
+        level: 'info',
+      },
+    ]);
+  });
+
+  it('passes MCP definition lint for get_data, rank_entities, and search_charts', () => {
+    const { errors, warnings } = validateDefinitions({
+      tools: [getDataTool, rankEntitiesTool, searchChartsTool],
+    });
+    expect({ errors, warnings }).toEqual({ errors: [], warnings: [] });
   });
 });

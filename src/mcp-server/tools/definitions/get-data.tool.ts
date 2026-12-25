@@ -52,7 +52,8 @@ import {
   valuesLeftOut,
   valueTimes,
 } from '@/services/owid/row-selection.js';
-import { countInput } from '../count-input.js';
+import { omitBlankItems } from '../blank-as-unset.js';
+import { countInput, placeListInput } from '../count-input.js';
 import {
   describeBreaks,
   describeEmptyColumns,
@@ -72,8 +73,8 @@ import {
 } from '../data-notices.js';
 import { datasetInput, describeData } from '../dataset-fields.js';
 import { describeChanges, describeRow, getDataOutput, renderGetData } from '../get-data-output.js';
-import { noticeTrailer, setNotice } from '../notice.js';
-import { columnText, placeText } from '../text-input.js';
+import { noticeTrailer, renderChartNotice, setNotice } from '../notice.js';
+import { columnText } from '../text-input.js';
 import { timeInput } from '../time-input.js';
 
 const TOOL = 'globalstats_get_data';
@@ -82,6 +83,21 @@ const { canvas, clampLimits } = toolSwitches();
 
 const limitInput = countInput(
   { cap: 5000, default: 100, description: 'Rows to return.', field: 'limit', tool: TOOL },
+  clampLimits,
+);
+
+const entitiesInput = placeListInput(
+  {
+    cap: 100,
+    description:
+      'Entities to read. Naming them adds changes, on the first page and without latest_only. Omit for all of them.',
+    field: 'entities',
+    itemDescription: 'A country, region or other entity: its English name, ISO code or OWID_ code.',
+    scopeNote: canvas
+      ? 'changes, sharedPeriod, and any staged table cover only the entities served.'
+      : 'changes and sharedPeriod cover only the entities served.',
+    tool: TOOL,
+  },
   clampLimits,
 );
 
@@ -101,17 +117,7 @@ export const getDataTool = tool(TOOL, {
   annotations: { readOnlyHint: true, openWorldHint: true, idempotentHint: true },
   input: z.object({
     dataset: datasetInput,
-    entities: z
-      .array(
-        placeText.describe(
-          'A country, region or other entity: its English name, ISO code or OWID_ code.',
-        ),
-      )
-      .max(100, 'Expected at most 100 entities')
-      .optional()
-      .describe(
-        'Entities to read. Naming them adds changes, on the first page and without latest_only. Omit for all of them.',
-      ),
+    entities: entitiesInput.schema,
     from: timeInput(
       'First time to include, such as 1990, 2019-01, 2014-Q2, 2009-W40 or 2020-01-09. Years before 1 CE are negative. A time finer than the data, such as 2019-01 for yearly data, is refused. Omit to start at the first one. Set it to measure change from an observed value to a projection.',
     ),
@@ -124,17 +130,18 @@ export const getDataTool = tool(TOOL, {
       .describe(
         'Return one row per entity: its last one with an observed value in the period, or its last projection when nothing was observed then. A column that ends sooner is blank in that row, and notice names it. The times can differ between entities, and no changes are given.',
       ),
-    columns: z
-      .array(
-        columnText.describe(
-          'A column name, as columns in a result of this tool or of globalstats_describe_dataset gives it.',
-        ),
-      )
-      .max(100, 'Expected at most 100 columns')
-      .optional()
-      .describe(
-        'Columns to read. Omit for all of them except labels, such as the world region of each entity, and columns with no value for any named entity. Name a projection to get its change too. With from set, that change starts at the first value in the period, which can be an observed one from the column with the same title and unit.',
-      ),
+    columns: omitBlankItems(
+      z
+        .array(
+          columnText.describe(
+            'A column name, as columns in a result of this tool or of globalstats_describe_dataset gives it.',
+          ),
+        )
+        .max(100, 'Expected at most 100 columns')
+        .optional(),
+    ).describe(
+      'Columns to read. Omit for all of them except labels, such as the world region of each entity, and columns with no value for any named entity. Name a projection to get its change too. With from set, that change starts at the first value in the period, which can be an observed one from the column with the same title and unit.',
+    ),
     limit: limitInput.schema,
     offset: z
       .number()
@@ -256,9 +263,10 @@ export const getDataTool = tool(TOOL, {
 
   async handler(input, ctx) {
     const served = limitInput.clamp(input.limit, ctx);
+    const servedEntities = entitiesInput.clamp(input.entities, ctx);
     const load = await getDatasetService().load(input.dataset, openCall(ctx));
     const { table } = load.dataset;
-    const named = findNamedEntities(load.dataset, input.entities);
+    const named = findNamedEntities(load.dataset, servedEntities.places);
     const chosen = chooseColumns(load.dataset, input.columns);
     const { columns, empty } =
       named && !input.columns?.length
@@ -299,14 +307,20 @@ export const getDataTool = tool(TOOL, {
       (column) => columns.includes(column) || startedIn.has(column.name),
     );
 
-    const { columns: columnNames, entities, from, latest_only, to } = input;
+    const { columns: columnNames, from, latest_only, to } = input;
     const staged =
       input.stage && total > 0
         ? await getCanvasBridge().stage(
             {
               columns,
               dataset: load.dataset,
-              filters: { columns: columnNames, entities, from, latest_only, to },
+              filters: {
+                columns: columnNames,
+                entities: servedEntities.places,
+                from,
+                latest_only,
+                to,
+              },
               selection,
             },
             ctx,
@@ -317,7 +331,8 @@ export const getDataTool = tool(TOOL, {
     if (nextOffset !== undefined) ctx.enrich({ nextOffset });
     setNotice(ctx, [
       served.notice,
-      ...load.notices,
+      servedEntities.notice,
+      ...load.notices.map(renderChartNotice),
       describePaging({
         canStage: canvas,
         nextOffset: staged ? undefined : nextOffset,
