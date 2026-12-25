@@ -34,7 +34,7 @@ The failure to design against is a plausible wrong answer. A slug without its vi
 - Read-only and keyless. The one write is an opt-in drop of a table this server staged.
 - Runs over stdio and Streamable HTTP under Bun and Node. HTTP is stateless: no tool asks the caller for input mid-call. Cloudflare Workers is not a target, because DuckDB has no build for it.
 - Works with the canvas off (`CANVAS_PROVIDER_TYPE=none`), which is how the `.mcpb` bundle runs. Every row is then reachable by paging.
-- `content[]` and `structuredContent` carry the same data. Upstream text is escaped as Markdown in `content[]` and left raw in `structuredContent`. Rows render as one Markdown table with a heading per column, so a client that reads only text gets rows and columns with the canvas off.
+- `content[]` and `structuredContent` carry the same data. Upstream text is escaped as Markdown in `content[]` and left raw in `structuredContent`. Rows render as one Markdown table with a heading per column, so a client that reads only text gets rows and columns with the canvas off. Copy-back identifiers in notices (column names, dataset templates, table names, entity names, topics, indicators) render as inline code spans in `content[]` via `src/mcp-server/tools/notice.ts` (`notice`, `literal`, `literalList`, `renderChartNotice`), while `structuredContent.notice` stays plain text and round-trips cleanly.
 - A page is exactly the caller's `limit`, fewer only at the end of the set. No byte budgets and no silent cuts.
 - Every result with data credits Our World in Data and the original producers.
 - No local database mirror. Datasets live in a bounded in-memory cache.
@@ -77,10 +77,10 @@ Canonical form: lowercase slug, view parameters sorted by name, none of the upst
 
 **Loading a chart**
 
-1. In parallel, request `{slug}.metadata.json` and, for a slug whose dimensions aren't cached, `multi-dim/{slug}.json`, which lists a multi-view chart's dimensions. Data tools also request `{slug}.csv`. Both `/grapher/` requests carry the view and `useColumnShortNames=true`.
+1. In parallel, request `{slug}.metadata.json` and, for a slug whose dimensions aren't cached, `multi-dim/{slug}.json`, which lists a multi-view chart's dimensions and, when present, its published `views[].dimensions` combinations (no extra upstream request). Data tools also request `{slug}.csv`. Both `/grapher/` requests carry the view and `useColumnShortNames=true`.
 2. Follow redirects, then read the canonical slug and view off the final URL. When they differ from the request, the result carries `redirectedFrom`. A redirect to another slug repeats the dimension lookup for that slug and loads the values under its name, so that both names end in one cached table.
 3. If the lookup returned no dimensions, request `{slug}.config.json`. It answers 200 for a single-view chart and 404 for a multi-view one. The lookup's own 404 can't settle this: it is the same whether the chart has one view or the file is gone. The answer is cached with the dimensions.
-4. With the dimensions known, check the view against them before reading anything into a status code. A dimension or choice that isn't listed is `unknown_view`. An unset dimension is `view_required` in the data tools, whose message lists each unset dimension with its choices and their titles; `describe_dataset` returns all of them as a result. The upstream answers an unset or misspelled dimension either way: 200 with a default filled in, or 404 when that default combination isn't published. A 404 on a view that passes both checks is a combination the chart doesn't publish, also `unknown_view`.
+4. With the dimensions known, check the view against them before reading anything into a status code. A dimension or choice that isn't listed is `unknown_view`. When `views` is present, a partial or complete combination that matches no published view fails immediately as `unknown_view` (`unpublished_combination`) with up to 5 closest published views (`Closest published views: ...`), picked round-robin across distinct differing dimension subsets in dimension order from the views matching the most chosen dimensions (at least one, differing on at least one). Otherwise, each dimension's choices are narrowed against all other selected dimensions (for both incomplete and complete views, so unset dimensions offer only compatible completions while selected dimensions keep valid sibling swaps). An unset dimension is `view_required` in the data tools, whose message lists each unset dimension with its narrowed choices and their titles; `describe_dataset` returns all of them as a result. The upstream answers an unset or misspelled dimension either way: 200 with a default filled in, or 404 when that default combination isn't published. A 404 on a view that passes these checks (or when `views` is absent) is a combination the chart doesn't publish, also `unknown_view` (`unpublished_combination`, with closest published views when `views` is known).
 5. Every view parameter must appear in the metadata's `activeFilters` with the same value; one that doesn't is `unknown_view`. This catches a parameter left on a single-view chart.
 6. A 404 from both the metadata and the lookup is `dataset_not_found`.
 
@@ -161,7 +161,7 @@ Beside it, `data/country-groups.json` holds 508 names of groups of countries tha
 | `aggregate` | The table's type is `aggregate`, `continent` or `income_group`, or the table has no record and `country-groups.json` has the name |
 | `other` | Everything else: subnational and partly recognized places, names in neither file, shipping, scenarios, AI models |
 
-Match by code, then by name. The CSV leaves `code` blank on many aggregates that the table does list (`Africa (EI)`). A record in the table wins over the list of groups, where names are compared as in step 1 below. Nothing says which countries a listed group holds, so it has no members and `within` doesn't take it.
+Match by code, then by name (`findRegion()`, which stays canonical-only). The CSV leaves `code` blank on many aggregates that the table does list (`Africa (EI)`). Dataset entities are finalized together in two passes (`findRegions()` via `identifyEntities()`, over raw upstream codes): Pass 1 runs canonical `findRegion()` and records every claimed code; Pass 2 checks blank-code entities unmatched in Pass 1 against full country aliases (`type === 'country'`, excluding 2–4 letter uppercase codes `UK`, `UAE`, `DRC`, `XK`, `XKX`, `DPRK` and aggregate aliases) and promotes an entity to `kind: 'country'` with its canonical code only when that code is unclaimed in Pass 1 and unique among Pass-2 candidates. A record in the table wins over the list of groups, where names are compared as in step 1 below. Nothing says which countries a listed group holds, so it has no members and `within` doesn't take it.
 
 A country the table marks as historical is a former state: its entities carry `isFormer: true`. A former state under a spelling the table lacks (`South Yemen`) is `other` and unmarked.
 
@@ -171,7 +171,7 @@ OWID gives one code to one name, so charts of US states carry the state of Georg
 
 1. Name, ignoring case, accents, repeated spaces and the punctuation that pasted text changes: every dash, the minus sign included, reads as a hyphen, curly apostrophes read as straight ones, and invisible characters such as a soft hyphen are dropped. A name written exactly as the dataset has it wins over one that only matches this way. `within`, `countries` and `topic` are compared the same way; `column`, `dataset`, view choices and times stay exact.
 2. Code, ignoring case: the CSV's own, or the table's code for that name.
-3. ISO alpha-2, the table's short name, or an alias, through the table to a name the dataset has. The aliases are the names the UN, ISO 3166 and the World Bank use where they differ (`Russian Federation`, `Congo, Dem. Rep.`), earlier names (`Swaziland`, `Burma`) and common short forms (`UK`, `DRC`, `Soviet Union`). In this step "&" reads as "and", "St." as "Saint" and "U.S." as "US", and hyphens, commas and a "the" at either end don't count.
+3. ISO alpha-2, the table's short name, or an alias, through the table to a name the dataset has. The aliases are the names the UN, ISO 3166 and the World Bank use where they differ (`Russian Federation`, `Congo, Dem. Rep.`, `Dem. People's Republic of Korea`, `Taiwan (Province of China)`, `Holy See (Vatican City State)`, `Falkland Islands [Malvinas]`), earlier names (`Swaziland`, `Burma`) and common short forms (`UK`, `DRC`, `Soviet Union`). In this step "&" reads as "and", "St." as "Saint" and "U.S." as "US", and hyphens, commas and a "the" at either end don't count. On a direct miss, `lookUpPlace()` retries on `normalizeName(text)` after stripping `(the)` anywhere and stripping `the ` after `(` or `,`, and if still unmatched inverts a single-comma `A, B` to `B A`; existing direct matches and non-article brackets or multi-comma names stay unchanged.
 
 Nothing is fuzzy-matched. A name that a country and an aggregate both use with a qualifier (`Micronesia`, against `Micronesia (country)` and `Micronesia (UN M49)`) misses, and both are suggested. An input that misses goes to `unmatched[]` as `{ input, reason, suggestions }`. `reason` is `not_in_dataset` when the table knows the place and `unknown` otherwise. `suggestions` holds up to five of the dataset's names that are within two edits of the input (two swapped letters are one edit), closest first, or share a word with it, rarest shared word first, going by the table's name for a place it knows: "Korea" suggests the two Koreas. If nothing matched, the call fails as `no_entities_matched`. Duplicates resolve once. An input that fits several of the dataset's entities equally misses as `unknown`, with those as its suggestions.
 
@@ -206,7 +206,7 @@ Output shape: `{ columns[], text, entities?[], from?, to? }`. An annotation with
 
 ### Common output fields
 
-`get_data` and `rank_entities` both return `dataset`, `title`, `subtitle?`, `note?`, `url`, `redirectedFrom?`, `timeKind`, `columns[]`, `annotations[]`, `unmatched[]`, `retrievedAt` and `credit`. `retrievedAt` is when the cached copy was fetched. Every tool but `dataframe_drop` declares a `notice?` in its enrichment.
+`get_data` and `rank_entities` both return `dataset`, `title`, `subtitle?`, `note?`, `url`, `redirectedFrom?`, `timeKind`, `columns[]`, `annotations[]`, `unmatched[]`, `retrievedAt` and `credit`. `retrievedAt` is when the cached copy was fetched. Every tool but `dataframe_drop` declares a `notice?` in its enrichment. Notices built with `notice`/`literal`/`literalList` (in `src/mcp-server/tools/notice.ts`) render copy-back identifiers (column names, dataset templates, table names, entity names, topics, indicators) as inline code spans in `content[]` while keeping `structuredContent.notice` plain text.
 
 Each entity in rows, changes and positions has a `kind`, and `isFormer: true` if it is a former state; no other entity has that key. `content[]` shows such a kind as `country (former)`.
 
@@ -233,7 +233,7 @@ When several rows of the table fit, the reason is `not_numeric`, then `single_ti
 
 `change` is a decimal subtraction, so 72.3 − 71.1 is 1.2 and not binary arithmetic's 1.2000000000000028. `percentChange` has 12 significant digits, which drops the same kind of noise.
 
-Two notices say what a change can hold besides real change. One names up to three entities, or counts more, whose change crosses a break in method: a single-time annotation between the two values, or a dated range that covers only one of them. The other appears on weekly, monthly and quarterly data when the two times are at different points of their years, such as January and June, and suggests a start at the same point if there are values then and it is before the end. Daily data gets none, since almost every pair of dates would.
+Two notices say what a change can hold besides real change. One names up to three entities, or counts more, whose change crosses a break in method: a single-time annotation between the two values, or a dated range that overlaps the change without covering both ends (so a change spanning a whole dated note triggers the warning too). The other appears on weekly, monthly and quarterly data when the two times are at different points of their years, such as January and June, and suggests a start at the same point if there are values then and it is before the end. Daily data gets none, since almost every pair of dates would.
 
 **From an estimate to a projection.** A change in a projected column can start in the observed column it continues: the one numeric column of observations with the same title and unit (and short unit, when neither has a unit). With no such column, several, or either of the two pinned to a time, nothing is paired. The change always ends at a projection.
 
@@ -246,7 +246,7 @@ A [pinned column](#the-table-model) isn't measured at all: it repeats one value 
 
 ### Count inputs
 
-`limit` has a default and a minimum. A value over the cap is served at the cap with a notice naming both numbers, one `ctx.log.info` line, and one count on `globalstats.input.clamped` (tool and field). The schema carries no `maximum`; the description says, for example, "Default 100; a larger value returns at most 5000 and says so." With `GLOBALSTATS_CLAMP_LIMITS=false` the schema carries the cap as its maximum and rejects more. `countInput()` in `src/mcp-server/tools/count-input.ts` builds the schema and does the clamping for every tool.
+`limit` has a default and a minimum. A value over the cap is served at the cap with a notice naming both numbers, one `ctx.log.info` line, and one count on `globalstats.input.clamped` (tool and field). The schema carries no `maximum`; the description says, for example, "Default 100; a larger value returns at most 5000 and says so." With `GLOBALSTATS_CLAMP_LIMITS=false` the schema carries the cap as its maximum and rejects more. `countInput()` and `placeListInput()` in `src/mcp-server/tools/count-input.ts` build the schemas and handle clamping, logging and telemetry for `limit` and place lists (`entities`, `countries`) across every tool.
 
 | Tool | Default | Cap | Why |
 |:-----|--------:|----:|:----|
@@ -256,7 +256,7 @@ A [pinned column](#the-table-model) isn't measured at all: it repeats one value 
 | `rank_entities` | 20 | 5000 | Same row size |
 | `dataframe_query` | 100 | 5000 | Same row size |
 
-Entity lists have a hard `maxItems`: 100 on `get_data`, 50 on `rank_entities` and the search country filter (the upstream's own maximum). `columns` takes 100. Every text input of the search and dataset tools has a `maxLength`, checked before its form and far above the longest value found upstream: 4,000 characters for `dataset`, where a pasted link can select every country by name, 500 for a column name or a `query`, 200 for a place name or a `topic`, and 50 for a time. A longer text is refused with that number, or for a time with the ways to write one. A blank optional string is unset, mapped by `blankAsUnset()` before validation so the advertised pattern is unchanged. Cross-field rules are checked in the handler; no input root uses `anyOf`, `oneOf` or `allOf`.
+Place lists share the `GLOBALSTATS_CLAMP_LIMITS` switch: `get_data` and `rank_entities` serve up to 100 `entities`, and `search_charts` searches up to 50 post-translation `countries` names (the upstream's own maximum; whole caller items are kept without half-splitting 2-name aliases, and `require_all_countries: true` above 50 throws `too_many_countries`). With `GLOBALSTATS_CLAMP_LIMITS=true`, the schema accepts up to 500 items (`MAX_CLAMPABLE_PLACES = 500`) and clamps the rest with a notice naming the dropped items; with `false`, each cap is the schema `maxItems` (`100` / `50`) and `search_charts` also rejects post-translation overflow above 50 as `too_many_countries`. `columns` takes up to 100 items. Blank (and, for place lists, invisible-only) items are dropped before counting against the schema maximum by `omitBlankItems()` (`src/mcp-server/tools/blank-as-unset.ts`), and empty or all-blank arrays normalize to unset (including staged `filters.entities` and `filters.columns`). Every text input of the search and dataset tools has a `maxLength`, checked before its form and far above the longest value found upstream: 4,000 characters for `dataset`, where a pasted link can select every country by name, 500 for a column name or a `query`, 200 for a place name or a `topic`, and 50 for a time. A longer text is refused with that number, or for a time with the ways to write one. A blank optional string is unset, mapped by `blankAsUnset()` before validation so the advertised pattern is unchanged. `search_charts` also refuses punctuation-only `query` values via `chartSearchText` (`.refine()` over `/[\p{L}\p{N}\p{Sc}%‰]/u` with `'Expected some words to look for'`, avoiding Unicode property escapes in JSON Schema `pattern`; blank stays browse mode, and `$`, `%`, `‰`, currency symbols, digits and Unicode letters are kept). Cross-field rules are checked in the handler; no input root uses `anyOf`, `oneOf` or `allOf`.
 
 ### Errors
 
@@ -289,8 +289,8 @@ Messages carry what the recovery refers to (column names, suggestions, URLs, uns
 
 | Param | Type | Maps to | Notes |
 |:------|:-----|:--------|:------|
-| `query` | string, optional | `q` | The upstream looks for every word, places included: `homicide rate` finds 44 charts and `homicide rate in Brazil vs Mexico` none. The server leaves the text alone and says so |
-| `countries` | string[], ≤50, optional | `countries`, joined with `~` | Names, ISO codes, `OWID_` codes or the aliases under [Entities](#entities) (`UK`). Codes and aliases become names first: the upstream matches a code to nothing |
+| `query` | string, optional | `q` | "Words to look for, such as "child mortality". Put places in countries and not here, where "population of Nigeria" finds nothing. Omit it to browse." Punctuation-only text is refused (`Expected some words to look for`, via `.refine()` over `/[\p{L}\p{N}\p{Sc}%‰]/u`); blank stays browse mode, and `$`, `%`, `‰`, currency symbols, digits and Unicode letters are kept. The upstream looks for every word, places included: `homicide rate` finds 44 charts and `homicide rate in Brazil vs Mexico` none. The server leaves the text alone and says so |
+| `countries` | string[], optional | `countries`, joined with `~` | "Keep charts that cover at least one of these countries or regions. Our World in Data's search index misses some, so search without it when a chart you expect is absent." With clamping on: "Searches up to 50 translated names (some aliases expand to two); up to 500 may be passed and the rest are left out with a notice unless require_all_countries is true." With clamping off: "At most 50 translated names (some aliases expand to two)." Names, ISO codes, `OWID_` codes or the aliases under [Entities](#entities) (`UK`). Codes and aliases become names first: the upstream matches a code to nothing. Blank items are dropped before counting and empty/all-blank arrays normalize to unset. Whole caller items are kept up to 50 translated names (never half-splitting a 2-name alias); dropped items add the notice `"countries exceeds the search limit of 50 names, so N country names were searched and … was/were left out."` (or `"1 country name was"`). With `require_all_countries: true` or clamping off, >50 translated names fails as `too_many_countries` |
 | `require_all_countries` | boolean, default false | `requireAllCountries` | |
 | `topic` | string, optional | `topics` | OWID topic name, such as `Energy`. The upstream compares exactly, so a refused name that matches a listed one [as names are compared](#entities) is sent again as listed |
 | `limit` | integer ≥1, default 20 | `hitsPerPage` | |
@@ -308,6 +308,7 @@ Messages carry what the recovery refers to (column names, suggestions, URLs, uns
 |:-------|:-----|:-----|:---------|
 | `unknown_topic` | ValidationError | The upstream has no such topic | Use one of the topic names in this message, or drop topic and put the words in query. |
 | `unknown_country` | ValidationError | A code-shaped country value is no alias, no record of the regions table and no listed group | Use the country's English name or its ISO alpha-3 code in countries. |
+| `too_many_countries` | ValidationError | `countries` expands to more than 50 names and either `require_all_countries` is true or limit clamping is off, or a single item expands past 50 names | Pass at most 50 countries (some aliases expand to two names), or set require_all_countries to false (omits the `require_all_countries` clause when clamping is off). |
 | `rate_limited` | RateLimited | See [Errors](#errors) | |
 
 A value is code-shaped when it is two or three letters, or a prefixed code such as `OWID_WRL`, all in one case. The upstream also compares case, so a listed group goes out in the spelling charts have. An alias that is also a listed group goes out beside the name it stands for, since some charts have the one and some the other: `OECD` as `OECD countries` and `OECD`. With `require_all_countries` only the table's name goes, because a chart would have to cover both. A name neither file knows (`Scotland`) is passed through as typed, except that dashes and apostrophes become plain ones and invisible characters are dropped. When charts matched and none on the page covers it, a notice names it, suggests the table's closest names and any listed group within two edits, and says to check the spelling.
@@ -326,16 +327,23 @@ When `query` holds a place name, a notice says: "The search matches query as wor
 
 ### `globalstats_search_indicators`
 
-> Search Our World in Data indicators by meaning. It reaches single data series that no chart shows, along with older versions of current ones. Each hit's `dataset` value works in the other globalstats tools. To find a published chart, or to filter by country or topic, use globalstats_search_charts.
+> Search Our World in Data indicators by meaning, returning one hit per data series with its other releases listed in `otherReleases`. It reaches single data series that no chart shows, along with older versions of current ones. Each hit's `dataset` value works in the other globalstats tools. To find a published chart, or to filter by country or topic, use globalstats_search_charts.
 
 | Param | Type | Maps to | Notes |
 |:------|:-----|:--------|:------|
 | `query` | string, required, non-blank | `q` | |
-| `limit` | integer ≥1, default 10 | `limit` | |
+| `limit` | integer ≥1, default 10 | — | Indicator series to return (cap 100). Always fetches 100 raw upstream hits (`limit=100`), deduplicates catalog releases into series, and slices to `limit` |
 
-**Output.** `indicators[]`: `dataset` (`indicator:<id>`), `title?`, `description?`, `score?`, `chartCount?`, `popularity?`, `catalogPath?`. The upstream gives no unit here; `describe_dataset` does. `score` is the upstream's similarity, unchanged. `catalogPath` contains the source's release date, which separates versions with the same title.
+**Series deduplication.** Raw hits whose `catalogPath` matches `<channel>/<namespace>/<release>/<rest>` with a date-shaped `<release>` (`YYYY-MM-DD`, `YYYY-MM`, or `YYYY`) are grouped into one hit per series; paths with a non-date release such as `latest`, fewer than four segments, or a missing `catalogPath` stand alone. Each group keeps its best-matched (earliest) upstream position. Its leader is the newest release with `chartCount > 0`, or else the newest release (ties broken by higher `chartCount`, then earlier upstream rank), keeping its own `score`. Remaining releases of the group are attached as `otherReleases[]`, newest first.
 
-**Enrichment.** `truncated`, `shown`, `cap`, `notice?`. The upstream has no paging, so at 100 the notice says to refine the query rather than offering a next page.
+**Output.** `indicators[]`: `dataset` (`indicator:<id>`), `title?`, `description?`, `score?`, `chartCount?`, `popularity?`, `catalogPath?`, `otherReleases?[]` (`{ dataset, release, title? }`, newest first, omitted when only one release matched). The upstream gives no unit here; `describe_dataset` does. `score` is the upstream's similarity, unchanged. `catalogPath` contains the source's release date, and other matched releases of the same series are listed in `otherReleases`.
+
+**Enrichment.** `truncated` (`totalSeries > cap || rawCount >= 100`), `shown` (indicator series returned), `cap`, `notice?`. The upstream has no paging, so truncation notices distinguish a `limit` cut from the 100-match ceiling:
+
+- More series than `limit`, raw ceiling hit (`totalSeries > cap && rawCount >= 100`): "Showing N of M series from the top 100 matches. Raise limit to see the rest, or use a more specific query to find others."
+- More series than `limit`, under ceiling (`totalSeries > cap && rawCount < 100`): "Showing N of M matching series. Raise limit to see the rest."
+- All series shown, raw ceiling hit with grouped releases (`totalSeries <= cap && rawCount >= 100 && totalSeries < rawCount`): "The search reached its 100-match ceiling (M series after grouping releases), and there is no next page. Use a more specific query to find others."
+- All series shown, raw ceiling hit with no collapsed releases (`totalSeries <= cap && rawCount >= 100 && totalSeries === rawCount`): "100 is the most one search returns, and there is no next page. Use a more specific query to find others."
 
 The search always returns something. Unrelated text scored 0.66–0.72 in five checks and real queries 0.83 and up, so when the best score is below 0.75 the notice says: "The best match scores S. Text unrelated to any indicator scores about this much, so check the titles before using one."
 
@@ -354,7 +362,7 @@ The search always returns something. Unrelated text scored 0.66–0.72 in five c
 **Output**
 
 - `dataset`, `title`, `subtitle?`, `note?`, `url`, `redirectedFrom?`, `redistributable?` (false when any column's record says so, true when every value column's does, and otherwise absent).
-- `view?`: `complete`, `dimensions[]` of `{ name, title?, selected?, choices[]: { name, title? } }`. Names are spelled as the `dataset` string takes them. With `complete: false` everything below but `credit` is absent, because no single dataset was chosen, and a notice gives the `dataset` value to complete.
+- `view?`: `complete`, `dimensions[]` of `{ name, title?, selected?, choices[]: { name, title? } }`. Names are spelled as the `dataset` string takes them. When `/multi-dim/{slug}.json` lists `views`, each dimension's choices are narrowed against all other selected dimensions (for both incomplete and complete views). With `complete: false` everything below but `credit` is absent, because no single dataset was chosen, and a notice gives the `dataset` value to complete, omitting "Not every combination is published." when every combination of the remaining choices is published.
 - `coverage?`: `timeKind`, `first?`, `last?`, `timeCount`, `entityCount`, `countriesCount`, `aggregatesCount`, `otherCount`.
 - `columns[]`: `name`, `title`, `unit?`, `type`, `isProjection?` (absent when the record that would say so is missing), `isLabel?` (true for a region label), `indicator?` (as a `dataset` value, `indicator:<id>`), `description?`, `timespan?`, `lastUpdated?`, `nextUpdate?`, `annotationCount?`, and with `full`: `keyPoints?`, `processing?`, `producerDescription?`, `citation?`.
 - `annotations[]?`, with `full`.
@@ -374,10 +382,10 @@ It reads chart metadata, the dimension lookup, and one indicator record per colu
 | Param | Type | Notes |
 |:------|:-----|:------|
 | `dataset` | string, required | |
-| `entities` | string[], ≤100, optional | Omit for all. Naming them adds `changes[]`, on the first page and without `latest_only` |
+| `entities` | string[], optional | "Entities to read. Naming them adds changes, on the first page and without latest_only. Omit for all of them." With clamping on: "Serves up to 100; up to 500 may be passed and the rest are left out with a notice." With clamping off: "At most 100." Blank items are dropped before counting and empty/all-blank arrays normalize to unset (including in staged `filters.entities`) |
 | `from`, `to` | time string, optional | Inclusive. With `from` set, a named projection's change can [start at an observed value](#change-over-a-period) |
 | `latest_only` | boolean, default false | One row per entity: its last observed value in the period, with its own time. An entity with no observed value there gives its last projection, so the latest population is this decade's and not the one projected for 2100. A column that ends sooner is blank in that row, and `notice` names it |
-| `columns` | string[], ≤100, optional | Omit for all but labels, and with `entities` also all but those in which none of them ever has a value. Naming a projection also measures its change |
+| `columns` | string[], ≤100, optional | Omit for all but labels, and with `entities` also all but those in which none of them ever has a value. Blank items are dropped before counting and empty/all-blank arrays normalize to unset (including in staged `filters.columns`). Naming a projection also measures its change |
 | `limit` | integer ≥1, default 100 | |
 | `offset` | integer ≥0, default 0 | If `retrievedAt` differs from the previous page's, the data was reloaded in between: start again at 0 |
 | `stage` | boolean, default false | Also load every matching row, not just this page, into a table for SQL. Absent from the schema when the canvas is off |
@@ -394,6 +402,8 @@ It reads chart metadata, the dimension lookup, and one indicator record per colu
 
 **Notices**
 
+- Over-cap `entities`, canvas on: "entities has N items, above the maximum of 100, so the first 100 were used and … was/were left out. changes, sharedPeriod, and any staged table cover only the entities served."
+- Over-cap `entities`, canvas off: "entities has N items, above the maximum of 100, so the first 100 were used and … was/were left out. changes and sharedPeriod cover only the entities served."
 - More rows than the page, canvas on: "N rows match. Continue with offset 100, or set stage to query all of them with SQL."
 - More rows than the page, canvas off: "N rows match. Continue with offset 100."
 - `stage` with no matching row: "No row matched, so no table was staged."
@@ -433,7 +443,7 @@ It reads chart metadata, the dimension lookup, and one indicator record per colu
 | `order` | `highest` or `lowest`, default `highest` | By change, `lowest` puts the largest falls first |
 | `group` | `countries`, `aggregates` or `all`, default `countries` | |
 | `within` | string, optional | Region name or code from the regions table; ranks its member countries. A group the table lacks, such as the G7, is read through `entities` |
-| `entities` | string[], ≤50, optional | Report these positions wherever they fall |
+| `entities` | string[], optional | "Entities whose place to report, wherever in the ranking they fall." With clamping on: "Serves up to 100; up to 500 may be passed and the rest are left out with a notice." With clamping off: "At most 100." Blank items are dropped before counting and empty/all-blank arrays normalize to unset. Clamped lists add `"entities has N items, above the maximum of 100, so the first 100 were used and … was/were left out."` |
 | `include_missing` | boolean, default false | Name the countries left unranked, including those the dataset doesn't cover |
 | `limit`, `offset` | integers, default 20 and 0 | A `limit` of 300 holds every country |
 
@@ -445,7 +455,7 @@ With `max_age_years`, an older value that may still be used counts toward half, 
 
 A [pinned column](#the-table-model) is ranked at the times its values are really from, and never at a row's time. `time`, `change_from` and `timeKind` then follow the unit of those times, a year on daily data for example, and a notice says so.
 
-A projection is ranked only when named, or when the dataset has no other numeric column. The values ranked are always its own; only the start of a change can come from [the observed column it continues](#change-over-a-period), and the coverage and nearest times for `change_from` count both. When nothing has a value at `time`, the notice names the other numeric columns that do, which leads from a population estimate to its projection.
+A projection is ranked only when named, or when the dataset has no other numeric column. The values ranked are always its own; only the start of a change can come from [the observed column it continues](#change-over-a-period), and the coverage and nearest times for `change_from` count both. When nothing in the ranked group has a value at `time`, `describeEmptyTime` names the other non-pinned numeric columns that have values then ("Other columns do have values then: …."), which leads from a population estimate to its projection. When nothing in the ranked group has a value at `change_from` (after counting any equal-title observed partner), `describeEmptyTime` also names other non-pinned numeric columns in the same unit that have values in `change_from`'s span ("Other columns have values at `<label>[ or before]` but can't start this change: …. To compare, read both columns with globalstats_get_data.").
 
 **Who is ranked.** `countries` means kind `country`. A dataset with no countries, or fewer of them than entities that the regions table lacks or calls `other`, isn't about countries. Listed groups count among those here, although they are aggregates, so that a few countries among regions such as `Asia (excl. China)` don't pass for a ranking of countries. AI models and scenarios have no countries, and a chart of US states has seven (the United States, four territories, the Marshall Islands and the state of Georgia under the country's code) against 54 states and other places. There, unless `within` is set, all its entities are ranked, `group` in the output says `all`, and a notice says why and, when a country is among those ranked, that `within: World` ranks only the countries. Equal values share a rank and the next rank skips (1, 2, 2, 4); ties are listed by name. Former states are ranked when they have a value at the time, but never count toward coverage and are never listed as missing. When the ranking holds a former state and a country of today, on whatever page, the notice names every former state in rank order: "These ranked countries no longer exist: USSR, West Germany. Where the countries that replaced one are ranked too, the same place is counted twice and the ranks after it are shifted. Their rows have isFormer." `within` always ranks the region's countries: with another `group`, a notice says it was not used.
 
@@ -584,7 +594,7 @@ Staging 624,733 rows took 0.45 s under Node and 0.57 s under Bun when nothing el
 
 | Env var | Required | Default | Description |
 |:--------|:---------|:--------|:------------|
-| `GLOBALSTATS_CLAMP_LIMITS` | No | `true` | Serve an over-cap `limit` at the cap with a notice. `false` rejects it |
+| `GLOBALSTATS_CLAMP_LIMITS` | No | `true` | Serve an over-cap `limit` or place list (`entities`, `countries`; up to 500) at its cap with a notice. `false` keeps each cap as the schema maximum and rejects post-translation overflow in `search_charts` |
 | `GLOBALSTATS_DATAFRAME_DROP_ENABLED` | No | `false` | Register `globalstats_dataframe_drop` |
 | `CANVAS_PROVIDER_TYPE` | No | `duckdb` | Framework variable. `none` turns SQL off |
 
@@ -661,7 +671,7 @@ Requests 1a–1c run in parallel, and 2 starts as soon as 1b answers, usually wh
 ## Known Limitations
 
 - The list of a chart's dimensions comes from an undocumented file. It answered for all 73 multi-view charts that chart search returned. If it were withdrawn, a bare slug would still be refused, but a view with one dimension missing would be served with a notice instead, and `describe_dataset` could not list the choices.
-- Dimensions and choices are complete, but not every combination is published. A valid-looking one can fail as `unknown_view`.
+- Dimensions and choices are complete, and when `/multi-dim/{slug}.json` lists `views`, partial views narrow choices to compatible ones and unpublished combinations fail as `unknown_view` with up to 5 closest published views. If `views` is absent, not every combination of listed choices is guaranteed to be published and an unpublished one still fails as `unknown_view`.
 - Not every break in method is annotated. The jump in maternal deaths at 1985, where reported figures give way to estimates, is described in the chart's note and processing text but has no annotation.
 - The state of Georgia carries the country's code in charts of US states, so its `kind` is `country` there.
 - Some charts put something else in the year column, such as months 1–12 with decades as columns. Nothing in the metadata marks this.
@@ -689,7 +699,7 @@ Observed 2026-12-22. All endpoints are keyless, and no rate limit is published.
 | `GET https://search.owid.io/indicators` | `q`, `limit` 1–100 |
 | `GET https://api.ourworldindata.org/v1/indicators/{id}.metadata.json` | Unit, display settings, origins, entity and year lists, `nonRedistributable` |
 | `GET https://api.ourworldindata.org/v1/indicators/{id}.data.json` | `values`, `years`, `entities` |
-| `GET https://ourworldindata.org/multi-dim/{slug}.json` | Undocumented; the site's own pages read it. `dimensions[]` and `title.title` of a multi-view chart |
+| `GET https://ourworldindata.org/multi-dim/{slug}.json` | Undocumented; the site's own pages read it. `dimensions[]`, optional `views[].dimensions` and `title.title` of a multi-view chart |
 
 Docs: [Chart API](https://docs.owid.io/projects/etl/api/chart-api/), [Search API](https://docs.owid.io/projects/etl/api/search-api/), [Semantic Search API](https://docs.owid.io/projects/etl/api/semantic-search-api/).
 

@@ -1,7 +1,7 @@
 <div align="center">
   <h1>@cyanheads/global-statistics-mcp-server</h1>
   <p><b>Search Our World in Data charts and indicators, compare countries over time, and rank them via MCP. STDIO or Streamable HTTP.</b>
-  <div>8 Tools</div>
+  <div>7 Tools (+1 opt-in)</div>
   </p>
 </div>
 
@@ -29,93 +29,104 @@
 
 ## Overview
 
-Cross-country, long-run statistics from [Our World in Data](https://ourworldindata.org): health, energy, population, poverty, education, climate, and more. Find a chart or an indicator, read observations for named countries or regions with each one's change over the period, rank countries, and stage a dataset as a table for SQL. Every read and ranking carries the definitions, units, and sources Our World in Data publishes for its columns. No API key is needed. Runs as a stdio process, a local Streamable HTTP server, or the public hosted endpoint above. Ships the `global-statistics-guide` agent skill (`skill://global-statistics-guide/SKILL.md`), which MCP clients read for the checks to make before stating, comparing, or ranking a value: breaks in method, shared periods, missing countries, and producers' licenses.
-
-Our World in Data's own work is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original producers keep their own terms, which can be stricter, and each result names them, so credit both. When a producer doesn't let Our World in Data re-share its values, the server describes the chart without them. This project is not affiliated with Our World in Data.
-
-The Claude Desktop bundle (`.mcpb`) ships with `CANVAS_PROVIDER_TYPE=none`, so it has no SQL tools.
+Cross-country data from [Our World in Data](https://ourworldindata.org): over 12,000 charts on health, energy, population, poverty, climate, and more. See how far child mortality has fallen in Nigeria since 1990, or rank EU countries by how much their solar share grew. No API key needed.
 
 ### Tools
 
 | Tool | Description |
 |:---|:---|
-| `globalstats_search_charts` | Search charts and chart views by keyword, country, and topic |
-| `globalstats_search_indicators` | Search indicators by meaning, including series no chart shows |
-| `globalstats_describe_dataset` | Read a dataset's documentation and a multi-view chart's choices, without values |
-| `globalstats_get_data` | Read observations by entity and time, with the change for named entities |
-| `globalstats_rank_entities` | Rank countries or aggregates by value or by change, and place named ones |
-| `globalstats_dataframe_describe` | List the columns, source, credit, and expiry of staged tables |
-| `globalstats_dataframe_query` | Run one read-only SQL `SELECT` over staged tables |
-| `globalstats_dataframe_drop` | Drop a staged table. Off unless `GLOBALSTATS_DATAFRAME_DROP_ENABLED=true` |
+| `globalstats_search_charts` | Find a chart by keyword, country, or topic |
+| `globalstats_search_indicators` | Find a data series by meaning, including those no chart shows |
+| `globalstats_describe_dataset` | Read what a dataset measures, how it was made, and who produced it, or list the views of a chart that has several |
+| `globalstats_get_data` | Read values for countries and regions over a period, with each named one's change from start to end |
+| `globalstats_rank_entities` | Rank countries by value or by change since an earlier time, and see where the ones you name stand |
+| `globalstats_dataframe_describe` | List the columns, source, and expiry of a table staged for SQL |
+| `globalstats_dataframe_query` | Run a read-only SQL `SELECT` over staged tables, to join datasets or add up countries |
+| `globalstats_dataframe_drop` | Drop a staged table. Not listed unless `GLOBALSTATS_DATAFRAME_DROP_ENABLED=true` |
+
+Ships the [`global-statistics-guide`](./skills/global-statistics-guide/SKILL.md) agent skill (`skill://global-statistics-guide/SKILL.md`): checks to make before stating, comparing, or ranking a number.
 
 ## Capability reference
 
-`globalstats_describe_dataset`, `globalstats_get_data`, and `globalstats_rank_entities` take a `dataset` string from a search hit: a chart slug (`life-expectancy`), a slug with its view (`electricity-mix?frequency=annual&metric=share_of_generation&source=solar`), or `indicator:<id>`. A chart URL works too. A `limit` above a tool's maximum returns the maximum with a notice.
+The tools share these inputs:
+
+- `dataset` is copied from a search hit: a chart (`life-expectancy`), one view of a chart that has several (`electricity-mix?frequency=annual&metric=share_of_generation&source=solar`), or a single data series (`indicator:<id>`)
+- A chart link from ourworldindata.org also works as `dataset`. Links to explorer pages and articles don't
+- Countries and regions take English names, ISO codes, common aliases such as `UK` or `DRC`, or Our World in Data's own codes, such as `OWID_WRL` for World
+- Times are written the way the dataset writes them: `2023`, `2014-Q2`, `2019-01`, `2009-W40`, or `2020-01-09`. Years before 1 CE are negative
 
 ### `globalstats_search_charts` <sub>tool</sub>
 
-- `query` (omit to browse), up to 50 `countries` with `require_all_countries`, and `topic`; `limit` defaults to 20, at most 100, paged by `page` from 0 through the first 1,000 matches
-- Each hit has its `dataset`, title, sources, URL, and `matchedCountries`; `totalCount` is a lower bound when `totalIsEstimate` is true
-- The `countries` filter uses Our World in Data's search index, which misses some coverage
+- Search by `query`, up to 50 `countries` (by translated name; up to 500 accepted and clamped with a notice unless `require_all_countries` is true), and `topic`, all optional. An unknown topic fails with the full list
+- Put places in `countries`: a place name in `query` hides charts that cover it without naming it
+- `limit` goes up to 100 (default 20), and `page`, counting from 0, reaches the first 1,000 matches
+- Each hit has its `dataset`, title, sources, and `matchedCountries`. Our World in Data's index misses some coverage, so drop `countries` if a chart you expect is absent
+- Example: `{ "query": "child mortality", "countries": ["Nigeria", "India"] }`
 
 ---
 
 ### `globalstats_search_indicators` <sub>tool</sub>
 
-- `query` is required; `limit` defaults to 10, at most 100, with no paging
-- Hits carry `dataset`, `score`, `chartCount`, and `catalogPath`, whose date tells releases of one title apart; a notice flags weak matches
+- Matches `query` by meaning, such as "average years of schooling"; `limit` counts distinct series up to 100 (default 10), with no paging
+- Returns one hit per series, leading with the newest release used by charts (or the newest release), and lists any other matched releases in `otherReleases`
+- Each hit has a `score`, a `chartCount` (0 when no chart shows it), and a `catalogPath` with its release date
+- Unrelated words still get hits, so a notice says when even the best match is weak
 
 ---
 
 ### `globalstats_describe_dataset` <sub>tool</sub>
 
-- For a chart with several views, the slug alone or with only some dimensions returns the choices; the read and ranking tools refuse it as `view_required`. `include_entities` lists every entity
-- `detail: "full"` adds key points, processing notes, breaks in method, the producer's own description, and complete citations
-- Returns coverage, producer records with their licenses, and `redistributable` when known; it reads no values, so it also works for data that can't be redistributed
+- Pass a multi-view chart's slug alone, such as `electricity-mix`, to list its choices. The read and ranking tools need one complete view and fail as `view_required` without it
+- Returns coverage, columns with their units, and each producer's citation, link, and license where the source gives them
+- `detail: "full"` adds processing notes and every noted break in method; `include_entities` lists every country and region
+- Reads no values, so it also describes data whose producer doesn't allow re-sharing. The read and ranking tools refuse that data as `not_redistributable`
 
 ---
 
 ### `globalstats_get_data` <sub>tool</sub>
 
-- Up to 100 `entities` (English names, ISO codes, or `OWID_` codes), a `from` / `to` period, up to 100 `columns`, and `latest_only`; `limit` defaults to 100, at most 5,000 rows, with `offset`
-- Naming entities adds `changes` on the first page (not with `latest_only`): each one's first and last value and the difference, in percentage points for percentages. When those times differ, `sharedPeriod` gives the period every change can be measured over, if there is one
-- With `from` set, a projection named in `columns` is measured from the first value in the period, which can be an observed one
-- Missing data is reported in `unmatched` (with suggested names) and `withoutRows` (with the nearest times that have a value); no other year is substituted. A `latest_only` row is blank in a column that ends sooner, and a notice names it
-- `stage: true` also loads every matching row into a table for SQL
+- Up to 100 `entities`, a period with `from` and `to`, and up to 100 `columns`, all optional. `limit` goes up to 5,000 rows (default 100), with `offset`
+- `latest_only` returns one row per entity, its last observed one, and no `changes`
+- Naming entities adds `changes`: the first and last value of each in the period and the difference, in percentage points for percentages. If they start or end at different times, `sharedPeriod` gives a period that fits them all, when there is one
+- A missing year is never filled from another. `withoutRows` gives the nearest times that have a value, and `unmatched` suggests names for places it couldn't find
+- `stage: true` also loads every matching row into a [SQL table](#features)
+- Child mortality since 1990: `{ "dataset": "child-mortality", "entities": ["Nigeria", "India", "Brazil"], "from": "1990" }`
 
 ---
 
 ### `globalstats_rank_entities` <sub>tool</sub>
 
-- Ranks one `column` (required when the dataset has several numeric ones) at `time`, or by `change` or `percent_change` since `change_from`; `order` is `highest` or `lowest`; `limit` defaults to 20, at most 5,000, with `offset`
-- Ranks countries unless `group` is `aggregates` or `all`; `within` limits to a region's countries, and up to 50 `entities` get their positions, which also covers groups such as the G7 that `within` lacks
-- The default `time` is the latest at which at least half of the ranked entities have a value; `max_age_years` admits older values, and `include_missing` names the countries left out
-- A named projection can be ranked by its change since an observed year, such as population from 2000 to 2050
-- `percent_change` leaves out percentages, temperatures in °C or °F, scores that go below 0, and starts that are zero, negative or close to zero in a series that also goes below it; rank those by `change`
-- Former states such as the USSR are ranked with countries and marked `isFormer`; a notice names them when countries of today are ranked too
+- `rank_by` is `value` (default), `change`, or `percent_change`; the last two need `change_from`. Name the `column` when the dataset has several numeric ones
+- `order` is `highest` (default) or `lowest`, and `limit` goes up to 5,000 (default 20), with `offset`
+- Ranks countries unless `group` is `aggregates` or `all`. `within` keeps to a region, such as Africa; for a group it doesn't know, such as the G7, name the members in `entities`
+- Up to 100 `entities` get their rank whichever page they fall on, and `include_missing` names the countries with no value
+- Without `time`, it takes the latest time at which at least half of the countries have a value. `max_age_years` lets in older values, for occasional surveys such as those on poverty
+- Rank percentages, temperatures, and measures that can go below zero, such as net migration, by `change`. `percent_change` leaves out some or all of them
+- Former states such as the USSR rank as countries, marked `isFormer`
+- EU countries by growth in solar's share of electricity: `{ "dataset": "electricity-mix?frequency=annual&metric=share_of_generation&source=solar", "within": "European Union (27)", "rank_by": "change", "change_from": "2015" }`
 
 ---
 
 ### `globalstats_dataframe_describe` <sub>tool</sub>
 
-- Takes a `table` name, or lists all of your tables. Over HTTP with auth off, callers share one space and `table` is required
-- Returns SQL column names and types, row count, `expiresAt`, annotations, and credit
-- A table expires an hour after its last read. Staged tables share a budget of 2,500,000 rows per tenant, and one unread for 10 minutes can be dropped to make room
+- Takes a `table` name from `globalstats_get_data`, or lists all your tables without one. On an HTTP server without auth, all callers share one space, so the name is required
+- Returns the SQL column names, types, and units, the row count, the credit, and `expiresAt`
 
 ---
 
 ### `globalstats_dataframe_query` <sub>tool</sub>
 
-- One DuckDB `SELECT` of up to 10,000 characters; `limit` defaults to 100, at most 5,000 rows; `sources` credits each table the query reads
-- Every table has `entity`, `code`, `kind`, `is_former`, `time`, and `year`. World, continents, other groups, and former states are rows too, so keep only `kind = 'country' AND NOT is_former` before aggregating countries
-- Rows are never cut to fit: a result over 32 MB or 1,000 columns fails as `result_too_large`. A query over 30 seconds fails as `query_timeout`, and one that waits too long behind others as `sql_busy`
+- One DuckDB `SELECT` of up to 10,000 characters, which can join tables; `limit` goes up to 5,000 rows (default 100)
+- World, continents, and former states are rows too, so keep `kind = 'country' AND NOT is_former` before adding up countries
+- `sources` credits every table the query reads. Counts and other 64-bit whole numbers come back as strings
+- A query stops after 30 seconds, and a result over 32 MB or 1,000 columns fails as `result_too_large`
 
 ---
 
 ### `globalstats_dataframe_drop` <sub>tool</sub>
 
-- Takes a `table` name; `dropped` is false when there was no such table
-- Registered only when `GLOBALSTATS_DATAFRAME_DROP_ENABLED=true` and SQL is on
+- Removes one `table` before it expires; `dropped` is false when there was no such table
+- Needs `GLOBALSTATS_DATAFRAME_DROP_ENABLED=true` and SQL turned on
 
 ## Features
 
@@ -123,17 +134,18 @@ Built on [`@cyanheads/mcp-ts-core`](https://github.com/cyanheads/mcp-ts-core): s
 
 Our World in Data-specific:
 
-- One `dataset` string covers charts, views of multi-view charts, and single indicators
-- A bundled copy of Our World in Data's regions table, with a reviewed list of other country groups, resolves country names and codes and keeps aggregates out of country rankings. Names match with any dash or apostrophe, as pasted text has them
-- Datasets are fetched whole, filtered locally, and cached in memory for up to an hour
-- At most six upstream requests at once, retried on transient failures, under one 45-second deadline per tool call; a download over 64 MB fails as `dataset_too_large`
+- Projections sit in their own columns, whose names end in `__projected`. Reads and rankings can measure change from an observed year to a projected one, such as population from 2000 to 2050
+- SQL tables: a table expires an hour after its last query, or after 10 idle minutes when another needs the room. A caller's tables hold up to 2,500,000 rows together; callers who share a space share that limit
+- A dataset stays in memory for up to an hour, so more questions about it don't download it again
+- A call that reads Our World in Data stops after 45 seconds, and a dataset over 64 MB fails as `dataset_too_large`
+- Our World in Data republishes other producers' figures, so the newest one can trail the producer's own release
 
 Agent-friendly output:
 
-- Provenance: `credit` on every data result and SQL source, with `retrievedAt` on reads and rankings
-- Breaks in method: `note` and `annotations` travel with the numbers they affect, and a notice names the changes that cross a break
-- Gaps stay visible: missing values are never filled or taken from another time, and projection columns end in `__projected`
-- Typed failures: reasons such as `view_required` and `not_redistributable` come with a recovery step
+- Definitions: each column in a read or ranking carries the definition and unit its source gives, so an ordinary question needs no second lookup
+- Credit: every data result and SQL source names Our World in Data and the original producers in `credit`
+- Breaks in method: `note` and `annotations` say where a series changed how it counts, and a notice names the countries whose change crosses such a break
+- Typed failures: each `reason` comes with a recovery step, and `view_required` lists the choices still to make
 
 ## Getting started
 
@@ -162,22 +174,22 @@ For other clients, add this to the MCP config file:
 }
 ```
 
-For Docker or a source build, see [Running the server](#running-the-server).
+The `.mcpb` bundle for Claude Desktop runs without SQL, so it has no `globalstats_dataframe_*` tools and no `stage` input. For Docker or a source build, see [Running the server](#running-the-server).
 
 ## Configuration
 
 | Variable | Description | Default |
 |:---|:---|:---|
-| `CANVAS_PROVIDER_TYPE` | `duckdb` turns SQL on. `none` removes the dataframe tools and the `stage` input. | `duckdb` |
-| `GLOBALSTATS_CLAMP_LIMITS` | Serve an over-cap `limit` at the cap with a notice. `false` rejects it. | `true` |
-| `GLOBALSTATS_DATAFRAME_DROP_ENABLED` | Register `globalstats_dataframe_drop`. Needs SQL on. | `false` |
+| `CANVAS_PROVIDER_TYPE` | SQL tables. `none` removes the `globalstats_dataframe_*` tools and the `stage` input. | `duckdb` |
+| `GLOBALSTATS_CLAMP_LIMITS` | Serve an over-cap `limit` or place list (`entities`, `countries`; up to 500) at its cap with a notice. `false` rejects the call. | `true` |
+| `GLOBALSTATS_DATAFRAME_DROP_ENABLED` | Set to `true` to list `globalstats_dataframe_drop`. Needs SQL on. | `false` |
 | `MCP_TRANSPORT_TYPE` | Transport: `stdio` or `http`. | `stdio` |
 | `MCP_HTTP_PORT` | HTTP server port. | `3010` |
 | `MCP_SESSION_MODE` | HTTP session mode: `stateless`, `stateful`, or `auto`. | `stateless` |
 | `MCP_AUTH_MODE` | Authentication: `none`, `jwt`, or `oauth`. | `none` |
 | `MCP_LOG_LEVEL` | Log level (`debug`, `info`, `warning`, `error`, etc.). | `info` |
 | `LOGS_DIR` | Directory for log files (Node.js only). A relative path resolves against the application root, which for an installed server is the server package's own directory. | `<app-root>/logs` |
-| `STORAGE_PROVIDER_TYPE` | Storage backend: `in-memory`, `filesystem`, `supabase`, `cloudflare-kv/r2/d1`. | `in-memory` |
+| `STORAGE_PROVIDER_TYPE` | Storage backend. | `in-memory` |
 | `OTEL_ENABLED` | Enable [OpenTelemetry](https://github.com/cyanheads/mcp-ts-core/tree/main/docs/telemetry). | `false` |
 | `MCP_USAGE_REPORTING` | **Off unless set to `true`.** Opt in to a daily summary of tool-call counts, failure types, and latency, sent to the server's author. Never includes argument values, results, or error messages. Respects `DO_NOT_TRACK`. See [Usage reports](#usage-reports). | unset (off) |
 
@@ -239,7 +251,7 @@ The image defaults to HTTP transport, stateless session mode, and logs to `/var/
 | `src/services/owid` | Our World in Data client, search, dataset loading, entity resolution, ranking, and credit. |
 | `src/services/canvas` | Staged tables and the SQL guard over DuckDB. |
 | `tests/` | Unit and integration tests. |
-| `skills/` | The published `global-statistics-guide` agent skill, served over MCP and shipped in the package, the `.mcpb` bundle, and the Docker image. |
+| `skills/` | The published `global-statistics-guide` agent skill. |
 
 ## Development guide
 
@@ -261,4 +273,8 @@ bun run test
 
 ## License
 
-This project is licensed under the Apache 2.0 License. See the [LICENSE](./LICENSE) file for details. The license covers the server's code, not the data it returns.
+This project is licensed under the Apache 2.0 License. See the [LICENSE](./LICENSE) file for details. It covers the server's code, not the data it returns.
+
+Our World in Data's own work is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original producers keep their own terms, which can be stricter: credit both, and check a producer's license with `globalstats_describe_dataset` before you republish its data.
+
+This project is not affiliated with Our World in Data.

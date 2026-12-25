@@ -69,7 +69,7 @@ No resources or prompts are defined. The one published skill, `skills/global-sta
 |:-----|:------|
 | `limit`: search charts, search indicators | default 20 and 10, cap 100 |
 | `limit`: get data, rank, query | default 100, 20 and 100, cap 5000 |
-| Entity lists | `get_data` 100; `rank_entities` and the chart search `countries` filter 50 |
+| Entity lists | `get_data` and `rank_entities` serve 100; chart search `countries` searches up to 50 translated names (up to 500 accepted and clamped when `GLOBALSTATS_CLAMP_LIMITS=true`; `require_all_countries: true` >50 throws `too_many_countries`) |
 | Chart search paging | `page` 0–999, first 1,000 matches |
 | One download | 64 MB decoded, then `dataset_too_large` |
 | Tool call deadline | 45 s across all its requests; 20 s per attempt, two retries |
@@ -79,7 +79,7 @@ No resources or prompts are defined. The one published skill, `skills/global-sta
 | SQL result | 32 MB as `services/canvas/result-size.ts` counts it, and 1,000 columns, then `result_too_large` |
 | Text inputs | `dataset` 4,000 characters, `query` and column names 500, places and `topic` 200, times 50 (`mcp-server/tools/text-input.ts`); `columns` 100 items |
 
-An over-cap `limit` is served at the cap with a notice (`mcp-server/tools/count-input.ts`).
+An over-cap `limit` or place list (`entities`, `countries`; up to 500) is served at its cap with a notice (`mcp-server/tools/count-input.ts`); blank items are dropped before counting and empty/all-blank arrays normalize to unset (`mcp-server/tools/blank-as-unset.ts`).
 
 **Cache.** Datasets are held as columns in a 64 MB least-recently-used cache for one hour; metadata and indicator records have their own 16 MB. Calls for one dataset share a download. `retrievedAt` is when the cached copy was fetched; when it differs between two pages, the data was reloaded.
 
@@ -94,7 +94,7 @@ An over-cap `limit` is served at the cap with a notice (`mcp-server/tools/count-
 | Env var | Default | Effect |
 |:--------|:--------|:-------|
 | `CANVAS_PROVIDER_TYPE` | `duckdb` (set in `src/index.ts`; the framework's own default is `none`) | `none` turns SQL off |
-| `GLOBALSTATS_CLAMP_LIMITS` | `true` | `false` rejects an over-cap `limit` |
+| `GLOBALSTATS_CLAMP_LIMITS` | `true` | `false` rejects an over-cap `limit` or place list (`entities`, `countries`) and post-translation overflow in `search_charts` |
 | `GLOBALSTATS_DATAFRAME_DROP_ENABLED` | `false` | Registers `globalstats_dataframe_drop`. Needs SQL on |
 
 All three shape the tool list, so definitions read them at import with `toolSwitches()` from `src/config/server-config.ts`, which never throws; `getServerConfig()` in `setup()` reports an invalid value. `manifest.json` fixes `CANVAS_PROVIDER_TYPE=none`.
@@ -110,7 +110,7 @@ From `search-indicators.tool.ts`, shortened:
 ```ts
 export const searchIndicatorsTool = tool('globalstats_search_indicators', {
   title: 'Search indicators',
-  description: 'Search Our World in Data indicators by meaning. …',
+  description: 'Search Our World in Data indicators by meaning, returning one hit per data series …',
   annotations: { readOnlyHint: true, openWorldHint: true, idempotentHint: true },
   input: z.object({
     query: searchText.regex(/\S/, 'Expected some words to look for').describe('What the indicator measures.'),
@@ -118,7 +118,7 @@ export const searchIndicatorsTool = tool('globalstats_search_indicators', {
   }),
   output: z.object({
     indicators: z.array(z.object({ dataset: z.string().describe('Pass this to the other globalstats tools.') /* … */ })
-      .describe('An indicator.')).describe('Matching indicators, best match first.'),
+      .describe('An indicator.')).describe('Matching indicator series, best match first. …'),
   }),
   enrichment: { notice: z.string().optional().describe('What to know about this result.') /* … */ },
   errors: [
@@ -128,9 +128,9 @@ export const searchIndicatorsTool = tool('globalstats_search_indicators', {
 
   async handler(input, ctx) {
     const { count: cap, notice } = limitInput.clamp(input.limit, ctx);
-    const hits = await getSearchService().searchIndicators(input.query, cap, openCall(ctx));
-    setNotice(ctx, [notice, describeMatches(hits)]);
-    return { indicators: hits };
+    const result = await getSearchService().searchIndicators(input.query, cap, openCall(ctx));
+    setNotice(ctx, [notice, describeMatches(result.hits), describeTruncation(result, cap)]);
+    return { indicators: result.hits };
   },
 
   // content[] carries the same data as structuredContent.

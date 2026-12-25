@@ -4,7 +4,7 @@ description: Turn a question about countries over time into a sourced number wit
 license: Apache-2.0
 metadata:
   author: cyanheads
-  version: "1.1"
+  version: "1.2"
 ---
 
 ## Scope
@@ -16,7 +16,7 @@ Our World in Data publishes cross-country, long-run statistics: health, energy, 
 A `dataset` value is the only identifier. Take it from a hit of `globalstats_search_charts` or `globalstats_search_indicators`, or from a chart link the user gives, and pass it on unchanged.
 
 - **A chart with one view** is its slug: `life-expectancy`.
-- **A chart with several views** needs all its dimensions: `electricity-mix?frequency=annual&metric=share_of_generation&source=solar`. Each view is a different dataset. A search hit carries the full view. Starting from the slug alone, `globalstats_describe_dataset` lists every dimension and choice. Not every combination is published.
+- **A chart with several views** needs all its dimensions: `electricity-mix?frequency=annual&metric=share_of_generation&source=solar`. Each view is a different dataset. A search hit carries the full view. Starting from the slug alone, `globalstats_describe_dataset` lists every dimension and choice; starting from a partial view narrows choices to those published with the parts already chosen. When a combination isn't published, `unknown_view` names close published views.
 - **An indicator** is `indicator:<id>`: one data series, whether or not a chart shows it.
 
 A renamed chart still answers under its old slug, and the new name can be one view of a larger chart. When a result has `redirectedFrom`, its `dataset` is the current name, so use that one from then on. Country and time selections in a pasted link are not applied.
@@ -27,7 +27,7 @@ A renamed chart still answers under its old slug, and the new name can be one vi
 
 - Search charts first, with the subject in `query` and the places in `countries`. A place name in `query` hides the charts that cover it without naming it. Go to indicators when no chart fits, or when the question is about a series the charts leave out.
 - Read the definition when titles are close. Emissions by production and by consumption, totals and per-person values, and different poverty lines are different datasets with similar names.
-- Indicators with the same title are usually releases of one source. Prefer one that charts use (`chartCount` above 0), then the newest date in `catalogPath`.
+- `globalstats_search_indicators` returns one hit per series, leading with the newest release used by charts (or the newest release), and lists the remaining releases in `otherReleases`. When separate hits still share a title, prefer one with `chartCount` above 0, then the newest date in `catalogPath`.
 
 **Before stating a number**
 

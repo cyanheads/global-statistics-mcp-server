@@ -38,7 +38,7 @@
         },
         {
           "name": "GLOBALSTATS_CLAMP_LIMITS",
-          "description": "Serve an over-cap limit at the cap with a notice. 'false' rejects it.",
+          "description": "Serve an over-cap limit or place list (entities, countries; up to 500) at its cap with a notice. 'false' rejects it.",
           "format": "boolean",
           "isRequired": false,
           "default": "true"
@@ -113,7 +113,7 @@
         },
         {
           "name": "GLOBALSTATS_CLAMP_LIMITS",
-          "description": "Serve an over-cap limit at the cap with a notice. 'false' rejects it.",
+          "description": "Serve an over-cap limit or place list (entities, countries; up to 500) at its cap with a notice. 'false' rejects it.",
           "format": "boolean",
           "isRequired": false,
           "default": "true"

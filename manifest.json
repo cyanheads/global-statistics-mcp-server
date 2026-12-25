@@ -38,8 +38,8 @@
   "user_config": {
     "GLOBALSTATS_CLAMP_LIMITS": {
       "type": "boolean",
-      "title": "Serve over-cap limits at the cap",
-      "description": "true (the default): a limit above a tool's maximum returns the maximum and says so. false: the call is rejected.",
+      "title": "Serve over-cap limits and place lists at their cap",
+      "description": "true (the default): an over-cap limit or place list (entities, countries; up to 500) is served at its cap with a notice. false: the call is rejected.",
       "required": false,
       "default": true
     }
