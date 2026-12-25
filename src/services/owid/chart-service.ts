@@ -57,6 +57,9 @@ const VIEW_CHECK_TIMEOUT_MS = 15_000;
 /** A chart that was renamed redirects to one that exists. More than this is going in circles. */
 const MAX_REDIRECTS = 2;
 
+/** Maximum closest published views suggested for an unpublished combination. */
+const MAX_CLOSEST_VIEWS = 5;
+
 /** The CSV is then headed by the keys its metadata uses. */
 const SHORT_NAMES = ['useColumnShortNames', 'true'] as const;
 
@@ -107,6 +110,13 @@ const DimensionsSchema = z.object({
     )
     .nullish(),
   title: z.object({ title: optionalText }).nullish(),
+  views: z
+    .array(
+      z.object({
+        dimensions: z.record(z.string(), z.string()),
+      }),
+    )
+    .nullish(),
 });
 
 /** Only whether there is a config matters: a chart with one view has one of its own. */
@@ -128,12 +138,17 @@ type MetadataAnswer =
   /** `ref` is absent when the slug now leads to something other than a chart. */
   | { readonly kind: 'missing'; readonly ref: ChartRef | undefined };
 
+/** Choice slugs of one published view, aligned by position with `dimensions[]`. */
+type PublishedView = readonly string[];
+
 /** What is known of a slug's views, worth keeping. */
 type KnownViews =
   | {
       readonly dimensions: readonly DimensionChoices[];
       readonly kind: 'listed';
       readonly title?: string | undefined;
+      /** Published combinations aligned with `dimensions`, when the upstream lists them. */
+      readonly views?: readonly PublishedView[];
     }
   | { readonly kind: 'single_view' }
   /** The chart has several views, and the lookup has no list of them. */
@@ -150,6 +165,7 @@ export interface Redirected {
 }
 
 interface IncompleteView {
+  readonly allCombinationsPublished: boolean;
   readonly dimensions: readonly DimensionChoices[];
   readonly kind: 'incomplete';
   readonly ref: ChartRef;
@@ -196,6 +212,8 @@ export type ChartDescription =
     })
   /** A view with dimensions still to choose, listed in `unset`. No single dataset stands behind it. */
   | (ChartDescriptionBase & {
+      /** True when every combination of the listed choices for `unset` is a published view. */
+      readonly allCombinationsPublished: boolean;
       readonly isComplete: false;
       /** Empty when the chart's dimensions could not be listed. */
       readonly unset: readonly DimensionChoices[];
@@ -250,6 +268,7 @@ export class ChartService {
     if (view.kind === 'incomplete') {
       return {
         ...redirectedFrom,
+        allCombinationsPublished: view.allCombinationsPublished,
         dimensions: view.dimensions,
         isComplete: false,
         notices: view.dimensions.length === 0 ? [UNLISTED_DIMENSIONS] : [],
@@ -379,8 +398,14 @@ export class ChartService {
       const { ref: target } = metadataAnswer;
       if (target && !isSameDataset(target, ref)) return { kind: 'redirected', ref: target };
       if (found.kind === 'listed' || found.kind === 'unlisted') {
-        const view = [...ref.view].map(([name, choice]) => `${name}=${choice}`).join('&');
-        throw unknownView(ref.slug, [{ kind: 'unpublished_combination', view }]);
+        const view = formatViewQuery(ref.view);
+        const closest =
+          found.kind === 'listed' && found.views
+            ? closestPublishedViews(ref, found.dimensions, found.views)
+            : [];
+        throw unknownView(ref.slug, [
+          { ...(closest.length > 0 && { closest }), kind: 'unpublished_combination', view },
+        ]);
       }
       // Without the lookup, a chart whose default view isn't published looks like no chart at all.
       if (found.kind === 'failed' && target) throw found.error;
@@ -396,8 +421,14 @@ export class ChartService {
     if (views.kind === 'unlisted' && ref.view.size === 0) return unlistedView(ref);
     checkRecognized(ref, metadata);
     const isUncertain = views.kind === 'unlisted' || views.kind === 'unknown';
+    const dimensions =
+      found.kind === 'listed'
+        ? found.views
+          ? narrowDimensions(ref.view, found.dimensions, found.views)
+          : found.dimensions
+        : [];
     return {
-      dimensions: found.kind === 'listed' ? found.dimensions : [],
+      dimensions,
       isChecked: views.isChecked,
       kind: 'complete',
       metadata,
@@ -455,16 +486,21 @@ export class ChartService {
         );
         if (answer.kind === 'missing') return { kind: 'missing' };
         if (answer.kind !== 'ok') throw refused(answer);
-        const { dimensions, title } = answer.value;
+        const { dimensions, title, views } = answer.value;
         if (!dimensions || dimensions.length === 0) return { kind: 'missing' };
-        const listed: KnownViews = {
-          dimensions: dimensions.map(({ choices, name, slug: dimension }) => ({
+        const parsedDimensions: readonly DimensionChoices[] = dimensions.map(
+          ({ choices, name, slug: dimension }) => ({
             choices: choices.map((choice) => ({ title: choice.name, value: choice.slug })),
             dimension,
             title: name,
-          })),
+          }),
+        );
+        const parsedViews = parsePublishedViews(parsedDimensions, views);
+        const listed: KnownViews = {
+          dimensions: parsedDimensions,
           kind: 'listed',
           title: title?.title,
+          ...(parsedViews.length > 0 && { views: parsedViews }),
         };
         this.#views.set(slug, listed, approximateByteSize(listed));
         return listed;
@@ -597,20 +633,216 @@ function refused(answer: OwidAnswer<unknown>): McpError {
 
 /**
  * What a chart's dimensions alone say of a view: a view still incomplete, or `undefined` when the
- * metadata has to decide. A part the chart doesn't have is an error.
+ * metadata has to decide. A part the chart doesn't have, or a combination absent from `views`, is
+ * an error.
  */
 function settleByDimensions(ref: ChartRef, found: Lookup | undefined): IncompleteView | undefined {
   if (found?.kind === 'unlisted' && ref.view.size === 0) return unlistedView(ref);
   if (found?.kind !== 'listed') return;
-  const { dimensions, title } = found;
+  const { dimensions, title, views } = found;
   const problems = findViewProblems(ref.view, dimensions);
   if (problems.length > 0) throw unknownView(ref.slug, problems);
-  const unset = dimensions.filter(({ dimension }) => !ref.view.has(dimension));
-  return unset.length > 0 ? { dimensions, kind: 'incomplete', ref, title, unset } : undefined;
+  if (!views) {
+    const unset = dimensions.filter(({ dimension }) => !ref.view.has(dimension));
+    return unset.length > 0
+      ? { allCombinationsPublished: false, dimensions, kind: 'incomplete', ref, title, unset }
+      : undefined;
+  }
+  const matching = matchingViews(ref.view, dimensions, views);
+  if (matching.length === 0) {
+    const closest = closestPublishedViews(ref, dimensions, views);
+    throw unknownView(ref.slug, [
+      {
+        ...(closest.length > 0 && { closest }),
+        kind: 'unpublished_combination',
+        view: formatViewQuery(ref.view),
+      },
+    ]);
+  }
+  const narrowed = narrowDimensions(ref.view, dimensions, views, matching);
+  const unset = narrowed.filter(({ dimension }) => !ref.view.has(dimension));
+  if (unset.length === 0) return;
+  return {
+    allCombinationsPublished: areAllCombinationsPublished(matching.length, unset),
+    dimensions: narrowed,
+    kind: 'incomplete',
+    ref,
+    title,
+    unset,
+  };
 }
 
 function unlistedView(ref: ChartRef): IncompleteView {
-  return { dimensions: [], kind: 'incomplete', ref, unset: [] };
+  return { allCombinationsPublished: false, dimensions: [], kind: 'incomplete', ref, unset: [] };
+}
+
+function parsePublishedViews(
+  dimensions: readonly DimensionChoices[],
+  rawViews: z.infer<typeof DimensionsSchema>['views'],
+): readonly PublishedView[] {
+  if (!rawViews || rawViews.length === 0) return [];
+  const seen = new Set<string>();
+  const parsed: PublishedView[] = [];
+  for (const entry of rawViews) {
+    const tuple: string[] = [];
+    let complete = true;
+    for (const { dimension } of dimensions) {
+      if (!Object.hasOwn(entry.dimensions, dimension)) {
+        complete = false;
+        break;
+      }
+      tuple.push(entry.dimensions[dimension] as string);
+    }
+    if (!complete) continue;
+    const key = tuple.join('\0');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    parsed.push(tuple);
+  }
+  return parsed;
+}
+
+function matchingViews(
+  view: ReadonlyMap<string, string>,
+  dimensions: readonly DimensionChoices[],
+  views: readonly PublishedView[],
+): readonly PublishedView[] {
+  const selected = dimensions.map(({ dimension }) => view.get(dimension));
+  return views.filter((tuple) =>
+    selected.every((value, index) => value === undefined || tuple[index] === value),
+  );
+}
+
+/**
+ * Narrows each dimension's choices to those appearing in published views that match every *other*
+ * selected dimension (`k !== d`). Unset dimensions therefore offer only compatible completions,
+ * while selected dimensions retain valid sibling swaps.
+ */
+function narrowDimensions(
+  view: ReadonlyMap<string, string>,
+  dimensions: readonly DimensionChoices[],
+  views: readonly PublishedView[],
+  matching?: readonly PublishedView[],
+): readonly DimensionChoices[] {
+  const selected = dimensions.map(({ dimension }) => view.get(dimension));
+  return dimensions.map((dim, dimIndex) => {
+    const allowed = new Set<string>();
+    if (selected[dimIndex] === undefined && matching !== undefined) {
+      for (const tuple of matching) allowed.add(tuple[dimIndex] as string);
+    } else {
+      for (const tuple of views) {
+        if (
+          selected.every((value, k) => k === dimIndex || value === undefined || tuple[k] === value)
+        ) {
+          allowed.add(tuple[dimIndex] as string);
+        }
+      }
+    }
+    return {
+      ...dim,
+      choices: dim.choices.filter(({ value }) => allowed.has(value)),
+    };
+  });
+}
+
+function areAllCombinationsPublished(
+  matchingCount: number,
+  unset: readonly DimensionChoices[],
+): boolean {
+  let combinations = 1;
+  for (const { choices } of unset) {
+    combinations *= choices.length;
+    if (combinations > matchingCount) return false;
+  }
+  return combinations === matchingCount;
+}
+
+/**
+ * Up to {@link MAX_CLOSEST_VIEWS} canonical `dataset` strings matching the most chosen dimensions
+ * (at least one, and differing on at least one), selected round-robin across distinct differing
+ * dimension subsets in dimension order so every minimal single-dimension fix is represented.
+ */
+function closestPublishedViews(
+  ref: ChartRef,
+  dimensions: readonly DimensionChoices[],
+  views: readonly PublishedView[],
+): readonly string[] {
+  const chosen: { readonly index: number; readonly value: string }[] = [];
+  for (const [index, { dimension }] of dimensions.entries()) {
+    const value = ref.view.get(dimension);
+    if (value !== undefined) chosen.push({ index, value });
+  }
+  if (chosen.length === 0) return [];
+
+  let maxMatches = 0;
+  const groups = new Map<
+    string,
+    { readonly differing: readonly number[]; readonly tuples: PublishedView[] }
+  >();
+  for (const tuple of views) {
+    let matches = 0;
+    const differing: number[] = [];
+    for (const { index, value } of chosen) {
+      if (tuple[index] === value) matches += 1;
+      else differing.push(index);
+    }
+    if (matches < 1 || differing.length === 0) continue;
+    if (matches > maxMatches) {
+      maxMatches = matches;
+      groups.clear();
+    }
+    if (matches === maxMatches) {
+      const key = differing.join(',');
+      let group = groups.get(key);
+      if (!group) {
+        group = { differing, tuples: [] };
+        groups.set(key, group);
+      }
+      group.tuples.push(tuple);
+    }
+  }
+  if (groups.size === 0) return [];
+  const orderedGroups = [...groups.values()].sort((a, b) =>
+    compareIndexLists(a.differing, b.differing),
+  );
+
+  const picked: string[] = [];
+  for (let round = 0; picked.length < MAX_CLOSEST_VIEWS; round++) {
+    let added = false;
+    for (const { tuples } of orderedGroups) {
+      const tuple = tuples[round];
+      if (!tuple) continue;
+      picked.push(formatPublishedView(ref.slug, dimensions, tuple));
+      added = true;
+      if (picked.length === MAX_CLOSEST_VIEWS) break;
+    }
+    if (!added) break;
+  }
+  return picked;
+}
+
+function compareIndexLists(a: readonly number[], b: readonly number[]): number {
+  const len = Math.min(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    const diff = (a[i] as number) - (b[i] as number);
+    if (diff !== 0) return diff;
+  }
+  return a.length - b.length;
+}
+
+function formatPublishedView(
+  slug: string,
+  dimensions: readonly DimensionChoices[],
+  tuple: PublishedView,
+): string {
+  const entries = dimensions
+    .map(({ dimension }, index) => [dimension, tuple[index] as string] as const)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return formatDatasetRef({ kind: 'chart', slug, view: new Map(entries) });
+}
+
+function formatViewQuery(view: ReadonlyMap<string, string>): string {
+  return new URLSearchParams([...view]).toString();
 }
 
 /** Checks a view against the dimensions the chart has. Unset dimensions aren't a problem here. */
@@ -666,6 +898,31 @@ function documentColumns({ columns }: ChartMetadata): readonly ColumnDocumentati
       ...(descriptionProcessing && { processing: descriptionProcessing }),
     };
   });
+}
+
+/** A column whose values a chart scaled from its indicator. */
+export interface ConvertedColumn {
+  readonly column: string;
+  readonly conversionFactor: number;
+  readonly indicator: string;
+}
+
+const CONVERSION_NOTICE_RE =
+  /^The values of ([\s\S]+) are those of its indicator multiplied by ([^,]+), and the unit given here may describe them before that\. Compare it with (indicator:\S+) before citing it\.$/;
+
+/**
+ * Extracts the column, conversion factor, and indicator from a conversion notice emitted by this
+ * service, so tool handlers can render copy-back identifiers in code spans while keeping the plain
+ * `notices: readonly string[]` service contract intact.
+ */
+export function parseConversionNotice(text: string): ConvertedColumn | undefined {
+  const match = CONVERSION_NOTICE_RE.exec(text);
+  if (!match) return;
+  const [, column, factor, indicator] = match;
+  if (column === undefined || factor === undefined || indicator === undefined) return;
+  const conversionFactor = Number(factor);
+  if (Number.isNaN(conversionFactor)) return;
+  return { column, conversionFactor, indicator };
 }
 
 /** The upstream converts a chart's values and leaves the unit in its metadata as it was. */

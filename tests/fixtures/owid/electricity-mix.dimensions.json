@@ -161,14 +161,6 @@
         "metric": "generation",
         "source": "total",
         "frequency": "annual"
-      },
-      "indicators": {
-        "y": [
-          {
-            "id": 1295558,
-            "catalogPath": "grapher/energy/2026-06-30/electricity_mix/electricity_mix#total_generation__twh"
-          }
-        ]
       }
     },
     {
@@ -176,14 +168,776 @@
         "metric": "generation",
         "source": "total",
         "frequency": "monthly"
-      },
-      "indicators": {
-        "y": [
-          {
-            "id": 1295639,
-            "catalogPath": "grapher/energy/2026-06-30/electricity_mix/electricity_mix_monthly#total_generation__twh"
-          }
-        ]
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "total",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "total",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "demand",
+        "source": "total",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "demand",
+        "source": "total",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "demand_per_capita",
+        "source": "total",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "demand_per_capita",
+        "source": "total",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "net_imports",
+        "source": "total",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "net_imports",
+        "source": "total",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "imports_share",
+        "source": "total",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "imports_share",
+        "source": "total",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "carbon_intensity",
+        "source": "total",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "carbon_intensity",
+        "source": "total",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source",
+        "source": "total",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source",
+        "source": "total",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source_per_capita",
+        "source": "total",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source_per_capita",
+        "source": "total",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "fossil",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "fossil",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "fossil",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "fossil",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "fossil",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "fossil",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source",
+        "source": "fossil",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source",
+        "source": "fossil",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source_per_capita",
+        "source": "fossil",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source_per_capita",
+        "source": "fossil",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "low_carbon",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "low_carbon",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "low_carbon",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "low_carbon",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "low_carbon",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "low_carbon",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source",
+        "source": "low_carbon",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source",
+        "source": "low_carbon",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source_per_capita",
+        "source": "low_carbon",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source_per_capita",
+        "source": "low_carbon",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "renewables",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "renewables",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "renewables",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "renewables",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "renewables",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "renewables",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source",
+        "source": "renewables",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source",
+        "source": "renewables",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source_per_capita",
+        "source": "renewables",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source_per_capita",
+        "source": "renewables",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "solar_and_wind",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "solar_and_wind",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "solar_and_wind",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "solar_and_wind",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "solar_and_wind",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "solar_and_wind",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source",
+        "source": "solar_and_wind",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source",
+        "source": "solar_and_wind",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source_per_capita",
+        "source": "solar_and_wind",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "by_source_per_capita",
+        "source": "solar_and_wind",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "coal",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "coal",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "coal",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "coal",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "coal",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "coal",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "oil",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "oil",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "oil",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "oil",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "oil",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "oil",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "gas",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "gas",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "gas",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "gas",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "gas",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "gas",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "nuclear",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "nuclear",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "nuclear",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "nuclear",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "nuclear",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "nuclear",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "hydro",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "hydro",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "hydro",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "hydro",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "hydro",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "hydro",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "wind",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "wind",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "wind",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "wind",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "wind",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "wind",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "solar",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "solar",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "solar",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "solar",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "solar",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "solar",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "bioenergy",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "bioenergy",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "bioenergy",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "bioenergy",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "bioenergy",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "bioenergy",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "other_renewables",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "generation",
+        "source": "other_renewables",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "other_renewables",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "per_capita",
+        "source": "other_renewables",
+        "frequency": "monthly"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "other_renewables",
+        "frequency": "annual"
+      }
+    },
+    {
+      "dimensions": {
+        "metric": "share_of_generation",
+        "source": "other_renewables",
+        "frequency": "monthly"
       }
     }
   ]

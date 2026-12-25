@@ -81,7 +81,11 @@ export type ViewProblem =
       readonly choices: readonly DimensionChoice[];
     }
   /** Every part is valid, and the chart doesn't publish them together. */
-  | { readonly kind: 'unpublished_combination'; readonly view: string }
+  | {
+      readonly closest?: readonly string[];
+      readonly kind: 'unpublished_combination';
+      readonly view: string;
+    }
   /** The upstream didn't echo the parameter, as when a single-view chart is given one. */
   | { readonly kind: 'ignored_parameter'; readonly parameter: string };
 
@@ -359,11 +363,15 @@ function describeViewProblem(
         sentence: `The dimension ${problem.dimension} of the chart ${slug} has no choice ${problem.value}. Its choices: ${describeChoices(problem.choices)}.`,
         literals: [problem.dimension, problem.value, ...problem.choices.map((c) => c.value)],
       };
-    case 'unpublished_combination':
+    case 'unpublished_combination': {
+      const closest = problem.closest ?? [];
+      const suggestions =
+        closest.length > 0 ? ` Closest published views: ${closest.join(', ')}.` : '';
       return {
-        sentence: `The chart ${slug} does not publish the combination ${problem.view}.`,
-        literals: [problem.view],
+        sentence: `The chart ${slug} does not publish the combination ${problem.view}.${suggestions}`,
+        literals: [problem.view, ...closest],
       };
+    }
     case 'ignored_parameter':
       return {
         sentence: `The chart ${slug} does not take ${problem.parameter}.`,

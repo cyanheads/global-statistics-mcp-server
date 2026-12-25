@@ -111,18 +111,6 @@
         "indicator": "headcount_ratio",
         "poverty_line": "_300",
         "survey_comparability": "no_spells"
-      },
-      "indicators": {
-        "y": [
-          {
-            "id": 1317781,
-            "catalogPath": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_ratio__ppp_version_2021__poverty_line_300__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
-          }
-        ],
-        "color": {
-          "id": 900801,
-          "catalogPath": "grapher/regions/2023-01-01/regions/regions#owid_region"
-        }
       }
     },
     {
@@ -130,18 +118,244 @@
         "indicator": "headcount_ratio",
         "poverty_line": "_100",
         "survey_comparability": "no_spells"
-      },
-      "indicators": {
-        "y": [
-          {
-            "id": 1317773,
-            "catalogPath": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_ratio__ppp_version_2021__poverty_line_100__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
-          }
-        ],
-        "color": {
-          "id": 900801,
-          "catalogPath": "grapher/regions/2023-01-01/regions/regions#owid_region"
-        }
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount_ratio",
+        "poverty_line": "_100",
+        "survey_comparability": "spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount_ratio",
+        "poverty_line": "_300",
+        "survey_comparability": "spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount_ratio",
+        "poverty_line": "_420",
+        "survey_comparability": "no_spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount_ratio",
+        "poverty_line": "_420",
+        "survey_comparability": "spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount_ratio",
+        "poverty_line": "_830",
+        "survey_comparability": "no_spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount_ratio",
+        "poverty_line": "_830",
+        "survey_comparability": "spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount_ratio",
+        "poverty_line": "_1000",
+        "survey_comparability": "no_spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount_ratio",
+        "poverty_line": "_1000",
+        "survey_comparability": "spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount_ratio",
+        "poverty_line": "_2000",
+        "survey_comparability": "no_spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount_ratio",
+        "poverty_line": "_2000",
+        "survey_comparability": "spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount_ratio",
+        "poverty_line": "_3000",
+        "survey_comparability": "no_spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount_ratio",
+        "poverty_line": "_3000",
+        "survey_comparability": "spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount_ratio",
+        "poverty_line": "_4000",
+        "survey_comparability": "no_spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount_ratio",
+        "poverty_line": "_4000",
+        "survey_comparability": "spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount_ratio",
+        "poverty_line": "multiple_lines",
+        "survey_comparability": "no_spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount_ratio",
+        "poverty_line": "distribution",
+        "survey_comparability": "no_spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount",
+        "poverty_line": "_100",
+        "survey_comparability": "no_spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount",
+        "poverty_line": "_100",
+        "survey_comparability": "spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount",
+        "poverty_line": "_300",
+        "survey_comparability": "no_spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount",
+        "poverty_line": "_300",
+        "survey_comparability": "spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount",
+        "poverty_line": "_420",
+        "survey_comparability": "no_spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount",
+        "poverty_line": "_420",
+        "survey_comparability": "spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount",
+        "poverty_line": "_830",
+        "survey_comparability": "no_spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount",
+        "poverty_line": "_830",
+        "survey_comparability": "spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount",
+        "poverty_line": "_1000",
+        "survey_comparability": "no_spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount",
+        "poverty_line": "_1000",
+        "survey_comparability": "spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount",
+        "poverty_line": "_2000",
+        "survey_comparability": "no_spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount",
+        "poverty_line": "_2000",
+        "survey_comparability": "spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount",
+        "poverty_line": "_3000",
+        "survey_comparability": "no_spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount",
+        "poverty_line": "_3000",
+        "survey_comparability": "spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount",
+        "poverty_line": "_4000",
+        "survey_comparability": "no_spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount",
+        "poverty_line": "_4000",
+        "survey_comparability": "spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount",
+        "poverty_line": "multiple_lines",
+        "survey_comparability": "no_spells"
+      }
+    },
+    {
+      "dimensions": {
+        "indicator": "headcount",
+        "poverty_line": "distribution",
+        "survey_comparability": "no_spells"
       }
     }
   ]

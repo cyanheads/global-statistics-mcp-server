@@ -411,21 +411,290 @@
   "views": [
     {
       "dimensions": {
-        "age": "all",
+        "age": "under_5",
         "sex": "all",
         "variant": "estimates",
         "indicator": "population"
-      },
-      "indicators": {
-        "y": [
-          {
-            "id": 951674,
-            "display": {
-              "name": "all years"
-            },
-            "catalogPath": "grapher/un/2024-07-12/un_wpp/population#population__sex_all__age_all__variant_estimates"
-          }
-        ]
+      }
+    },
+    {
+      "dimensions": {
+        "age": "under_15",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "under_25",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "ages_15_49",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "ages_15_64",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "ages_15_plus",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "ages_18_plus",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "at_age_1",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "ages_1_4",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "ages_5_9",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "ages_10_14",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "ages_15_19",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "ages_20_29",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "ages_30_39",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "ages_40_49",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "ages_50_59",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "ages_60_69",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "ages_70_79",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "ages_80_89",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "ages_90_99",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "ages_100_plus",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "female",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "female",
+        "variant": "low",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "female",
+        "variant": "medium",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "female",
+        "variant": "high",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "under_1",
+        "sex": "female",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "under_1",
+        "sex": "female",
+        "variant": "low",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "male",
+        "variant": "estimates",
+        "indicator": "population"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "female",
+        "variant": "estimates",
+        "indicator": "population_broad"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "under_5",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population_change"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "female",
+        "variant": "estimates",
+        "indicator": "population_change"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "growth_rate"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "natural_change_rate"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "population_density"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "fertility_rate"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "births"
       }
     },
     {
@@ -433,25 +702,567 @@
         "age": "all",
         "sex": "all",
         "variant": "low",
-        "indicator": "population"
-      },
-      "indicators": {
-        "y": [
-          {
-            "id": 951679,
-            "display": {
-              "name": "all years"
-            },
-            "catalogPath": "grapher/un/2024-07-12/un_wpp/population#population__sex_all__age_all__variant_low"
-          },
-          {
-            "id": 951674,
-            "display": {
-              "name": "all years"
-            },
-            "catalogPath": "grapher/un/2024-07-12/un_wpp/population#population__sex_all__age_all__variant_estimates"
-          }
-        ]
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "all",
+        "variant": "medium",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "all",
+        "variant": "high",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_10_14",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_10_14",
+        "sex": "all",
+        "variant": "low",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_10_14",
+        "sex": "all",
+        "variant": "medium",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_10_14",
+        "sex": "all",
+        "variant": "high",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_15_19",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_15_19",
+        "sex": "all",
+        "variant": "low",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_15_19",
+        "sex": "all",
+        "variant": "medium",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_15_19",
+        "sex": "all",
+        "variant": "high",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_20_24",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_20_24",
+        "sex": "all",
+        "variant": "low",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_20_24",
+        "sex": "all",
+        "variant": "medium",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_20_24",
+        "sex": "all",
+        "variant": "high",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_25_29",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_25_29",
+        "sex": "all",
+        "variant": "low",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_25_29",
+        "sex": "all",
+        "variant": "medium",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_25_29",
+        "sex": "all",
+        "variant": "high",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_30_34",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_30_34",
+        "sex": "all",
+        "variant": "low",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_30_34",
+        "sex": "all",
+        "variant": "medium",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_30_34",
+        "sex": "all",
+        "variant": "high",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_35_39",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_35_39",
+        "sex": "all",
+        "variant": "low",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_35_39",
+        "sex": "all",
+        "variant": "medium",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_35_39",
+        "sex": "all",
+        "variant": "high",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_40_44",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_40_44",
+        "sex": "all",
+        "variant": "low",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_40_44",
+        "sex": "all",
+        "variant": "medium",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_40_44",
+        "sex": "all",
+        "variant": "high",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_45_49",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_45_49",
+        "sex": "all",
+        "variant": "low",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_45_49",
+        "sex": "all",
+        "variant": "medium",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_45_49",
+        "sex": "all",
+        "variant": "high",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_50_54",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_50_54",
+        "sex": "all",
+        "variant": "low",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_50_54",
+        "sex": "all",
+        "variant": "medium",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "women_aged_50_54",
+        "sex": "all",
+        "variant": "high",
+        "indicator": "births"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "birth_rate"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "under_5",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "deaths"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "female",
+        "variant": "estimates",
+        "indicator": "deaths"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "death_rate"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "under_5",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "child_deaths"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "under_5",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "child_mortality_rate"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "under_1",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "infant_deaths"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "under_1",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "infant_mortality_rate"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "at_birth",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "life_expectancy"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "aged_15",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "life_expectancy"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "aged_65",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "life_expectancy"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "aged_80",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "life_expectancy"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "female",
+        "variant": "estimates",
+        "indicator": "age_structure"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "total",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "dependency_ratio"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "youth",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "dependency_ratio"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "old",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "dependency_ratio"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "none",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "median_age"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "net_migration"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "net_migration_rate"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "all",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "sex_ratio"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "at_age_5",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "sex_ratio"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "at_age_10",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "sex_ratio"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "at_age_15",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "sex_ratio"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "at_age_20",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "sex_ratio"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "at_age_30",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "sex_ratio"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "at_age_40",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "sex_ratio"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "at_age_50",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "sex_ratio"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "at_age_60",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "sex_ratio"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "at_age_70",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "sex_ratio"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "at_age_80",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "sex_ratio"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "at_age_90",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "sex_ratio"
+      }
+    },
+    {
+      "dimensions": {
+        "age": "at_age_100_plus",
+        "sex": "all",
+        "variant": "estimates",
+        "indicator": "sex_ratio"
       }
     }
   ]

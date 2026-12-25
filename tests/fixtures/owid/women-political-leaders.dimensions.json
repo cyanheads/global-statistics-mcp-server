@@ -62,17 +62,6 @@
         "leader": "chief_executive",
         "period": "by_year",
         "aggregation": "country"
-      },
-      "indicators": {
-        "y": [
-          {
-            "id": 1210054,
-            "display": {
-              "name": ""
-            },
-            "catalogPath": "grapher/democracy/2026-03-17/vdem/vdem_uni_without_regions#wom_hoe_vdem"
-          }
-        ]
       }
     },
     {
@@ -80,17 +69,76 @@
         "leader": "head_of_government",
         "period": "by_year",
         "aggregation": "country"
-      },
-      "indicators": {
-        "y": [
-          {
-            "id": 1210048,
-            "display": {
-              "name": ""
-            },
-            "catalogPath": "grapher/democracy/2026-03-17/vdem/vdem_uni_without_regions#wom_hog_vdem"
-          }
-        ]
+      }
+    },
+    {
+      "dimensions": {
+        "leader": "head_of_government",
+        "period": "by_year",
+        "aggregation": "region"
+      }
+    },
+    {
+      "dimensions": {
+        "leader": "head_of_government",
+        "period": "ever",
+        "aggregation": "country"
+      }
+    },
+    {
+      "dimensions": {
+        "leader": "head_of_government",
+        "period": "ever",
+        "aggregation": "region"
+      }
+    },
+    {
+      "dimensions": {
+        "leader": "head_of_state",
+        "period": "by_year",
+        "aggregation": "country"
+      }
+    },
+    {
+      "dimensions": {
+        "leader": "head_of_state",
+        "period": "by_year",
+        "aggregation": "region"
+      }
+    },
+    {
+      "dimensions": {
+        "leader": "head_of_state",
+        "period": "ever",
+        "aggregation": "country"
+      }
+    },
+    {
+      "dimensions": {
+        "leader": "head_of_state",
+        "period": "ever",
+        "aggregation": "region"
+      }
+    },
+    {
+      "dimensions": {
+        "leader": "chief_executive",
+        "period": "by_year",
+        "aggregation": "region"
+      }
+    },
+    {
+      "dimensions": {
+        "leader": "chief_executive",
+        "period": "ever",
+        "aggregation": "country"
+      }
+    },
+    {
+      "dimensions": {
+        "leader": "chief_executive",
+        "period": "ever",
+        "aggregation": "region"
       }
     }
   ]

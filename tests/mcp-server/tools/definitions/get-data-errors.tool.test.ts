@@ -135,14 +135,25 @@ it('dataset_not_found is for a chart or an indicator that does not exist', async
   await declined('dataset_not_found', { dataset: '99999999' }, ['indicator:99999999']);
 });
 
-it('view_required lists each unset dimension with its choices and their titles', async () => {
+it('view_required lists each unset dimension with its published choices and their titles', async () => {
   const dataset = 'electricity-mix?source=solar';
   const data = await declined('view_required', { dataset }, [
-    ...['metric', 'share_of_generation (Share of generation)', 'by_source'],
+    ...['metric', 'share_of_generation (Share of generation)', 'generation (Generation)'],
     ...['frequency', 'annual (Annual)', 'monthly (Monthly)'],
   ]);
   const unset = data.unset as { choices: unknown[]; dimension: string }[];
   expect(unset.map(({ choices, dimension }) => [dimension, choices.length])).toEqual([
+    ['metric', 3],
+    ['frequency', 2],
+  ]);
+
+  const bareData = await declined('view_required', { dataset: 'electricity-mix' }, [
+    ...['metric', 'by_source', 'share_of_generation (Share of generation)'],
+    ...['frequency', 'annual (Annual)', 'monthly (Monthly)'],
+  ]);
+  const bareUnset = bareData.unset as { choices: unknown[]; dimension: string }[];
+  expect(bareUnset.map(({ choices, dimension }) => [dimension, choices.length])).toEqual([
+    ['source', 14],
     ['metric', 10],
     ['frequency', 2],
   ]);

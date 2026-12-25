@@ -33,7 +33,17 @@ import {
   documentationOutput,
   renderDocumentation,
 } from '../documentation-fields.js';
-import { noticeTrailer, setNotice } from '../notice.js';
+import {
+  joinNotices,
+  literal,
+  literalList,
+  type Notice,
+  type NoticeInput,
+  notice,
+  noticeTrailer,
+  renderChartNotice,
+  setNotice,
+} from '../notice.js';
 import { datasetText } from '../text-input.js';
 
 export const describeDatasetTool = tool('globalstats_describe_dataset', {
@@ -153,7 +163,7 @@ type Heading = Pick<
 interface ReadDataset {
   readonly description?: DatasetDescription;
   readonly heading: Heading;
-  readonly notices: readonly string[];
+  readonly notices: readonly NoticeInput[];
 }
 
 /** Reads a chart, and the record of each indicator behind it once its view is complete. */
@@ -170,7 +180,10 @@ async function readChart(requested: ChartRef, call: OwidCall): Promise<ReadDatas
     ...(view && { view }),
   };
   if (!chart.isComplete) {
-    return { heading, notices: [...chart.notices, ...describeUnset(chart)] };
+    return {
+      heading,
+      notices: [...chart.notices.map(renderChartNotice), ...describeUnset(chart)],
+    };
   }
 
   const ids = chart.columns.flatMap(({ column: { indicatorId, role } }) =>
@@ -181,10 +194,10 @@ async function readChart(requested: ChartRef, call: OwidCall): Promise<ReadDatas
     description: describeDataset(chart.columns, records),
     heading,
     notices: [
-      ...chart.notices,
+      ...chart.notices.map(renderChartNotice),
       ...(chart.hasOriginalTimes
         ? [
-            'One of these columns may be fixed at a single time, and nothing here says which. Its name in the data tools then has that time added, as in name__in_2020, and coverage can be wider than the rows they return.',
+            notice`One of these columns may be fixed at a single time, and nothing here says which. Its name in the data tools then has that time added, as in ${literal('name__in_2020')}, and coverage can be wider than the rows they return.`,
           ]
         : []),
     ],
@@ -206,15 +219,18 @@ function addressOf(ref: DatasetRef): { readonly dataset: string; readonly url: s
 
 /** Shows how to finish an incomplete view. Dimensions that couldn't be listed have a notice already. */
 function describeUnset({
+  allCombinationsPublished,
   ref,
   unset,
-}: Extract<ChartDescription, { isComplete: false }>): readonly string[] {
+}: Extract<ChartDescription, { isComplete: false }>): readonly NoticeInput[] {
   if (unset.length === 0) return [];
   const dataset = formatDatasetRef(ref);
   const missing = unset.map(({ dimension }) => `${spellViewPart(dimension)}=…`).join('&');
   const separator = ref.view.size === 0 ? '?' : '&';
+  const template = `${dataset}${separator}${missing}`;
+  const caveat = allCombinationsPublished ? '' : ' Not every combination is published.';
   return [
-    `This chart holds several datasets, one for each view. To pick one, pass ${dataset}${separator}${missing} with one of the listed choices in place of each …. Not every combination is published.`,
+    notice`This chart holds several datasets, one for each view. To pick one, pass ${literal(template)} with one of the listed choices in place of each ….${caveat}`,
   ];
 }
 
@@ -222,39 +238,41 @@ function describeUnset({
 function describeSharing(
   { sharing: { allowed, forbidden }, ...description }: DatasetDescription,
   ref: DatasetRef,
-): string | undefined {
+): Notice | undefined {
   if (forbidden.length === 0) return;
   const isWhole = forbidden.length === countValueColumns(description);
-  const values = isWhole ? 'the values' : `the values of ${forbidden.join(', ')}`;
+  const values = isWhole ? 'the values' : notice`the values of ${literalList(forbidden)}`;
   const source =
     ref.kind === 'chart'
       ? 'View the chart at url, or go to the original producers listed here.'
       : 'Go to the original producers listed here.';
-  const readable =
+  return joinNotices([
+    notice`The data tools cannot return this dataset, because its producer does not let Our World in Data re-share ${values}.`,
+    source,
     allowed.length === 0
-      ? ''
-      : ` These columns can still be read, each by passing its indicator as dataset: ${allowed.join(', ')}.`;
-  return `The data tools cannot return this dataset, because its producer does not let Our World in Data re-share ${values}. ${source}${readable}`;
+      ? undefined
+      : notice`These columns can still be read, each by passing its indicator as dataset: ${literalList(allowed)}.`,
+  ]);
 }
 
-function describeMissingRecords(description: DatasetDescription): string | undefined {
+function describeMissingRecords(description: DatasetDescription): Notice | undefined {
   const missing = description.columnsWithoutRecord.length;
   if (missing === 0) return;
-  return `The indicator records of ${missing} of ${countValueColumns(description)} columns, listed in columnsWithoutRecord, could not be read. coverage, redistributable, producers and any entities leave them out. If one is a projection, its name in the data tools ends in __projected. credit still names the producers the chart cites for them. A later call may find the records.`;
+  return notice`The indicator records of ${missing} of ${countValueColumns(description)} columns, listed in columnsWithoutRecord, could not be read. coverage, redistributable, producers and any entities leave them out. If one is a projection, its name in the data tools ends in ${literal('__projected')}. credit still names the producers the chart cites for them. A later call may find the records.`;
 }
 
 function countValueColumns({ columns }: Pick<DatasetDescription, 'columns'>): number {
   return columns.filter(({ column }) => column.role !== 'label').length;
 }
 
-function describeYearlyColumns({ yearlyAmongFiner }: DatasetDescription): string | undefined {
+function describeYearlyColumns({ yearlyAmongFiner }: DatasetDescription): Notice | undefined {
   if (yearlyAmongFiner.length === 0) return;
-  return `coverage counts only the columns whose times are finer than a year. These have yearly values, which the data tools repeat from row to row: ${yearlyAmongFiner.join(', ')}.`;
+  return notice`coverage counts only the columns whose times are finer than a year. These have yearly values, which the data tools repeat from row to row: ${literalList(yearlyAmongFiner)}.`;
 }
 
-function describeRespelled({ respelled }: DatasetDescription): string | undefined {
+function describeRespelled({ respelled }: DatasetDescription): Notice | undefined {
   if (respelled.length === 0) return;
-  return `The data tools may spell these column names differently, and globalstats_get_data lists the ones it takes: ${respelled.join(', ')}.`;
+  return notice`The data tools may spell these column names differently, and globalstats_get_data lists the ones it takes: ${literalList(respelled)}.`;
 }
 
 /** Names what `summary` left out of this dataset's documentation, and nothing it doesn't have. */

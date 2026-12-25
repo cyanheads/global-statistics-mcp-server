@@ -6,7 +6,11 @@
 
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ChartService, type LoadedChart } from '@/services/owid/chart-service.js';
+import {
+  ChartService,
+  type LoadedChart,
+  parseConversionNotice,
+} from '@/services/owid/chart-service.js';
 import { type ChartRef, formatDatasetRef, parseDatasetRef } from '@/services/owid/dataset-ref.js';
 import { OwidClient } from '@/services/owid/owid-client.js';
 import { errorResult } from '../../helpers/error-result.js';
@@ -230,12 +234,125 @@ describe('a multi-view chart', () => {
     expect(data).toMatchObject({
       dataset: 'population-and-demography',
       reason: 'view_required',
-      unset: [{ dimension: 'sex' }, { dimension: 'age' }, { dimension: 'variant' }],
+      unset: [
+        { choices: [{ title: 'Both sexes', value: 'all' }], dimension: 'sex' },
+        { dimension: 'age' },
+        { dimension: 'variant' },
+      ],
     });
-    for (const choice of ['all (Both sexes)', 'under_5 (Under 5 years)', 'high (High)']) {
+    const { unset } = data as { unset: { choices: { value: string }[]; dimension: string }[] };
+    expect(unset.map(({ choices, dimension }) => [dimension, choices.length])).toEqual([
+      ['sex', 1],
+      ['age', 10],
+      ['variant', 4],
+    ]);
+    for (const choice of [
+      'all (Both sexes)',
+      'women_aged_20_24 (Women aged 20-24 years)',
+      'high (High)',
+    ]) {
       expect(message).toContain(choice);
     }
+    expect(message).not.toContain('under_5 (Under 5 years)');
+    expect(message).not.toContain('female (Female)');
     expect(message).not.toContain('(Births)');
+  });
+
+  it('narrows selected dimensions to sibling choices and tracks whether all remaining combinations are published', async () => {
+    const bare = await done(describeChart('population-and-demography'));
+    expect(bare.isComplete).toBe(false);
+    if (bare.isComplete) throw new Error('expected incomplete');
+    expect(bare.allCombinationsPublished).toBe(false);
+
+    const births = await done(describeChart('population-and-demography?indicator=births'));
+    expect(births.isComplete).toBe(false);
+    if (births.isComplete) throw new Error('expected incomplete');
+    expect(births.allCombinationsPublished).toBe(true);
+    expect(births.unset.map(({ choices, dimension }) => [dimension, choices.length])).toEqual([
+      ['sex', 1],
+      ['age', 10],
+      ['variant', 4],
+    ]);
+
+    const monthly = await done(describeChart('electricity-mix?frequency=monthly'));
+    expect(monthly.isComplete).toBe(false);
+    if (monthly.isComplete) throw new Error('expected incomplete');
+    expect(monthly.allCombinationsPublished).toBe(false);
+
+    const dense = await done(describeChart('women-political-leaders'));
+    expect(dense.isComplete).toBe(false);
+    if (dense.isComplete) throw new Error('expected incomplete');
+    expect(dense.allCombinationsPublished).toBe(true);
+
+    const solar = await done(describeChart(SOLAR));
+    expect(solar.isComplete).toBe(true);
+    expect(solar.dimensions.map(({ choices, dimension }) => [dimension, choices.length])).toEqual([
+      ['source', 13],
+      ['metric', 3],
+      ['frequency', 2],
+    ]);
+    expect(solar.dimensions[0]?.choices.map(({ value }) => value)).not.toContain('total');
+    expect(solar.dimensions[1]?.choices.map(({ value }) => value)).toEqual([
+      'generation',
+      'per_capita',
+      'share_of_generation',
+    ]);
+  });
+
+  it('rejects partial and complete unpublished combinations immediately with closest published views', async () => {
+    await done(describeChart('population-and-demography'));
+    await done(describeChart('electricity-mix'));
+    const before = upstream.requests.length;
+
+    const partial = await failed(
+      describeChart('population-and-demography?indicator=births&sex=female'),
+    );
+    expect(partial).toMatchObject({
+      code: JsonRpcErrorCode.NotFound,
+      data: { dataset: 'population-and-demography', reason: 'unknown_view' },
+    });
+    const partialClosest = (
+      partial.data?.problems as { readonly closest?: readonly string[] }[]
+    )?.[0]?.closest;
+    expect(partialClosest).toHaveLength(5);
+    expect(
+      partialClosest?.some((v) => v.includes('indicator=births') && v.includes('sex=all')),
+    ).toBe(true);
+    expect(
+      partialClosest?.some((v) => !v.includes('indicator=births') && v.includes('sex=female')),
+    ).toBe(true);
+    expect(partial.message).toContain('Closest published views:');
+
+    const fullPop = await failed(
+      load('population-and-demography?age=all&indicator=births&sex=female&variant=estimates'),
+    );
+    const fullPopClosest = (
+      fullPop.data?.problems as { readonly closest?: readonly string[] }[]
+    )?.[0]?.closest;
+    expect(fullPopClosest?.length).toBeGreaterThanOrEqual(2);
+    expect(fullPopClosest?.length).toBeLessThanOrEqual(5);
+    expect(fullPopClosest).toContain(
+      'population-and-demography?age=all&indicator=births&sex=all&variant=estimates',
+    );
+    expect(
+      fullPopClosest?.some((v) => v.includes('indicator=population') && v.includes('sex=female')),
+    ).toBe(true);
+
+    const fullElec = await failed(
+      load('electricity-mix?frequency=annual&metric=net_imports&source=solar'),
+    );
+    const fullElecClosest = (
+      fullElec.data?.problems as { readonly closest?: readonly string[] }[]
+    )?.[0]?.closest;
+    expect(fullElecClosest).toEqual([
+      'electricity-mix?frequency=annual&metric=net_imports&source=total',
+      'electricity-mix?frequency=annual&metric=generation&source=solar',
+      'electricity-mix?frequency=annual&metric=per_capita&source=solar',
+      'electricity-mix?frequency=annual&metric=share_of_generation&source=solar',
+    ]);
+
+    // Zero .metadata.json or .csv requests were sent once /multi-dim/ was cached.
+    expect(upstream.requests).toHaveLength(before);
   });
 
   it.each([
@@ -258,6 +375,101 @@ describe('a multi-view chart', () => {
     expect(loaded).toMatchObject({ isViewChecked: true, notices: [], title: 'Number of births' });
     expect(formatDatasetRef(loaded.ref)).toBe(BIRTHS);
     expect(tableRows(loaded.table)[0]).toEqual(['Nigeria', '2020', 7_218_484]);
+  });
+
+  it.each([
+    ['absent', undefined],
+    ['empty', []],
+  ])('keeps all choices unfiltered when views is %s in the multi-dim config', async (_, views) => {
+    const config = fixtureJson('electricity-mix.dimensions.json');
+    if (views === undefined) delete config.views;
+    else config.views = views;
+    upstream.on(lookupPath('electricity-mix'), json(config));
+
+    const described = await done(describeChart('electricity-mix?source=solar'));
+    expect(described.isComplete).toBe(false);
+    expect(
+      described.dimensions.map(({ choices, dimension }) => [dimension, choices.length]),
+    ).toEqual([
+      ['source', 14],
+      ['metric', 10],
+      ['frequency', 2],
+    ]);
+    const error = await failed(load('electricity-mix?source=solar'));
+    expect(error.data).toMatchObject({ reason: 'view_required' });
+    const loaded = await done(load(SOLAR));
+    expect(formatDatasetRef(loaded.ref)).toBe(SOLAR);
+  });
+
+  it('handles round-robin closest views across 3 differing groups, zero-match empty closest, duplicate views, and reserved characters', async () => {
+    upstream
+      .on(metadataPath('synthetic'), notPublished)
+      .on(configPath('synthetic'), notPublished)
+      .on(
+        lookupPath('synthetic'),
+        json({
+          dimensions: [
+            {
+              choices: [{ slug: 'a1' }, { slug: 'a2' }, { slug: 'a3' }, { slug: 'a_unused' }],
+              slug: 'a',
+            },
+            {
+              choices: [{ slug: 'b1' }, { slug: 'b2' }, { slug: 'b3' }, { slug: 'b_unused' }],
+              slug: 'b',
+            },
+            {
+              choices: [{ slug: 'c1' }, { slug: 'c2' }, { slug: 'c3' }],
+              slug: 'c',
+            },
+          ],
+          title: { title: 'Synthetic' },
+          views: [
+            // Duplicate of first view (should be deduplicated so allCombinationsPublished is exact)
+            { dimensions: { a: 'a2', b: 'b1', c: 'c1' } },
+            { dimensions: { a: 'a2', b: 'b1', c: 'c1' } },
+            { dimensions: { a: 'a3', b: 'b1', c: 'c1' } },
+            { dimensions: { a: 'a1', b: 'b2', c: 'c1' } },
+            { dimensions: { a: 'a1', b: 'b3', c: 'c1' } },
+            { dimensions: { a: 'a1', b: 'b1', c: 'c2' } },
+            { dimensions: { a: 'a1', b: 'b1', c: 'c3' } },
+            // Incomplete view entry missing `c` should be ignored
+            { dimensions: { a: 'a_unused', b: 'b_unused' } },
+          ],
+        }),
+      );
+
+    // 3 differing single-dim groups ([a], [b], [c]), 2 views each -> round-robin capped at 5:
+    // round 1: a2, b2, c2; round 2: a3, b3
+    const err3 = await failed(describeChart('synthetic?a=a1&b=b1&c=c1'));
+    expect(err3.data?.problems).toEqual([
+      {
+        closest: [
+          'synthetic?a=a2&b=b1&c=c1',
+          'synthetic?a=a1&b=b2&c=c1',
+          'synthetic?a=a1&b=b1&c=c2',
+          'synthetic?a=a3&b=b1&c=c1',
+          'synthetic?a=a1&b=b3&c=c1',
+        ],
+        kind: 'unpublished_combination',
+        view: 'a=a1&b=b1&c=c1',
+      },
+    ]);
+
+    // Zero chosen dimensions match any view -> closest is omitted (no Closest published views text)
+    const err0 = await failed(describeChart('synthetic?a=a_unused&b=b_unused'));
+    expect(err0.data?.problems).toEqual([
+      {
+        kind: 'unpublished_combination',
+        view: 'a=a_unused&b=b_unused',
+      },
+    ]);
+    expect(err0.message).not.toContain('Closest published views:');
+
+    // With duplicate view deduplicated: a=a2 has 1 matching view (b=b1, c=c1) -> 1*1 = 1 -> allCombinationsPublished true
+    const densePartial = await done(describeChart('synthetic?a=a2'));
+    expect(densePartial.isComplete).toBe(false);
+    if (densePartial.isComplete) throw new Error('expected incomplete');
+    expect(densePartial.allCombinationsPublished).toBe(true);
   });
 });
 
@@ -552,6 +764,22 @@ describe('a description', () => {
     metadata.columns.life_expectancy_0.conversionFactor = 1;
     upstream.on(metadataPath('life-expectancy'), json(metadata));
     expect((await done(describeChart('life-expectancy'))).notices).toEqual([]);
+  });
+
+  it('parses conversion notices back to their column, factor, and indicator', () => {
+    const parsed = parseConversionNotice(
+      'The values of population__sex_all__age_all are those of its indicator multiplied by 0.001, and the unit given here may describe them before that. Compare it with indicator:951674 before citing it.',
+    );
+    expect(parsed).toEqual({
+      column: 'population__sex_all__age_all',
+      conversionFactor: 0.001,
+      indicator: 'indicator:951674',
+    });
+    expect(
+      parseConversionNotice(
+        'The view could not be checked for completeness. A globalstats_search_charts hit always carries the full view.',
+      ),
+    ).toBeUndefined();
   });
 });
 

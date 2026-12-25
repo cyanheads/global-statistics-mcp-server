@@ -7,7 +7,13 @@
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { describeDatasetTool } from '@/mcp-server/tools/definitions/describe-dataset.tool.js';
-import { refusal, serveChart, type ToolInput, withOwid } from '../../../helpers/dataset-tool.js';
+import {
+  answer,
+  refusal,
+  serveChart,
+  type ToolInput,
+  withOwid,
+} from '../../../helpers/dataset-tool.js';
 import {
   type DocumentationResult,
   readDocumentation,
@@ -87,6 +93,7 @@ describe('a chart with several views', () => {
     for (const field of DETAILS) expect(result).not.toHaveProperty(field);
     expect(result.credit.citations).toEqual([]);
     expect(result.notice).toContain('electricity-mix?source=…&metric=…&frequency=…');
+    expect(result.notice).toContain('Not every combination is published.');
     expectNoValues();
   });
 
@@ -114,8 +121,8 @@ describe('a chart with several views', () => {
     expect(
       result.view?.dimensions.map(({ choices, selected }) => [selected, choices.length]),
     ).toEqual([
-      ['solar', 14],
-      ['share_of_generation', 10],
+      ['solar', 13],
+      ['share_of_generation', 3],
       ['annual', 2],
     ]);
     expect(names(result)).toEqual(['solar_share_of_electricity__pct']);
@@ -168,6 +175,195 @@ describe('a chart with several views', () => {
     const result = await readDocumentation(input);
     expect(result).not.toHaveProperty('entities');
     expect(result.notice).toMatch(/Entities can be listed once the view is complete/);
+  });
+
+  it('narrows compatible choices and omits the combination caveat when all remaining views are published', async () => {
+    const bare = await readDocumentation({ dataset: 'population-and-demography' });
+    expect(bare.view?.dimensions.map(({ choices, name }) => [name, choices.length])).toEqual([
+      ['indicator', 22],
+      ['sex', 3],
+      ['age', 52],
+      ['variant', 4],
+    ]);
+    expect(bare.notice).toContain('Not every combination is published.');
+
+    const births = await readDocumentation({
+      dataset: 'population-and-demography?indicator=births',
+    });
+    expect(births.view?.dimensions.map(({ choices, name }) => [name, choices.length])).toEqual([
+      ['indicator', 22],
+      ['sex', 1],
+      ['age', 10],
+      ['variant', 4],
+    ]);
+    expect(births.view?.dimensions[1]?.choices).toEqual([{ name: 'all', title: 'Both sexes' }]);
+    expect(births.notice).not.toContain('Not every combination is published.');
+
+    const monthly = await readDocumentation({ dataset: 'electricity-mix?frequency=monthly' });
+    expect(monthly.notice).toContain('Not every combination is published.');
+  });
+
+  it('preserves unfiltered choices and caveat when the multi-dim config omits views', async () => {
+    const config = fixtureJson('electricity-mix.dimensions.json');
+    delete config.views;
+    upstream().on(lookupPath('electricity-mix'), json(config));
+
+    const partial = await readDocumentation({ dataset: 'electricity-mix?source=solar' });
+    expect(partial.view?.dimensions.map(({ choices, name }) => [name, choices.length])).toEqual([
+      ['source', 14],
+      ['metric', 10],
+      ['frequency', 2],
+    ]);
+    expect(partial.notice).toContain('Not every combination is published.');
+
+    const full = await readDocumentation({ dataset: SOLAR });
+    expect(
+      full.view?.dimensions.map(({ choices, selected }) => [selected, choices.length]),
+    ).toEqual([
+      ['solar', 14],
+      ['share_of_generation', 10],
+      ['annual', 2],
+    ]);
+  });
+
+  it('refuses partial and complete unpublished combinations with closest published views in code spans', async () => {
+    const partial = await refusal(describeDatasetTool, {
+      dataset: 'population-and-demography?indicator=births&sex=female',
+    });
+    expect(partial.error).toMatchObject({
+      code: JsonRpcErrorCode.NotFound,
+      data: { dataset: 'population-and-demography', reason: 'unknown_view' },
+    });
+    expect(partial.error.message).toContain('Closest published views:');
+    expect(partial.text).toContain(
+      '`population-and-demography?age=all&indicator=births&sex=all&variant=estimates`',
+    );
+    expect(partial.text).not.toContain('\\_');
+
+    const elec = await refusal(describeDatasetTool, {
+      dataset: 'electricity-mix?frequency=annual&metric=net_imports&source=solar',
+    });
+    expect(elec.error.message).toContain(
+      'Closest published views: electricity-mix?frequency=annual&metric=net_imports&source=total',
+    );
+    expect(elec.text).toContain(
+      '`electricity-mix?frequency=annual&metric=net_imports&source=total`',
+    );
+    expect(elec.text).toContain(
+      '`electricity-mix?frequency=annual&metric=generation&source=solar`',
+    );
+  });
+});
+
+describe('notice code spans in content[]', () => {
+  function rawNoticeTrailer(text: string): string {
+    const [, trailer = ''] = text.split('\n\n\n');
+    return trailer;
+  }
+
+  function expectCodeSpannedNotice(
+    result: DocumentationResult,
+    text: string,
+    expectedSpans: readonly string[],
+  ): void {
+    const plain = result.notice;
+    expect(plain).toBeDefined();
+    const shown = rawNoticeTrailer(text);
+    for (const span of expectedSpans) {
+      expect(shown).toContain(`\`${span}\``);
+      expect(plain).toContain(span);
+    }
+    expect(shown).not.toContain('\\_');
+    expect(shown).not.toContain('&#32;');
+    expect(readText(shown.replace(/^> /gm, ''))).toBe(plain);
+  }
+
+  it('wraps incomplete view template with leading-underscore choices in a code span', async () => {
+    upstream()
+      .on(metadataPath('poverty'), notPublished)
+      .on(configPath('poverty'), notPublished)
+      .on(lookupPath('poverty'), json(fixtureJson('poverty.dimensions.json')));
+    const { result, text } = await answer<DocumentationResult>(describeDatasetTool, {
+      dataset: 'poverty?poverty_line=_300',
+    });
+    expectCodeSpannedNotice(result, text, [
+      'poverty?poverty_line=_300&indicator=…&survey_comparability=…',
+    ]);
+  });
+
+  it('wraps name__in_2020 and yearly column names in code spans', async () => {
+    serveChart(upstream(), Q2);
+    const daily = { display: { timeInterval: 'day', zeroDay: '2020-01-01' } };
+    upstream()
+      .on(
+        recordPath(954543),
+        record(954543, 'total_deaths_per_million', {
+          ...daily,
+          dimensions: {
+            entities: { values: [{ code: 'AUT', id: 1, name: 'Austria' }] },
+            years: { values: [{ id: 3 }, { id: 4 }] },
+          },
+        }),
+      )
+      .on(recordPath(1207360), record(1207360, 'gdp_growth_from_previous_year__2020_q2'));
+    const { result, text } = await answer<DocumentationResult>(describeDatasetTool, {
+      dataset: Q2,
+      detail: 'full',
+    });
+    expectCodeSpannedNotice(result, text, [
+      'name__in_2020',
+      'gdp_growth_from_previous_year__2020_q2',
+    ]);
+  });
+
+  it('wraps __projected in the missing-records notice', async () => {
+    serveChart(upstream(), VS_GDP);
+    upstream().on(recordPath(900793), down);
+    const { result, text } = await answer<DocumentationResult>(describeDatasetTool, {
+      dataset: VS_GDP,
+      detail: 'full',
+    });
+    expectCodeSpannedNotice(result, text, ['__projected']);
+  });
+
+  it('wraps forbidden and allowed column names in the sharing notice', async () => {
+    const metadata = fixtureJson(`${VS_GDP}.metadata.json`);
+    metadata.columns.gdp__per_capita = metadata.columns.gdp_per_capita;
+    delete metadata.columns.gdp_per_capita;
+    metadata.columns.life__expectancy = metadata.columns.life_expectancy_0;
+    delete metadata.columns.life_expectancy_0;
+    serveChart(upstream(), VS_GDP, { metadata: json(metadata) });
+    upstream()
+      .on(recordPath(900793), record(900793, 'gdp__per_capita', { nonRedistributable: true }))
+      .on(recordPath(1118466), record(1118466, 'life__expectancy'));
+    const { result, text } = await answer<DocumentationResult>(describeDatasetTool, {
+      dataset: VS_GDP,
+      detail: 'full',
+    });
+    expectCodeSpannedNotice(result, text, [
+      'gdp__per_capita',
+      'life__expectancy',
+      'population_historical',
+    ]);
+  });
+
+  it('wraps respelled column names and conversion notice identifiers in code spans', async () => {
+    const metadata = fixtureJson('life-expectancy.metadata.json');
+    const { life_expectancy_0: life } = metadata.columns;
+    metadata.columns = {
+      'Period__life expectancy': { ...life, conversionFactor: 1000, shortName: undefined },
+    };
+    serveChart(upstream(), 'life-expectancy', { metadata: json(metadata) });
+    upstream().on(recordPath(1118466), record(1118466, null));
+    const { result, text } = await answer<DocumentationResult>(describeDatasetTool, {
+      dataset: 'life-expectancy',
+      detail: 'full',
+    });
+    expectCodeSpannedNotice(result, text, [
+      'Period__life expectancy',
+      'indicator:1118466',
+      'period__life_expectancy',
+    ]);
   });
 });
 

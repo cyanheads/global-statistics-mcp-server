@@ -182,7 +182,34 @@ describe('values a caller sends back', () => {
     ])
       expect(text).toContain(`\`${value}\``);
     expect(text).toContain('The chart poverty has no dimension povertyline.');
+    expect(text).not.toContain('Closest published views:');
     expect(error.data?.problems).toHaveLength(4);
+  });
+
+  it('lists closest published views for an unpublished combination in code spans', async () => {
+    const closest = [
+      'electricity-mix?frequency=annual&metric=net_imports&source=total',
+      'electricity-mix?frequency=annual&metric=generation&source=solar',
+    ];
+    const { error, text } = await errorResult(
+      unknownView('electricity-mix', [
+        {
+          closest,
+          kind: 'unpublished_combination',
+          view: 'frequency=annual&metric=net_imports&source=solar',
+        },
+      ]),
+    );
+    expect(error.message).toContain(`Closest published views: ${closest[0]}, ${closest[1]}.`);
+    for (const view of closest) expect(text).toContain(`\`${view}\``);
+    expect(text).not.toContain('\\_');
+    expect(error.data?.problems).toEqual([
+      {
+        closest,
+        kind: 'unpublished_combination',
+        view: 'frequency=annual&metric=net_imports&source=solar',
+      },
+    ]);
   });
 
   it('names the unknown columns and every column there is', async () => {
