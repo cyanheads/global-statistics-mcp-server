@@ -1,6 +1,6 @@
 # global-statistics-mcp-server - Directory Structure
 
-Generated on: 2026-12-23 01:10:11
+Generated on: 2026-12-25 04:28:05
 
 ```text
 global-statistics-mcp-server/
@@ -273,6 +273,7 @@ global-statistics-mcp-server/
 │   │   ├── owid-fixtures.ts
 │   │   ├── owid-site.ts
 │   │   ├── own-words.ts
+│   │   ├── render-notice.ts
 │   │   ├── small-chart.ts
 │   │   ├── sql-canvas.ts
 │   │   ├── table-rows.ts
@@ -305,6 +306,7 @@ global-statistics-mcp-server/
 │   │   │   │   └── search-indicators.tool.test.ts
 │   │   │   ├── blank-as-unset.test.ts
 │   │   │   ├── count-input.test.ts
+│   │   │   ├── data-notices.test.ts
 │   │   │   ├── documentation-fields.test.ts
 │   │   │   ├── get-data-output.test.ts
 │   │   │   ├── input-limits.test.ts
