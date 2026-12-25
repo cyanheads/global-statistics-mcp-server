@@ -7,6 +7,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import regionsFile from '@/services/owid/data/regions.json' with { type: 'json' };
+import { type ColumnSpec, TableBuilder } from '@/services/owid/data-table.js';
 import {
   type NamedEntity,
   resolveEntities,
@@ -98,8 +99,41 @@ describe('matching', () => {
     ['Ivory Coast', "Cote d'Ivoire"],
     ['Czech Republic', 'Czechia'],
     ['DR Congo', 'Democratic Republic of Congo'],
+    ['Congo (the Democratic Republic of the)', 'Democratic Republic of Congo'],
+    ['Congo, The Democratic Republic of the', 'Democratic Republic of Congo'],
+    ['United Kingdom of Great Britain and Northern Ireland (the)', 'United Kingdom'],
+    ['United States of America (the)', 'United States'],
+    ['Micronesia, Federated States of', 'Micronesia (country)'],
   ])('through the regions table: %s', (input, name) => {
     expect(match(input)).toBe(name);
+  });
+
+  it('matches promoted alias entities by current name or code and keeps colliding datasets unambiguous', () => {
+    const col: ColumnSpec = {
+      annotations: [],
+      name: 'v',
+      role: 'observation',
+      title: 'v',
+      valueType: 'number',
+    };
+    const food = new TableBuilder('year', [col]);
+    food.entityIndex('Swaziland', '');
+    food.entityIndex('Timor-Leste', '');
+    const foodResult = food.finish();
+    if (!foodResult.ok) throw new Error('expected ok');
+    expect(match('Eswatini', foodResult.table.entities)).toBe('Swaziland');
+    expect(match('SWZ', foodResult.table.entities)).toBe('Swaziland');
+    expect(match('East Timor', foodResult.table.entities)).toBe('Timor-Leste');
+    expect(match('TLS', foodResult.table.entities)).toBe('Timor-Leste');
+
+    const colliding = new TableBuilder('year', [col]);
+    colliding.entityIndex('Macedonia', '');
+    colliding.entityIndex('North Macedonia', 'MKD');
+    const collidingResult = colliding.finish();
+    if (!collidingResult.ok) throw new Error('expected ok');
+    expect(match('MKD', collidingResult.table.entities)).toBe('North Macedonia');
+    expect(match('North Macedonia', collidingResult.table.entities)).toBe('North Macedonia');
+    expect(match('Macedonia', collidingResult.table.entities)).toBe('Macedonia');
   });
 
   it('prefers a name written exactly over one that differs in case', () => {

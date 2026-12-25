@@ -152,6 +152,119 @@ describe('TableBuilder', () => {
     ]);
   });
 
+  it('promotes blank-code country aliases to countries when the code is unclaimed', () => {
+    const builder = new TableBuilder('year', [numbers('value')]);
+    builder.entityIndex('Swaziland', '');
+    builder.entityIndex('Timor-Leste', '');
+    builder.entityIndex('Macedonia', '');
+    builder.entityIndex('Republic of the Congo', '');
+    builder.entityIndex('Macau', '');
+    builder.entityIndex('Cabo Verde', '');
+    builder.entityIndex('Korea, Republic of', '');
+    builder.entityIndex('Soviet Union', '');
+    builder.entityIndex('Micronesia', '');
+    const result = builder.finish();
+    expect(result.ok && result.table.entities).toEqual([
+      { code: 'CPV', kind: 'country', name: 'Cabo Verde' },
+      { code: 'KOR', kind: 'country', name: 'Korea, Republic of' },
+      { code: 'MAC', kind: 'country', name: 'Macau' },
+      { code: 'MKD', kind: 'country', name: 'Macedonia' },
+      { kind: 'other', name: 'Micronesia' },
+      { code: 'COG', kind: 'country', name: 'Republic of the Congo' },
+      { code: 'OWID_USS', isFormer: true, kind: 'country', name: 'Soviet Union' },
+      { code: 'SWZ', kind: 'country', name: 'Swaziland' },
+      { code: 'TLS', kind: 'country', name: 'Timor-Leste' },
+    ]);
+  });
+
+  it('does not promote an alias when another entity claims that country code, in either row order', () => {
+    for (const pair of [
+      [
+        ['Macedonia', ''],
+        ['North Macedonia', 'MKD'],
+      ],
+      [
+        ['North Macedonia', 'MKD'],
+        ['Macedonia', ''],
+      ],
+      [
+        ['Macedonia', ''],
+        ['North Macedonia', ''],
+      ],
+      [
+        ['Macedonia', ''],
+        ['Custom Label', 'MKD'],
+      ],
+    ] as const) {
+      const builder = new TableBuilder('year', [numbers('value')]);
+      for (const [name, code] of pair) builder.entityIndex(name, code);
+      const result = builder.finish();
+      expect(result.ok).toBe(true);
+      if (!result.ok) continue;
+      const macedonia = result.table.entities.find((e) => e.name === 'Macedonia');
+      expect(macedonia, JSON.stringify(pair)).toEqual({ kind: 'other', name: 'Macedonia' });
+      const other = result.table.entities.find((e) => e.name !== 'Macedonia');
+      expect(other?.code, JSON.stringify(pair)).toBe('MKD');
+      expect(other?.kind, JSON.stringify(pair)).toBe('country');
+    }
+  });
+
+  it('does not promote either entity when two blank-code aliases claim the same country', () => {
+    const builder = new TableBuilder('year', [numbers('value')]);
+    builder.entityIndex('Republic of Congo', '');
+    builder.entityIndex('Republic of the Congo', '');
+    builder.entityIndex('Britain', '');
+    builder.entityIndex('Great Britain', '');
+    const result = builder.finish();
+    expect(result.ok && result.table.entities).toEqual([
+      { kind: 'other', name: 'Britain' },
+      { kind: 'other', name: 'Great Britain' },
+      { kind: 'other', name: 'Republic of Congo' },
+      { kind: 'other', name: 'Republic of the Congo' },
+    ]);
+  });
+
+  it('does not promote short codes, aggregate aliases, non-country words, or entities with an upstream code', () => {
+    const builder = new TableBuilder('year', [numbers('value')]);
+    for (const name of [
+      'UK',
+      'UAE',
+      'DRC',
+      'XK',
+      'XKX',
+      'DPRK',
+      'Cod',
+      'PS',
+      'EU27',
+      'EU',
+      'EU-27',
+      'European Union',
+      'Global',
+      'OECD',
+    ]) {
+      builder.entityIndex(name, '');
+    }
+    builder.entityIndex('Swaziland', 'CUSTOM_CODE');
+    const result = builder.finish();
+    expect(result.ok && result.table.entities).toEqual([
+      { kind: 'other', name: 'Cod' },
+      { kind: 'other', name: 'DPRK' },
+      { kind: 'other', name: 'DRC' },
+      { kind: 'aggregate', name: 'EU' },
+      { kind: 'aggregate', name: 'EU-27' },
+      { kind: 'other', name: 'EU27' },
+      { kind: 'aggregate', name: 'European Union' },
+      { kind: 'aggregate', name: 'Global' },
+      { kind: 'aggregate', name: 'OECD' },
+      { kind: 'other', name: 'PS' },
+      { code: 'CUSTOM_CODE', kind: 'other', name: 'Swaziland' },
+      { kind: 'other', name: 'UAE' },
+      { kind: 'other', name: 'UK' },
+      { kind: 'other', name: 'XK' },
+      { kind: 'other', name: 'XKX' },
+    ]);
+  });
+
   it.each([
     ['OECD average', undefined, { kind: 'aggregate', name: 'OECD average' }],
     // A code that the table lacks says nothing, and one that it has decides.

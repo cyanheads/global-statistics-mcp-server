@@ -19,7 +19,7 @@ import {
   type ColumnSpec,
   compareNames,
   type DataTable,
-  identifyEntity,
+  identifyEntities,
   TableBuilder,
   type TableEntity,
   valueTypeFor,
@@ -62,6 +62,13 @@ const RECORD_REUSE_MS = 5 * 60_000;
 
 /** Day 0 of an indicator that counts days and doesn't say from when. */
 const DEFAULT_ZERO_DAY = '2020-01-21';
+
+/**
+ * Raw upstream codes (before Pass-2 country-alias promotion) for each record built by
+ * {@link readRecord}, so {@link coverageOf} and {@link buildTable} re-run two-pass resolution on
+ * the exact upstream codes without leaking promoted codes as if the upstream had supplied them.
+ */
+const rawCodesByRecord = new WeakMap<Coverage, ReadonlyMap<string, string | undefined>>();
 
 const RecordSchema = z.object({
   annotations: annotationRecords,
@@ -315,17 +322,26 @@ export function coverageOf(records: readonly Coverage[]): Coverage | undefined {
   const counted = finer.length > 0 ? finer : records;
   const kind = commonKind(counted.map(({ timeAxis }) => timeAxis.kind));
   if (!kind) return;
-  const entities = new Map<string, TableEntity>();
+  const rawEntities = new Map<string, string | undefined>();
   const periods = new Map<string, Period>();
-  for (const { entities: listed, timeAxis } of counted) {
-    for (const entity of listed) entities.set(entity.name, entity);
-    for (const period of timeAxis.periods) {
-      const shown = timeAxis.kind === kind ? period : periodOfDay(period.startDay, kind);
+  for (const record of counted) {
+    const rawCodes = rawCodesByRecord.get(record);
+    for (const entity of record.entities) {
+      const code = rawCodes ? rawCodes.get(entity.name) : entity.code;
+      if (!rawEntities.has(entity.name) || (code && !rawEntities.get(entity.name))) {
+        rawEntities.set(entity.name, code);
+      }
+    }
+    for (const period of record.timeAxis.periods) {
+      const shown = record.timeAxis.kind === kind ? period : periodOfDay(period.startDay, kind);
       periods.set(shown.label, shown);
     }
   }
+  const entities = identifyEntities(
+    [...rawEntities.entries()].map(([name, code]) => ({ code, name })),
+  );
   return {
-    entities: inNameOrder(entities.values()),
+    entities: inNameOrder(entities),
     timeAxis: { kind, periods: inTimeOrder(periods.values()) },
   };
 }
@@ -338,8 +354,10 @@ function readRecord(ref: IndicatorRef, raw: RawRecord): IndicatorRecord {
   const { display, dimensions } = raw;
   const kind = display?.timeInterval ?? 'year';
   const zeroDay = parseDay(display?.zeroDay ?? DEFAULT_ZERO_DAY) ?? Number.NaN;
+  const rawEntities = dimensions.entities.values;
+  const identified = identifyEntities(rawEntities);
   const entityById = new Map(
-    dimensions.entities.values.map(({ code, id, name }) => [id, identifyEntity(name, code)]),
+    rawEntities.map(({ id }, index) => [id, identified[index] as TableEntity]),
   );
   const periods = new Map<string, Period>();
   for (const { id } of dimensions.years.values) {
@@ -348,7 +366,7 @@ function readRecord(ref: IndicatorRef, raw: RawRecord): IndicatorRecord {
   }
   const lastUpdated = lastUpdatedOf(raw);
   const nextUpdate = nextUpdateOf(lastUpdated, raw.updatePeriodDays);
-  return {
+  const record: IndicatorRecord = {
     column: describeColumn(ref, raw, kind, lastUpdated),
     encoding: { conversionFactor: display?.conversionFactor ?? 1, entityById, zeroDay },
     entities: inNameOrder(entityById.values()),
@@ -364,6 +382,8 @@ function readRecord(ref: IndicatorRef, raw: RawRecord): IndicatorRecord {
     ref,
     timeAxis: { kind, periods: inTimeOrder(periods.values()) },
   };
+  rawCodesByRecord.set(record, new Map(rawEntities.map(({ code, name }) => [name, code])));
+  return record;
 }
 
 /** The indicator as the column of a table, named and worded as a chart's metadata would have it. */
@@ -480,6 +500,7 @@ function buildTable(record: IndicatorRecord, raw: RawValues, url: string): DataT
   const unreadable = (problem: string, found: unknown): McpError =>
     datasetUnreadable(formatDatasetRef(ref), problem, found);
   const builder = new TableBuilder(kind, [column]);
+  const rawCodes = rawCodesByRecord.get(record);
   const timeIndexes = new Map<number, number>();
 
   for (const [row, value] of raw.values.entries()) {
@@ -499,7 +520,8 @@ function buildTable(record: IndicatorRecord, raw: RawValues, url: string): DataT
       }
       timeIndexes.set(time, timeIndex);
     }
-    builder.startRow(builder.entityIndex(entity.name, entity.code), timeIndex);
+    const rawCode = rawCodes ? rawCodes.get(entity.name) : entity.code;
+    builder.startRow(builder.entityIndex(entity.name, rawCode), timeIndex);
     if (value === null || (typeof value === 'string' && value.trim() === '')) continue;
     // As in a chart, only what the file holds as a number is converted.
     const cell = typeof value === 'number' ? value * conversionFactor : value;

@@ -6,11 +6,13 @@
 
 import { describe, expect, it } from 'vitest';
 import countryGroups from '@/services/owid/data/country-groups.json' with { type: 'json' };
+import regionsFile from '@/services/owid/data/regions.json' with { type: 'json' };
 import {
   currentCountries,
   findGroupName,
   findPlaces,
   findRegion,
+  findRegions,
   isAboutCountries,
   kindOf,
   lookUpPlace,
@@ -148,6 +150,31 @@ describe('findRegion', () => {
     expect(findRegion('UK')).toBeUndefined();
   });
 
+  it.each([
+    'Swaziland',
+    'Timor-Leste',
+    'Macedonia',
+    'Republic of the Congo',
+    'Macau',
+    'Cabo Verde',
+    'UAE',
+    'DRC',
+    'XK',
+    'XKX',
+    'DPRK',
+    'EU',
+    'EU27',
+    'EU-27',
+    'European Union',
+    'Global',
+    'OECD',
+    'Cod',
+    'PS',
+    'Micronesia',
+  ])('stays canonical-only and does not match alias or ambiguous name %j', (name) => {
+    expect(findRegion(name)).toBeUndefined();
+  });
+
   it.each(['constructor', '__proto__', 'toString'])('finds nothing under %s', (name) => {
     expect(findRegion(name, name)).toBeUndefined();
   });
@@ -235,6 +262,162 @@ describe('lookUpPlace', () => {
   it('reads "St" as the ISO code it is, not as the start of a "Saint"', () => {
     expect(lookUpPlace('St')?.code).toBe('STP');
   });
+
+  it('preserves every regions.json code, name, shortName, and isoAlpha2 lookup', () => {
+    expect(regionsFile.regions).toHaveLength(493);
+    for (const entry of regionsFile.regions) {
+      expect(lookUpPlace(entry.code)?.code, `code ${entry.code}`).toBe(entry.code);
+      expect(lookUpPlace(entry.name)?.code, `name ${entry.name}`).toBe(entry.code);
+      if ('shortName' in entry && typeof entry.shortName === 'string') {
+        expect(lookUpPlace(entry.shortName)?.code, `shortName ${entry.shortName}`).toBe(entry.code);
+      }
+      if ('isoAlpha2' in entry && typeof entry.isoAlpha2 === 'string') {
+        expect(lookUpPlace(entry.isoAlpha2)?.code, `isoAlpha2 ${entry.isoAlpha2}`).toBe(entry.code);
+      }
+    }
+  });
+
+  it('preserves every country-groups.json lookup result unchanged', () => {
+    expect(countryGroups).toHaveLength(508);
+    const matched = countryGroups.flatMap((name) => {
+      const found = lookUpPlace(name);
+      return found ? [[name, found.code] as const] : [];
+    });
+    expect(matched).toEqual([
+      ['East Asia & Pacific (WB)', 'WB_EAP'],
+      ['EU', 'OWID_EU27'],
+      ['EU-27', 'OWID_EU27'],
+      ['Europe & Central Asia (WB)', 'WB_ECA'],
+      ['European Union', 'OWID_EU27'],
+      ['Global', 'OWID_WRL'],
+      ['Latin America & Caribbean (WB)', 'WB_LAC'],
+      ['OECD', 'OECD_MEMBERS'],
+    ]);
+  });
+
+  it.each([
+    ['Africa (WHO)', 'WHO_AFR'],
+    ['European Union (27)', 'OWID_EU27'],
+    ['Micronesia (country)', 'FSM'],
+    ['Africa (EI)', 'EI_AFR'],
+    ['St', 'STP'],
+  ])('preserves qualified and special lookups: %j -> %s', (input, code) => {
+    expect(lookUpPlace(input)?.code).toBe(code);
+  });
+
+  it.each([
+    'World, ILO-IPEC',
+    'Less developed regions, excluding China',
+    'Republic of Kenya',
+    '(the)',
+    'The (the)',
+    ',',
+    'Micronesia (the)',
+    'Iran, Islamic Republic of, extra',
+    'Korea, Republic of, 2020',
+    'A, B, C',
+  ])('does not match non-country qualifiers, multi-comma strings, or empty shells: %j', (input) => {
+    expect(lookUpPlace(input)).toBeUndefined();
+  });
+
+  it('resolves all 249 ISO 3166-1 English short names (OBP and comma-inverted forms) to exact alpha-3 codes', () => {
+    const isoOverrides: Record<string, readonly string[]> = {
+      ALA: ['Åland Islands'],
+      ARE: ['United Arab Emirates (the)'],
+      ATF: ['French Southern Territories (the)'],
+      BES: ['Bonaire, Sint Eustatius and Saba'],
+      BHS: ['Bahamas (the)'],
+      BLM: ['Saint Barthélemy'],
+      BOL: ['Bolivia (Plurinational State of)', 'Bolivia, Plurinational State of'],
+      BRN: ['Brunei Darussalam'],
+      CAF: ['Central African Republic (the)'],
+      CCK: ['Cocos (Keeling) Islands (the)'],
+      CIV: ["Côte d'Ivoire"],
+      COD: [
+        'Congo (the Democratic Republic of the)',
+        'Congo, The Democratic Republic of the',
+        'Congo, Democratic Republic of the',
+      ],
+      COG: ['Congo (the)'],
+      COK: ['Cook Islands (the)'],
+      COM: ['Comoros (the)'],
+      CPV: ['Cabo Verde'],
+      CUW: ['Curaçao'],
+      CYM: ['Cayman Islands (the)'],
+      DOM: ['Dominican Republic (the)'],
+      FLK: ['Falkland Islands (the) [Malvinas]', 'Falkland Islands [Malvinas]'],
+      FRO: ['Faroe Islands (the)'],
+      FSM: ['Micronesia (Federated States of)', 'Micronesia, Federated States of'],
+      GBR: ['United Kingdom of Great Britain and Northern Ireland (the)'],
+      GMB: ['Gambia (the)'],
+      IOT: ['British Indian Ocean Territory (the)'],
+      IRN: ['Iran (Islamic Republic of)', 'Iran, Islamic Republic of'],
+      KOR: ['Korea (the Republic of)', 'Korea, Republic of'],
+      LAO: ["Lao People's Democratic Republic (the)"],
+      MDA: ['Moldova (the Republic of)', 'Moldova, Republic of'],
+      MHL: ['Marshall Islands (the)'],
+      MNP: ['Northern Mariana Islands (the)'],
+      NER: ['Niger (the)'],
+      NLD: ['Netherlands (Kingdom of the)', 'Netherlands (the)'],
+      PHL: ['Philippines (the)'],
+      PRK: [
+        "Korea (the Democratic People's Republic of)",
+        "Korea, Democratic People's Republic of",
+        "Dem. People's Republic of Korea",
+      ],
+      PSE: ['Palestine, State of'],
+      REU: ['Réunion'],
+      RUS: ['Russian Federation (the)'],
+      SDN: ['Sudan (the)'],
+      SHN: ['Saint Helena, Ascension and Tristan da Cunha'],
+      STP: ['São Tomé and Príncipe'],
+      SYR: ['Syrian Arab Republic (the)'],
+      TCA: ['Turks and Caicos Islands (the)'],
+      TLS: ['Timor-Leste'],
+      TUR: ['Türkiye'],
+      TWN: ['Taiwan (Province of China)', 'Taiwan, Province of China'],
+      TZA: ['Tanzania, the United Republic of', 'Tanzania, United Republic of'],
+      UMI: ['United States Minor Outlying Islands (the)'],
+      USA: ['United States of America (the)'],
+      VAT: ['Holy See (the)', 'Holy See (Vatican City State)'],
+      VEN: ['Venezuela (Bolivarian Republic of)', 'Venezuela, Bolivarian Republic of'],
+      VGB: ['Virgin Islands (British)', 'Virgin Islands, British'],
+      VIR: ['Virgin Islands (U.S.)', 'Virgin Islands, U.S.'],
+      VNM: ['Viet Nam'],
+    };
+
+    const currentIso = regionsFile.regions.filter(
+      (entry) =>
+        'isoAlpha2' in entry && entry.isoAlpha2 && !('isHistorical' in entry && entry.isHistorical),
+    );
+    expect(currentIso).toHaveLength(249);
+    for (const entry of currentIso) {
+      const forms = isoOverrides[entry.code] ?? [entry.name];
+      for (const form of forms) {
+        expect(lookUpPlace(form)?.code, `${entry.code}: ${form}`).toBe(entry.code);
+      }
+    }
+  });
+
+  it.each([
+    ['Korea, Democratic People\u2019s Republic of', 'PRK'],
+    ['Korea,\u00a0the\u00a0Democratic People\u2019s Republic of', 'PRK'],
+    ['Korea ( THE Democratic People\u2019s Republic of)', 'PRK'],
+    ['Korea, Dem. People\u2019s Republic of', 'PRK'],
+    ['Falkland Islands (THE) [Malvinas]', 'FLK'],
+    ['Gambia\u00a0(the)', 'GMB'],
+    ['Gambia(the)', 'GMB'],
+    ['Congo,the Democratic Republic of the', 'COD'],
+    ['Côte d\u2019Ivoire (the)', 'CIV'],
+    ['Timor\u2013Leste (the)', 'TLS'],
+    ['Bolivia,\u200b Plurinational State of', 'BOL'],
+    ['Netherlands (the Kingdom of the)', 'NLD'],
+  ])(
+    'combines punctuation, diacritic, case, article, and comma normalization: %j -> %s',
+    (input, code) => {
+      expect(lookUpPlace(input)?.code).toBe(code);
+    },
+  );
 });
 
 describe('memberCountries', () => {
@@ -340,6 +523,94 @@ describe('the list of country groups', () => {
     );
     expect(findGroupName('Rest of World')).toBeUndefined();
     expect(findGroupName('')).toBeUndefined();
+  });
+});
+
+describe('findRegions', () => {
+  it('returns an empty list for an empty dataset', () => {
+    expect(findRegions([])).toEqual([]);
+  });
+
+  it('promotes unique blank-code full country aliases including normalized dashes and preserved comma forms', () => {
+    const resolved = findRegions([
+      { name: 'Swaziland' },
+      { name: 'Timor\u2013Leste' },
+      { name: 'Macedonia' },
+      { name: 'Republic of the Congo' },
+      { name: 'Korea, Republic of' },
+      { name: 'Moldova, Republic of' },
+      { name: 'Palestine, State of' },
+      { name: 'Tanzania, United Republic of' },
+      { name: "Dem. People's Republic of Korea" },
+      { name: 'Taiwan (Province of China)' },
+      { name: 'Holy See (Vatican City State)' },
+      { name: 'Falkland Islands [Malvinas]' },
+      { name: 'Soviet Union' },
+    ]);
+    expect(resolved.map((r) => r?.code)).toEqual([
+      'SWZ',
+      'TLS',
+      'MKD',
+      'COG',
+      'KOR',
+      'MDA',
+      'PSE',
+      'TZA',
+      'PRK',
+      'TWN',
+      'VAT',
+      'FLK',
+      'OWID_USS',
+    ]);
+    expect(resolved.at(-1)?.isHistorical).toBe(true);
+  });
+
+  it('excludes short country codes, aggregate aliases, non-country words, and coded entities from Pass 2', () => {
+    const resolved = findRegions([
+      { name: 'UK' },
+      { name: 'UAE' },
+      { name: 'DRC' },
+      { name: 'XK' },
+      { name: 'XKX' },
+      { name: 'DPRK' },
+      { name: 'EU' },
+      { name: 'EU27' },
+      { name: 'EU-27' },
+      { name: 'European Union' },
+      { name: 'Global' },
+      { name: 'OECD' },
+      { name: 'Cod' },
+      { name: 'PS' },
+      { name: 'Micronesia' },
+      { code: 'CUSTOM', name: 'Swaziland' },
+    ]);
+    expect(resolved.every((r) => r === undefined)).toBe(true);
+  });
+
+  it('blocks Pass-2 promotion on Pass-1 or multi-alias collisions regardless of order', () => {
+    expect(
+      findRegions([{ name: 'Macedonia' }, { code: 'MKD', name: 'North Macedonia' }]).map(
+        (r) => r?.code,
+      ),
+    ).toEqual([undefined, 'MKD']);
+    expect(
+      findRegions([{ name: 'North Macedonia' }, { name: 'Macedonia' }]).map((r) => r?.code),
+    ).toEqual(['MKD', undefined]);
+    expect(
+      findRegions([{ name: 'Macedonia' }, { name: 'Republic of North Macedonia' }]).map(
+        (r) => r?.code,
+      ),
+    ).toEqual([undefined, undefined]);
+    expect(
+      findRegions([{ name: 'Soviet Union' }, { code: 'OWID_USS', name: 'USSR' }]).map(
+        (r) => r?.code,
+      ),
+    ).toEqual([undefined, 'OWID_USS']);
+  });
+
+  it('never promotes any country-groups.json entry in Pass 2', () => {
+    const resolved = findRegions(countryGroups.map((name) => ({ name })));
+    expect(resolved.filter((r) => r !== undefined)).toEqual([]);
   });
 });
 

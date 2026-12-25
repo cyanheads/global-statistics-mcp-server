@@ -7,7 +7,7 @@
 
 import type { ColumnAnnotation } from './annotations.js';
 import { type Period, readAxisLabel, type TimeAxis, type TimeKind } from './periods.js';
-import { type EntityKind, findRegion, kindOf } from './regions.js';
+import { type EntityKind, findRegion, findRegions, kindOf, type Region } from './regions.js';
 
 /** A country, region or anything else a dataset has values for. */
 export interface TableEntity {
@@ -22,9 +22,11 @@ export interface TableEntity {
   readonly name: string;
 }
 
-/** An entity as tables and records list it, from the name and code the upstream gives. */
-export function identifyEntity(name: string, code?: string): TableEntity {
-  const region = findRegion(name, code || undefined);
+function entityFromRegion(
+  name: string,
+  code: string | undefined,
+  region: Region | undefined,
+): TableEntity {
   const knownCode = code || region?.code;
   return {
     ...(knownCode && { code: knownCode }),
@@ -32,6 +34,22 @@ export function identifyEntity(name: string, code?: string): TableEntity {
     kind: kindOf(region, name),
     name,
   };
+}
+
+/** An entity as tables and records list it, from the name and code the upstream gives. */
+export function identifyEntity(name: string, code?: string): TableEntity {
+  return entityFromRegion(name, code, findRegion(name, code || undefined));
+}
+
+/**
+ * Identify every entity in one dataset together using two-pass region resolution ({@link findRegions}),
+ * so blank-code country aliases are promoted only when their target country code is unclaimed.
+ */
+export function identifyEntities(
+  entities: readonly { readonly code?: string | undefined; readonly name: string }[],
+): TableEntity[] {
+  const regions = findRegions(entities);
+  return entities.map(({ code, name }, index) => entityFromRegion(name, code, regions[index]));
 }
 
 /** The order a table lists entities in: by name, by character code. */
@@ -192,7 +210,7 @@ type ColumnStore =
  */
 export class TableBuilder {
   readonly #columns: readonly ColumnStore[];
-  readonly #entities: TableEntity[] = [];
+  readonly #entities: { readonly code?: string; readonly name: string }[] = [];
   readonly #entityIndexes = new Map<string, number>();
   readonly #periods: Period[] = [];
   readonly #timeIndexes = new Map<string, number>();
@@ -219,9 +237,13 @@ export class TableBuilder {
     if (this.#entities[this.#lastEntity]?.name === name) return this.#lastEntity;
     let index = this.#entityIndexes.get(name);
     if (index === undefined) {
-      const entity = identifyEntity(copyOf(name), code && copyOf(code));
-      index = this.#entities.push(entity) - 1;
-      this.#entityIndexes.set(entity.name, index);
+      const storedName = copyOf(name);
+      const storedCode = code ? copyOf(code) : undefined;
+      index =
+        this.#entities.push(
+          storedCode ? { code: storedCode, name: storedName } : { name: storedName },
+        ) - 1;
+      this.#entityIndexes.set(storedName, index);
     }
     this.#lastEntity = index;
     return index;
@@ -296,7 +318,8 @@ export class TableBuilder {
       rowTime = rowTime.map((_, row) => rowTime[order[row] as number] as number);
     }
 
-    const entities = entityOrder.map((index) => this.#entities[index] as TableEntity);
+    const finalized = identifyEntities(this.#entities);
+    const entities = entityOrder.map((index) => finalized[index] as TableEntity);
     const periods = timeOrder.map((index) => this.#periods[index] as Period);
     for (let row = 1; row < rowCount; row++) {
       if (rowEntity[row] !== rowEntity[row - 1] || rowTime[row] !== rowTime[row - 1]) continue;

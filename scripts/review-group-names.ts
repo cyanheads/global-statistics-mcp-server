@@ -25,7 +25,7 @@
 
 import { setTimeout as pause } from 'node:timers/promises';
 import { z } from '@cyanheads/mcp-ts-core';
-import { findGroupName, findRegion, isAboutCountries } from '../src/services/owid/regions.js';
+import { findGroupName, findRegions, isAboutCountries } from '../src/services/owid/regions.js';
 
 const SEARCH_URL = 'https://ourworldindata.org/api/search';
 const PAUSE_MS = 250;
@@ -54,7 +54,7 @@ export interface Hit {
 export function countUnlistedNames(hits: Iterable<Hit>): [name: string, charts: number][] {
   const slugs = new Map<string, Set<string>>();
   for (const { entities, slug } of hits) {
-    const records = entities.map((name) => findRegion(name));
+    const records = findRegions(entities.map((name) => ({ name })));
     if (!isAboutCountries(records)) continue;
     for (const [index, name] of entities.entries()) {
       if (records[index] || findGroupName(name) !== undefined) continue;

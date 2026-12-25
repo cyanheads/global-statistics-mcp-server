@@ -32,3 +32,26 @@ it('counts the charts about countries that have a name nothing lists, commonest 
     ['Atlantis (WB)', 1],
   ]);
 });
+
+it('omits uniquely promoted country aliases while keeping colliding aliases and short codes unlisted', () => {
+  const countries = ['France', 'Peru', 'Chad', 'Mali'];
+  expect(
+    countUnlistedNames([
+      // Swaziland and Timor-Leste are promoted (unclaimed); UK, Cod, PS stay unlisted.
+      {
+        entities: [...countries, 'Swaziland', 'Timor-Leste', 'UK', 'Cod', 'PS', 'Global'],
+        slug: 'a',
+      },
+      // Macedonia collides with North Macedonia, so Macedonia stays unlisted.
+      {
+        entities: [...countries, 'North Macedonia', 'Macedonia'],
+        slug: 'b',
+      },
+    ]),
+  ).toEqual([
+    ['Cod', 1],
+    ['Macedonia', 1],
+    ['PS', 1],
+    ['UK', 1],
+  ]);
+});

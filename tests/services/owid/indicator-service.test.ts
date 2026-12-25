@@ -226,6 +226,46 @@ describe('a record', () => {
     });
   });
 
+  it('promotes blank-code country aliases on a record and skips colliding or excluded names', async () => {
+    serve(
+      7,
+      {
+        dimensions: {
+          entities: {
+            values: [
+              { code: null, id: 1, name: 'Swaziland' },
+              { code: null, id: 2, name: 'Timor-Leste' },
+              { code: null, id: 3, name: 'Macedonia' },
+              { code: 'MKD', id: 4, name: 'North Macedonia' },
+              { code: null, id: 5, name: 'UK' },
+              { code: null, id: 6, name: 'Global' },
+              { code: null, id: 7, name: 'Micronesia' },
+            ],
+          },
+          years: { values: [{ id: 2020 }] },
+        },
+      },
+      { entities: [1, 2, 3, 4], values: [1, 2, 3, 4], years: [2020, 2020, 2020, 2020] },
+    );
+    const { entities } = await done(record(7));
+    expect(entities).toEqual([
+      { kind: 'aggregate', name: 'Global' },
+      { kind: 'other', name: 'Macedonia' },
+      { kind: 'other', name: 'Micronesia' },
+      { code: 'MKD', kind: 'country', name: 'North Macedonia' },
+      { code: 'SWZ', kind: 'country', name: 'Swaziland' },
+      { code: 'TLS', kind: 'country', name: 'Timor-Leste' },
+      { kind: 'other', name: 'UK' },
+    ]);
+    const { table } = await done(load(7));
+    expect(table.entities).toEqual([
+      { kind: 'other', name: 'Macedonia' },
+      { code: 'MKD', kind: 'country', name: 'North Macedonia' },
+      { code: 'SWZ', kind: 'country', name: 'Swaziland' },
+      { code: 'TLS', kind: 'country', name: 'Timor-Leste' },
+    ]);
+  });
+
   it('refused by the edge is not taken for a restriction', async () => {
     upstream.on(recordPath(LIFE_EXPECTANCY), blockedByEdge);
     const error = await failed(record(LIFE_EXPECTANCY));
@@ -529,5 +569,46 @@ describe('what several records cover together', () => {
   it('is of a loaded table’s own entities and times for its one record', async () => {
     const { record: own, table } = await done(load(LIFE_EXPECTANCY));
     expect(coverageOf([own])).toEqual({ entities: table.entities, timeAxis: table.timeAxis });
+  });
+
+  it('re-runs two-pass alias classification across merged records so collisions demote cleanly', async () => {
+    serve(11, {
+      dimensions: {
+        entities: {
+          values: [
+            { code: null, id: 1, name: 'Macedonia' },
+            { code: null, id: 2, name: 'Swaziland' },
+          ],
+        },
+        years: { values: [{ id: 2020 }] },
+      },
+    });
+    serve(12, {
+      dimensions: {
+        entities: {
+          values: [{ code: 'MKD', id: 3, name: 'North Macedonia' }],
+        },
+        years: { values: [{ id: 2020 }] },
+      },
+    });
+    const legacy = await done(record(11));
+    const standard = await done(record(12));
+    // Alone, legacy promotes Macedonia -> MKD and Swaziland -> SWZ.
+    expect(legacy.entities).toEqual([
+      { code: 'MKD', kind: 'country', name: 'Macedonia' },
+      { code: 'SWZ', kind: 'country', name: 'Swaziland' },
+    ]);
+    // Merged with standard (which has North Macedonia MKD), Macedonia demotes back to other
+    // while Swaziland stays promoted, in either record order.
+    for (const ordered of [
+      [legacy, standard],
+      [standard, legacy],
+    ]) {
+      expect(coverageOf(ordered)?.entities).toEqual([
+        { kind: 'other', name: 'Macedonia' },
+        { code: 'MKD', kind: 'country', name: 'North Macedonia' },
+        { code: 'SWZ', kind: 'country', name: 'Swaziland' },
+      ]);
+    }
   });
 });

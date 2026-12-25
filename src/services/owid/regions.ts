@@ -52,7 +52,7 @@ const ALIASES: Readonly<Record<string, readonly string[]>> = {
   CPV: ['Cabo Verde'],
   CZE: ['Czech Republic'],
   EGY: ['Egypt, Arab Rep.'],
-  FLK: ['Falkland Islands (Malvinas)'],
+  FLK: ['Falkland Islands (Malvinas)', 'Falkland Islands [Malvinas]'],
   FSM: [
     'Federated States of Micronesia',
     'Micronesia (Federated States of)',
@@ -88,6 +88,7 @@ const ALIASES: Readonly<Record<string, readonly string[]>> = {
   OWID_WRL: ['Global'],
   PCN: ['Pitcairn Islands'],
   PRK: [
+    "Dem. People's Republic of Korea",
     "Democratic People's Republic of Korea",
     'DPRK',
     "Korea (Democratic People's Republic of)",
@@ -110,10 +111,15 @@ const ALIASES: Readonly<Record<string, readonly string[]>> = {
   SYR: ['Syrian Arab Republic'],
   TLS: ['Timor-Leste'],
   TUR: ['Türkiye'],
-  TWN: ['Chinese Taipei', 'Taiwan, China', 'Taiwan, Province of China'],
+  TWN: [
+    'Chinese Taipei',
+    'Taiwan (Province of China)',
+    'Taiwan, China',
+    'Taiwan, Province of China',
+  ],
   TZA: ['Tanzania, United Republic of', 'United Republic of Tanzania'],
   USA: ['United States of America'],
-  VAT: ['Holy See', 'Vatican City'],
+  VAT: ['Holy See', 'Holy See (Vatican City State)', 'Vatican City'],
   VEN: ['Bolivarian Republic of Venezuela', 'Venezuela (Bolivarian Republic of)', 'Venezuela, RB'],
   VGB: ['Virgin Islands (British)'],
   VIR: ['US Virgin Islands', 'Virgin Islands (U.S.)'],
@@ -129,6 +135,27 @@ const byName = new Map(
     [region.name, region.shortName ?? region.name].map((name) => [normalizeName(name), region]),
   ),
 );
+/** Two-to-four-letter uppercase abbreviations in `ALIASES` (UK, UAE, DRC, XK, XKX, DPRK). */
+const SHORT_ALIAS = /^[A-Z]{2,4}$/;
+
+/**
+ * Full country aliases, in normalized form, for dataset entities that arrive with no code.
+ * Excludes aggregates (EU, Global, OECD) and short abbreviations (UK, UAE, DRC, XK, XKX, DPRK).
+ */
+const countryAliasByName = new Map<string, Region>();
+for (const region of regions) {
+  if (region.type !== 'country') continue;
+  for (const alias of ALIASES[region.code] ?? []) {
+    if (SHORT_ALIAS.test(alias)) continue;
+    const key = normalizeName(alias);
+    const other = byName.get(key) ?? countryAliasByName.get(key);
+    if (other && other !== region) {
+      throw new Error(`Country alias "${alias}" would name both ${other.code} and ${region.code}.`);
+    }
+    countryAliasByName.set(key, region);
+  }
+}
+
 /**
  * Every name and code of a place in its loose form. This is for a caller's input only: a dataset's
  * own entities are told apart by {@link byName}.
@@ -218,9 +245,66 @@ export function findRegion(name: string, code?: string): Region | undefined {
   return (code === undefined ? undefined : byCode.get(code)) ?? byName.get(normalizeName(name));
 }
 
-/** The record a caller's text names: a name, short name, code, ISO alpha-2 code or alias. */
+/**
+ * Resolve every entity of one dataset to its regions table record in two passes:
+ * 1. Canonical {@link findRegion} (`code`, then exact normalized `name`), recording claimed codes.
+ * 2. Blank-code entities unmatched in pass 1 are checked against full country aliases (excluding
+ *    aggregates and 2–4 letter codes) and promoted only when the target code is unclaimed in pass 1
+ *    and claimed by no other entity in pass 2.
+ */
+export function findRegions(
+  entities: readonly { readonly code?: string | undefined; readonly name: string }[],
+): (Region | undefined)[] {
+  const resolved = entities.map(({ code, name }) => findRegion(name, code || undefined));
+  const claimed = new Set<string>();
+  for (const region of resolved) {
+    if (region) claimed.add(region.code);
+  }
+
+  const candidates: { readonly index: number; readonly region: Region }[] = [];
+  const claimCounts = new Map<string, number>();
+  for (const [index, { code, name }] of entities.entries()) {
+    if (resolved[index] || code) continue;
+    const alias = countryAliasByName.get(normalizeName(name));
+    if (!alias || claimed.has(alias.code)) continue;
+    candidates.push({ index, region: alias });
+    claimCounts.set(alias.code, (claimCounts.get(alias.code) ?? 0) + 1);
+  }
+
+  for (const { index, region } of candidates) {
+    if (claimCounts.get(region.code) === 1) resolved[index] = region;
+  }
+  return resolved;
+}
+
+/**
+ * The record a caller's text names: a name, short name, code, ISO alpha-2 code or alias. On a
+ * direct miss, handles ISO 3166-1 English short-name forms (`(the)`, qualifier articles after `(`
+ * or `,`, and single-comma `A, B` inversion to `B A`).
+ */
 export function lookUpPlace(text: string): Region | undefined {
-  return byLooseName.get(looseName(text));
+  const direct = byLooseName.get(looseName(text));
+  if (direct) return direct;
+
+  const normalized = normalizeName(text);
+  const simplified = normalized
+    .replaceAll('(the)', ' ')
+    .replace(/\( ?the /g, '(')
+    .replace(/, ?the /g, ', ')
+    .replace(/ +/g, ' ')
+    .trim();
+  if (simplified !== normalized) {
+    const found = byLooseName.get(looseName(simplified));
+    if (found) return found;
+  }
+
+  const comma = simplified.indexOf(',');
+  if (comma !== -1 && simplified.indexOf(',', comma + 1) === -1) {
+    const first = simplified.slice(0, comma).trim();
+    const rest = simplified.slice(comma + 1).trim();
+    if (first && rest) return byLooseName.get(looseName(`${rest} ${first}`));
+  }
+  return undefined;
 }
 
 /** The names of at most three letters that people write in a sentence. Other codes are words too. */
@@ -299,7 +383,7 @@ export function kindOf(region: Region | undefined, name: string): EntityKind {
  * the latter here, although it is an aggregate: three countries among regions such as "Asia (excl.
  * China)" don't make a dataset about countries.
  *
- * @param records - What {@link findRegion} gave for each entity.
+ * @param records - What {@link findRegion} or {@link findRegions} gave for each entity.
  */
 export function isAboutCountries(records: readonly (Region | undefined)[]): boolean {
   const countries = records.filter((record) => record?.type === 'country').length;
