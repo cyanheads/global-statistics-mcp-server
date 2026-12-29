@@ -274,7 +274,7 @@ export class OwidClient {
       }
       if (status === 404) return { kind: 'missing', url } as const;
       if (status === 403) return { kind: 'forbidden', url, body: bodyKind(failed) } as const;
-      const retryAfter = retryAfterSeconds(failed.retryAfter);
+      const { retryAfter } = failed;
       if (status === 429) throw rateLimited(retryAfter, error);
       throw sourceUnavailable(`Our World in Data answered with HTTP ${status}.`, url.href, {
         cause: error,
@@ -310,7 +310,7 @@ class TransportFailure extends Error {
 const FailedResponseSchema = z.object({
   body: z.string().optional(),
   headers: z.record(z.string(), z.string()).optional(),
-  retryAfter: z.string().optional(),
+  retryAfter: z.number().optional(),
   status: z.number(),
 });
 
@@ -333,15 +333,6 @@ function bodyKind({ body, contentType }: { body: string; contentType: string }) 
   const start = body.trimStart();
   if (contentType.includes('html') || start.startsWith('<')) return 'html';
   return contentType.includes('json') || start.startsWith('{') ? 'json' : 'text';
-}
-
-/** Whole seconds from either form of the header: a number of seconds, or an HTTP date. */
-function retryAfterSeconds(header: string | undefined): number | undefined {
-  const value = header?.trim();
-  if (!value) return;
-  if (/^\d+$/.test(value)) return Number(value);
-  const at = Date.parse(value);
-  return Number.isNaN(at) ? undefined : Math.max(0, Math.ceil((at - Date.now()) / 1000));
 }
 
 function unreadable(url: URL, cause: unknown): McpError {

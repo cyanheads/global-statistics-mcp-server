@@ -369,6 +369,58 @@ describe('Retry-After', () => {
     });
     expect(upstream.sent('/slow')).toHaveLength(1);
   });
+
+  it('does not turn 400, 403, 404, or 3xx answers carrying Retry-After into connection failures', async () => {
+    const explanation = new TextDecoder().decode(readFixture('unknown-topic.json'));
+    upstream.on(
+      '/api/search',
+      status(400, { 'content-type': 'application/json', 'retry-after': '10' }, explanation),
+    );
+    const badRequest = await failure(
+      getJson({ explains400: true, host: 'site', path: '/api/search' }),
+    );
+    expect(rejectionText(badRequest)).toBe(explanation);
+    expect(badRequest).toMatchObject({
+      code: JsonRpcErrorCode.ServiceUnavailable,
+      data: { retryable: false, retryAfter: 10 },
+    });
+    expect(badRequest.message).toContain('HTTP 400');
+    expect(upstream.sent('/api/search')).toHaveLength(1);
+
+    const restricted = new TextDecoder().decode(readFixture('forbidden.json'));
+    upstream.on(
+      '/grapher/private.csv',
+      status(403, { 'content-type': 'application/json', 'retry-after': '10' }, restricted),
+    );
+    expect(await answer(getText({ host: 'site', path: '/grapher/private.csv' }))).toEqual({
+      body: 'json',
+      kind: 'forbidden',
+      url: new URL('/grapher/private.csv', SITE),
+    });
+    expect(upstream.sent('/grapher/private.csv')).toHaveLength(1);
+
+    upstream.on('/grapher/missing.csv', status(404, { 'retry-after': '10' }));
+    expect(await answer(getText({ host: 'site', path: '/grapher/missing.csv' }))).toEqual({
+      kind: 'missing',
+      url: new URL('/grapher/missing.csv', SITE),
+    });
+    expect(upstream.sent('/grapher/missing.csv')).toHaveLength(1);
+
+    upstream
+      .on('/grapher/old.csv', status(301, { location: '/grapher/new.csv', 'retry-after': '10' }))
+      .on('/grapher/new.csv', csv(['a,b']));
+    expect(
+      await answer(
+        getText({ host: 'site', path: '/grapher/old.csv', redirectsWithin: '/grapher/' }),
+      ),
+    ).toEqual({
+      kind: 'ok',
+      url: new URL('/grapher/new.csv', SITE),
+      value: 'a,b',
+    });
+    expect(upstream.sent('/grapher/old.csv')).toHaveLength(1);
+    expect(upstream.sent('/grapher/new.csv')).toHaveLength(1);
+  });
 });
 
 describe('deadlines', () => {
