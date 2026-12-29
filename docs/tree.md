@@ -1,6 +1,6 @@
 # global-statistics-mcp-server - Directory Structure
 
-Generated on: 2026-12-25 04:28:05
+Generated on: 2026-12-28 23:25:24
 
 ```text
 global-statistics-mcp-server/
@@ -134,7 +134,6 @@ global-statistics-mcp-server/
 │   ├── lint-mcp.ts
 │   ├── lint-packaging.ts
 │   ├── list-skills.ts
-│   ├── prune-musl-packages.ts
 │   ├── release-github.ts
 │   ├── review-group-names.ts
 │   └── tree.ts
@@ -226,7 +225,9 @@ global-statistics-mcp-server/
 │   │       ├── indicator-1118466.data.json
 │   │       ├── indicator-1118466.metadata.json
 │   │       ├── indicator-1325528.metadata.json
+│   │       ├── indicator-search-gdp-ppp.json
 │   │       ├── indicator-search-glossary.json
+│   │       ├── indicator-search-poverty-215.json
 │   │       ├── indicator-search-unrelated.json
 │   │       ├── indicator-search.json
 │   │       ├── life-expectancy-vs-gdp-per-capita.csv
