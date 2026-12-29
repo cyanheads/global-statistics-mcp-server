@@ -4,7 +4,7 @@
  * @module tests/mcp-server/tools/get-data-output.test
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { renderGetData } from '@/mcp-server/tools/get-data-output.js';
 import { serveChart, withOwid } from '../../helpers/dataset-tool.js';
@@ -112,7 +112,7 @@ describe('the text of a result', () => {
     expect(rows.map((row) => row.values.life_expectancy_0)).toEqual(values.map(Number));
   });
 
-  it('holds any text at all', () => {
+  it('holds any text at all', async () => {
     const characters = [...'ab1 |\\`*_[]()<>&;#-+.!~"\'\n\t:=$', '&#10;', '**', '\n\n', 'é', '– '];
     const text = fc
       .array(fc.constantFrom(...characters), { maxLength: 12, minLength: 1 })
@@ -120,7 +120,7 @@ describe('the text of a result', () => {
       .filter((value) => value.trim() !== '');
     const names = fc.uniqueArray(text, { maxLength: 3, minLength: 1 });
     const heading = fc.record({ note: text, subtitle: text, title: text });
-    fc.assert(
+    await fc.assert(
       fc.property(heading, names, names, text, fc.boolean(), (...drawn) => {
         const [given, columns, entities, value, isElsewhere] = drawn;
         // Only the columns that were asked for have values in a row.

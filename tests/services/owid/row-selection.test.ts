@@ -4,7 +4,7 @@
  * @module tests/services/owid/row-selection.test
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { DataTable } from '@/services/owid/data-table.js';
 import {
@@ -165,8 +165,8 @@ describe('a page', () => {
     expect(page(2, 700)).toEqual({ rows: [], total: 7 });
   });
 
-  it('together with the others holds every row once, whatever the size', () => {
-    fc.assert(
+  it('together with the others holds every row once, whatever the size', async () => {
+    await fc.assert(
       fc.property(
         fc.uniqueArray(
           fc.record({

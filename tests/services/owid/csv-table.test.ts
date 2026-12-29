@@ -4,7 +4,7 @@
  * @module tests/services/owid/csv-table.test
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { type ChartColumnMetadata, describeColumns } from '@/services/owid/chart-columns.js';
 import {
@@ -408,18 +408,18 @@ describe('cells', () => {
     });
   });
 
-  it('reads every double exactly as it was written', () => {
-    fc.assert(
+  it('reads every double exactly as it was written', async () => {
+    await fc.assert(
       fc.property(fc.double({ noDefaultInfinity: true, noNaN: true }), (number) => {
         expect(value(String(number))).toBe(number + 0);
       }),
     );
   });
 
-  it('takes exactly what one pattern describes, as the runtime reads it', () => {
+  it('takes exactly what one pattern describes, as the runtime reads it', async () => {
     const DECIMAL = /^\s*[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?\s*$/i;
     const parts = ['0', '7', '12', '123456789012345678', '.', '+', '-', 'e', 'E', ' ', '\t', 'x'];
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.constantFrom(...parts), { maxLength: 8 }), (chosen) => {
         const text = chosen.join('');
         const number = DECIMAL.test(text) ? Number(text) : Number.NaN;
@@ -433,9 +433,9 @@ describe('cells', () => {
     );
   });
 
-  it('reads every short decimal exactly as the runtime does', () => {
+  it('reads every short decimal exactly as the runtime does', async () => {
     const digits = fc.stringMatching(/^-?\d{1,9}\.\d{1,9}$/);
-    fc.assert(
+    await fc.assert(
       fc.property(digits, (text) => {
         expect(value(text)).toBe(Number(text));
       }),
@@ -533,9 +533,9 @@ describe('any file', () => {
     quoteAll: fc.boolean(),
   });
 
-  it('comes back as the rows it was written from, however it is quoted and cut', () => {
+  it('comes back as the rows it was written from, however it is quoted and cut', async () => {
     const columns = { label: { owidVariableId: 2, type: 'String' }, number: numeric(1) };
-    fc.assert(
+    await fc.assert(
       fc.property(rowsOf, layouts, (rows, { chunks, endsWithNewline, newline, quoteAll }) => {
         const field = (value: string): string =>
           quoteAll || /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;

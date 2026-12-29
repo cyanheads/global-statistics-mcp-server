@@ -4,7 +4,7 @@
  * @module tests/services/owid/entity-resolver.test
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import regionsFile from '@/services/owid/data/regions.json' with { type: 'json' };
 import { type ColumnSpec, TableBuilder } from '@/services/owid/data-table.js';
@@ -313,9 +313,9 @@ describe('suggestNames', () => {
     expect(suggestNames('Group', names)).toEqual(names.slice(0, 5));
   });
 
-  it('only ever suggests names it was given, each once', () => {
+  it('only ever suggests names it was given, each once', async () => {
     const names = ENTITIES.map(({ name }) => name);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.string({ maxLength: 20 }), (input) => {
         const suggestions = suggestNames(input, names);
         expect(suggestions.length).toBeLessThanOrEqual(5);

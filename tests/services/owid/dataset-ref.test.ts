@@ -4,7 +4,7 @@
  * @module tests/services/owid/dataset-ref.test
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   type DatasetRefResult,
@@ -172,8 +172,8 @@ describe('the endings of a file name', () => {
     })
     .map((parts) => `x${parts.join('')}`);
 
-  it('are taken off a chart’s, and nothing else is', () => {
-    fc.assert(
+  it('are taken off a chart’s, and nothing else is', async () => {
+    await fc.assert(
       fc.property(names, (name) => {
         const slug = name.replace(ENDINGS, '').toLowerCase();
         expect(parseDatasetRef(name)).toEqual(
@@ -186,8 +186,8 @@ describe('the endings of a file name', () => {
     );
   });
 
-  it('are taken off an indicator’s, and nothing else is', () => {
-    fc.assert(
+  it('are taken off an indicator’s, and nothing else is', async () => {
+    await fc.assert(
       fc.property(names, (name) => {
         expect(problem(`https://api.ourworldindata.org/v1/indicators/${name}`)).toEqual({
           kind: 'invalid_indicator_id',
@@ -256,8 +256,8 @@ describe('the canonical string', () => {
   const choices = fc.string({ minLength: 1, maxLength: 20, unit: 'grapheme' });
   const views = fc.dictionary(dimensions, choices, { maxKeys: 5 });
 
-  it('parses back to the same reference, and a link to it does too', () => {
-    fc.assert(
+  it('parses back to the same reference, and a link to it does too', async () => {
+    await fc.assert(
       fc.property(slugs, views, (slug, view) => {
         const ref = {
           kind: 'chart' as const,
@@ -272,8 +272,8 @@ describe('the canonical string', () => {
     );
   });
 
-  it('is the same whatever order the view was written in', () => {
-    fc.assert(
+  it('is the same whatever order the view was written in', async () => {
+    await fc.assert(
       fc.property(slugs, views, (slug, view) => {
         const reversed = new URLSearchParams(Object.entries(view).reverse());
         const forward = new URLSearchParams(Object.entries(view));
@@ -282,8 +282,8 @@ describe('the canonical string', () => {
     );
   });
 
-  it('parses back for every indicator ID', () => {
-    fc.assert(
+  it('parses back for every indicator ID', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 999_999_999_999_999 }), (id) => {
         expect(parsed(`indicator:${id}`).ref).toEqual({ id, kind: 'indicator' });
         expect(canonical(String(id))).toBe(`indicator:${id}`);
@@ -291,8 +291,8 @@ describe('the canonical string', () => {
     );
   });
 
-  it('never throws, whatever the text', () => {
-    fc.assert(
+  it('never throws, whatever the text', async () => {
+    await fc.assert(
       fc.property(fc.string({ unit: 'binary' }), (text) => {
         expect(typeof parseDatasetRef(text).ok).toBe('boolean');
       }),

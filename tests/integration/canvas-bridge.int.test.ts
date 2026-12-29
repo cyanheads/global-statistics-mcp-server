@@ -335,7 +335,10 @@ describe('a query that is stopped', () => {
     `SELECT count(*) FROM ${table}, range(1000000000000) r WHERE hash(r.range) = 1`;
 
   /** Fails the engine's planning of a query that calls `repeat`, after calling back. */
-  function failPlanning(callback: () => void = () => {}): void {
+  function failPlanning(
+    callback: () => void = () => {},
+    cause = new Error('Out of Memory Error: failed to allocate data of size 1.8 GiB'),
+  ): void {
     const { runAndReadAll } = DuckDBConnection.prototype;
     vi.spyOn(DuckDBConnection.prototype, 'runAndReadAll').mockImplementation(async function (
       this: DuckDBConnection,
@@ -346,7 +349,7 @@ describe('a query that is stopped', () => {
       const isPlanned = /^EXPLAIN \(FORMAT JSON\) SELECT (?!json_).*\brepeat\(/s.test(sql);
       if (!isPlanned) return await runAndReadAll.call(this, sql, ...rest);
       callback();
-      throw new Error('Out of Memory Error: failed to allocate data of size 1.8 GiB');
+      throw cause;
     });
   }
 
@@ -393,10 +396,23 @@ describe('a query that is stopped', () => {
   it('by a failure to plan it is not told that it is no SELECT', async () => {
     const caller = openCanvas().caller();
     const { name } = await caller.stage(smallTable());
-    failPlanning();
+    failPlanning(undefined, new Error('Internal Error: failed to plan query'));
     const error = await failureOf(caller.query(`SELECT repeat('x', 9) FROM ${name}`));
     expect(error.data).toMatchObject({ reason: 'invalid_sql' });
     expect(error.message).toBe('DuckDB could not plan this SELECT. Send a simpler one.');
+    expectOwnSqlError(error);
+  });
+
+  it('by running out of memory while planning reports query_out_of_memory', async () => {
+    const caller = openCanvas().caller();
+    const { name } = await caller.stage(smallTable());
+    failPlanning();
+    const error = await failureOf(caller.query(`SELECT repeat('x', 9) FROM ${name}`));
+    expect(error.code).toBe(JsonRpcErrorCode.DatabaseError);
+    expect(error.data).toEqual({
+      reason: 'query_out_of_memory',
+      recovery: { hint: CANVAS_RECOVERY.query_out_of_memory },
+    });
     expectOwnSqlError(error);
   });
 
@@ -679,7 +695,7 @@ describe('the size of a result', () => {
     const answer = await bridge.query(text, 5, caller.context());
     expect(answer.rows).toStrictEqual(straight?.rows);
     expect(answer.isTruncated).toBe(straight?.truncated ?? false);
-    expect(answer.columns.map((column) => column.replace(/:\d+$/, ''))).toEqual(straight?.columns);
+    expect(answer.columns).toEqual(straight?.columns);
   });
 });
 

@@ -4,7 +4,7 @@
  * @module tests/services/owid/periods.test
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   atSamePartOfYear,
@@ -162,9 +162,9 @@ describe('parsePeriod', () => {
     expect(period('0800').startDay).toBe(period('800').startDay);
   });
 
-  it('agrees with the runtime calendar on every date, before year 1 included', () => {
+  it('agrees with the runtime calendar on every date, before year 1 included', async () => {
     const days = fc.integer({ min: period('-99999').startDay, max: period('99999').endDay });
-    fc.assert(
+    await fc.assert(
       fc.property(days, (day) => {
         const date = new Date(day * 86_400_000);
         const year = date.getUTCFullYear();
@@ -218,9 +218,9 @@ describe('periodOfDay', () => {
     expect(periodOfDay(period('-10').startDay, 'decade').label).toBe('-10');
   });
 
-  it('gives every kind a period that holds the day and reads back as itself', () => {
+  it('gives every kind a period that holds the day and reads back as itself', async () => {
     const days = fc.integer({ min: period('-99999').startDay, max: period('99999').endDay });
-    fc.assert(
+    await fc.assert(
       fc.property(days, fc.constantFrom(...KINDS), (day, kind) => {
         const holder = periodOfDay(day, kind);
         expect(holder.startDay).toBeLessThanOrEqual(day);
@@ -235,9 +235,9 @@ describe('periodOfDay', () => {
     );
   });
 
-  it('leaves no gap between a period and the next', () => {
+  it('leaves no gap between a period and the next', async () => {
     const days = fc.integer({ min: period('-12000').startDay, max: period('3000').endDay });
-    fc.assert(
+    await fc.assert(
       fc.property(days, fc.constantFrom(...KINDS), (day, kind) => {
         const current = periodOfDay(day, kind);
         expect(periodOfDay(current.endDay + 1, kind).startDay).toBe(current.endDay + 1);

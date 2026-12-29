@@ -4,7 +4,7 @@
  * @module tests/services/owid/data-table.test
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   type ColumnSpec,
@@ -340,12 +340,12 @@ describe('TableBuilder', () => {
     expect([...built.entityRows]).toEqual([0]);
   });
 
-  it('keeps every value past its first 1,024 rows, in whatever order they came', () => {
+  it('keeps every value past its first 1,024 rows, in whatever order they came', async () => {
     const cells = fc.uniqueArray(
       fc.tuple(fc.integer({ min: 0, max: 40 }), fc.integer({ min: -300, max: 300 })),
       { minLength: 1000, maxLength: 3000, selector: ([entity, year]) => `${entity}|${year}` },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(cells, (pairs) => {
         const rows = pairs.map(
           ([entity, year], index): Row => [

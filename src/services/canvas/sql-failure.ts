@@ -68,6 +68,8 @@ export function rewriteSqlError(
     case 'plan_operator_not_allowed':
     case 'sql_read_only':
       return sqlNotAllowed({ kind: 'operation' }, error);
+    case 'query_out_of_memory':
+      return queryOutOfMemory(error);
   }
   return /^(?:Out of Memory Error|Failed to append: (?:could not|failed to) allocate)/.test(
     error.message,

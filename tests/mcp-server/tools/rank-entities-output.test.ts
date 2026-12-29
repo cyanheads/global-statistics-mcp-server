@@ -4,7 +4,7 @@
  * @module tests/mcp-server/tools/rank-entities-output.test
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { renderRankEntities } from '@/mcp-server/tools/rank-entities-output.js';
 import { withOwid } from '../../helpers/dataset-tool.js';
@@ -119,14 +119,14 @@ describe('the text of a ranking', () => {
     ]);
   });
 
-  it('holds any text at all', () => {
+  it('holds any text at all', async () => {
     const characters = [...'ab1 |\\`*_[]()<>&;#-+.!~"\'\n\t:=$', '&#10;', '**', '\n\n', 'é', '– '];
     const text = fc
       .array(fc.constantFrom(...characters), { maxLength: 12, minLength: 1 })
       .map((part) => part.join(''))
       .filter((value) => value.trim() !== '');
     const names = fc.uniqueArray(text, { maxLength: 3, minLength: 1 });
-    fc.assert(
+    await fc.assert(
       fc.property(names, text, fc.boolean(), fc.boolean(), (...drawn) => {
         const [entities, value, hasChange, isElsewhere] = drawn;
         const measured = hasChange

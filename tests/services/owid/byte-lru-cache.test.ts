@@ -3,7 +3,7 @@
  * @module tests/services/owid/byte-lru-cache.test
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { approximateByteSize, ByteLruCache } from '@/services/owid/byte-lru-cache.js';
 
@@ -204,8 +204,8 @@ describe('any sequence of uses', () => {
     { maxLength: 80 },
   );
 
-  it('never holds more than its bound, and never serves a stale or replaced value', () => {
-    fc.assert(
+  it('never holds more than its bound, and never serves a stale or replaced value', async () => {
+    await fc.assert(
       fc.property(steps, (sequence) => {
         const cache = new ByteLruCache<{ id: number }>({ maxBytes: MAX_BYTES, ttlMs: 1000 });
         const stored = new Map<string, { at: number; id: number; size: number }>();

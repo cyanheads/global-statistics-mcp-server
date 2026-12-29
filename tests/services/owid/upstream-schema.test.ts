@@ -3,7 +3,7 @@
  * @module tests/services/owid/upstream-schema.test
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   annotationRecords,
@@ -44,7 +44,7 @@ describe('text', () => {
     expect(optionalText.parse(text)).toBe(plain);
   });
 
-  it('loses exactly what one pattern describes, however brackets and links are mixed', () => {
+  it('loses exactly what one pattern describes, however brackets and links are mixed', async () => {
     const LINK = /\[([^\]]+)\]\(#dod:[^)]*\)/g;
     const parts = [
       '[',
@@ -59,7 +59,7 @@ describe('text', () => {
       ' ',
       '\n',
     ];
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.constantFrom(...parts), { maxLength: 16 }), (chosen) => {
         const text = chosen.join('');
         expect(optionalText.parse(text)).toBe(text.trim().replace(LINK, '$1') || undefined);

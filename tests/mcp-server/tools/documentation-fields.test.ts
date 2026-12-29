@@ -4,7 +4,7 @@
  * @module tests/mcp-server/tools/documentation-fields.test
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { renderDocumentation } from '@/mcp-server/tools/documentation-fields.js';
 import { withOwid } from '../../helpers/dataset-tool.js';
@@ -116,7 +116,7 @@ describe('the text of a description', () => {
     ]);
   });
 
-  it('holds any text at all', () => {
+  it('holds any text at all', async () => {
     const characters = [...'ab1 |\\`*_[]()<>&;#-+.!~"\'\n\t:=$', '&#10;', '**', '\n\n', 'é', '– '];
     const text = fc
       .array(fc.constantFrom(...characters), { maxLength: 12, minLength: 1 })
@@ -124,7 +124,7 @@ describe('the text of a description', () => {
       .map((part) => part.join('').trim())
       .filter((value) => value !== '');
     const names = fc.uniqueArray(text, { maxLength: 3, minLength: 1 });
-    fc.assert(
+    await fc.assert(
       fc.property(names, names, text, text, (columns, choices, value, title) => {
         const result: DocumentationResult = {
           annotations: [{ columns, entities: choices, text: value }],
