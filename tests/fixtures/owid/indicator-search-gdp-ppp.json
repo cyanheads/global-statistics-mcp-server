@@ -1,0 +1,1706 @@
+{
+  "results": [
+    {
+      "title": "GDP per capita ($PPP)",
+      "indicator_id": 1229239,
+      "snippet": "",
+      "score": 0.9928995966911316,
+      "metadata": {
+        "chart_count": 2,
+        "catalog_path": "grapher/core_econ/2019-03-07/te_3_2_gdp/te_3_2_gdp#gdp_per_capita__dollarppp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/core_econ/2019-03-07/te_3_2_gdp/te_3_2_gdp.parquet",
+        "run_sql_template": "SELECT country, year, gdp_per_capita__dollarppp FROM 'https://catalog.ourworldindata.org/grapher/core_econ/2019-03-07/te_3_2_gdp/te_3_2_gdp.parquet' WHERE country = '??' LIMIT 100",
+        "column": "gdp_per_capita__dollarppp"
+      },
+      "catalog_path": "grapher/core_econ/2019-03-07/te_3_2_gdp/te_3_2_gdp#gdp_per_capita__dollarppp",
+      "n_charts": 2,
+      "description": "",
+      "popularity": 0.493793
+    },
+    {
+      "title": "GDP per capita, PPP (current international $)",
+      "indicator_id": 905520,
+      "snippet": "",
+      "score": 0.971636176109314,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_pcap_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_pcap_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita, PPP (current international $)",
+      "indicator_id": 1008369,
+      "snippet": "",
+      "score": 0.971636176109314,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#ny_gdp_pcap_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#ny_gdp_pcap_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita, PPP (current international $)",
+      "indicator_id": 1107058,
+      "snippet": "",
+      "score": 0.971636176109314,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#ny_gdp_pcap_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#ny_gdp_pcap_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita, PPP (current international $)",
+      "indicator_id": 1144913,
+      "snippet": "",
+      "score": 0.971636176109314,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#ny_gdp_pcap_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#ny_gdp_pcap_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita, PPP (current international $)",
+      "indicator_id": 1204825,
+      "snippet": "",
+      "score": 0.971636176109314,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#ny_gdp_pcap_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#ny_gdp_pcap_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita, PPP (current international $)",
+      "indicator_id": 1294303,
+      "snippet": "",
+      "score": 0.971636176109314,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_pcap_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_pcap_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP, PPP (current international $)",
+      "indicator_id": 905513,
+      "snippet": "",
+      "score": 0.9385813474655151,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_mktp_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_mktp_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_mktp_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_mktp_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP, PPP (current international $)",
+      "indicator_id": 1008360,
+      "snippet": "",
+      "score": 0.9385813474655151,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#ny_gdp_mktp_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_mktp_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_mktp_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#ny_gdp_mktp_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP, PPP (current international $)",
+      "indicator_id": 1107050,
+      "snippet": "",
+      "score": 0.9385813474655151,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#ny_gdp_mktp_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_mktp_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_mktp_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#ny_gdp_mktp_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP, PPP (current international $)",
+      "indicator_id": 1144906,
+      "snippet": "",
+      "score": 0.9385813474655151,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#ny_gdp_mktp_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_mktp_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_mktp_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#ny_gdp_mktp_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP, PPP (current international $)",
+      "indicator_id": 1204817,
+      "snippet": "",
+      "score": 0.9385813474655151,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#ny_gdp_mktp_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_mktp_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_mktp_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#ny_gdp_mktp_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP, PPP (current international $)",
+      "indicator_id": 1294296,
+      "snippet": "",
+      "score": 0.9385813474655151,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_mktp_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_mktp_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_mktp_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_mktp_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita in 2018 (PPP, constant 2011 international dollars)",
+      "indicator_id": 1229146,
+      "snippet": "",
+      "score": 0.92200767993927,
+      "metadata": {
+        "chart_count": 2,
+        "catalog_path": "grapher/core_econ/2019-03-06/te_20_25b_gdp/te_20_25b_gdp#gdp_per_capita_in_2018__ppp__constant_2011_international_dollars",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/core_econ/2019-03-06/te_20_25b_gdp/te_20_25b_gdp.parquet",
+        "run_sql_template": "SELECT country, year, gdp_per_capita_in_2018__ppp__constant_2011_international_dollars FROM 'https://catalog.ourworldindata.org/grapher/core_econ/2019-03-06/te_20_25b_gdp/te_20_25b_gdp.parquet' WHERE country = '??' LIMIT 100",
+        "column": "gdp_per_capita_in_2018__ppp__constant_2011_international_dollars"
+      },
+      "catalog_path": "grapher/core_econ/2019-03-06/te_20_25b_gdp/te_20_25b_gdp#gdp_per_capita_in_2018__ppp__constant_2011_international_dollars",
+      "n_charts": 2,
+      "description": "",
+      "popularity": 0.235
+    },
+    {
+      "title": "GDP per capita in 2018 (PPP, constant 2011 international dollars)",
+      "indicator_id": 1229219,
+      "snippet": "",
+      "score": 0.92200767993927,
+      "metadata": {
+        "chart_count": 2,
+        "catalog_path": "grapher/core_econ/2019-03-06/te_20_25a_gdp/te_20_25a_gdp#gdp_per_capita_in_2018__ppp__constant_2011_international_dollars",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/core_econ/2019-03-06/te_20_25a_gdp/te_20_25a_gdp.parquet",
+        "run_sql_template": "SELECT country, year, gdp_per_capita_in_2018__ppp__constant_2011_international_dollars FROM 'https://catalog.ourworldindata.org/grapher/core_econ/2019-03-06/te_20_25a_gdp/te_20_25a_gdp.parquet' WHERE country = '??' LIMIT 100",
+        "column": "gdp_per_capita_in_2018__ppp__constant_2011_international_dollars"
+      },
+      "catalog_path": "grapher/core_econ/2019-03-06/te_20_25a_gdp/te_20_25a_gdp#gdp_per_capita_in_2018__ppp__constant_2011_international_dollars",
+      "n_charts": 2,
+      "description": "",
+      "popularity": 0.254008
+    },
+    {
+      "title": "GDP per capita, PPP (constant 2021 international $)",
+      "indicator_id": 1008370,
+      "snippet": "Average economic output per person in a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "score": 0.913684606552124,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#ny_gdp_pcap_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#ny_gdp_pcap_pp_kd",
+      "n_charts": 0,
+      "description": "Average economic output per person in a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita, PPP (constant 2021 international $)",
+      "indicator_id": 1107059,
+      "snippet": "Average economic output per person in a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "score": 0.913684606552124,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#ny_gdp_pcap_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#ny_gdp_pcap_pp_kd",
+      "n_charts": 0,
+      "description": "Average economic output per person in a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita, PPP (constant 2021 international $)",
+      "indicator_id": 1144914,
+      "snippet": "Average economic output per person in a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "score": 0.913684606552124,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#ny_gdp_pcap_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#ny_gdp_pcap_pp_kd",
+      "n_charts": 0,
+      "description": "Average economic output per person in a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita, PPP (constant 2021 international $)",
+      "indicator_id": 1204826,
+      "snippet": "Average economic output per person in a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "score": 0.913684606552124,
+      "metadata": {
+        "chart_count": 3,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#ny_gdp_pcap_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#ny_gdp_pcap_pp_kd",
+      "n_charts": 3,
+      "description": "Average economic output per person in a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "popularity": 0.53848
+    },
+    {
+      "title": "GDP per capita, PPP (constant 2021 international $)",
+      "indicator_id": 1294305,
+      "snippet": "Average economic output per person in a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "score": 0.913684606552124,
+      "metadata": {
+        "chart_count": 179,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_pcap_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_pcap_pp_kd",
+      "n_charts": 179,
+      "description": "Average economic output per person in a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "popularity": 0.911428
+    },
+    {
+      "title": "GDP per person employed (constant 2017 PPP $)",
+      "indicator_id": 905972,
+      "snippet": "",
+      "score": 0.9069480895996094,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#sl_gdp_pcap_em_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, sl_gdp_pcap_em_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "sl_gdp_pcap_em_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#sl_gdp_pcap_em_kd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per person employed (constant 2021 PPP $)",
+      "indicator_id": 1008816,
+      "snippet": "",
+      "score": 0.9047476053237915,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#sl_gdp_pcap_em_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, sl_gdp_pcap_em_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "sl_gdp_pcap_em_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#sl_gdp_pcap_em_kd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per person employed (constant 2021 PPP $)",
+      "indicator_id": 1107509,
+      "snippet": "",
+      "score": 0.9047476053237915,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#sl_gdp_pcap_em_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, sl_gdp_pcap_em_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "sl_gdp_pcap_em_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#sl_gdp_pcap_em_kd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per person employed (constant 2021 PPP $)",
+      "indicator_id": 1145363,
+      "snippet": "",
+      "score": 0.9047476053237915,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#sl_gdp_pcap_em_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, sl_gdp_pcap_em_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "sl_gdp_pcap_em_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#sl_gdp_pcap_em_kd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per person employed (constant 2021 PPP $)",
+      "indicator_id": 1205275,
+      "snippet": "",
+      "score": 0.9047476053237915,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#sl_gdp_pcap_em_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, sl_gdp_pcap_em_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "sl_gdp_pcap_em_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#sl_gdp_pcap_em_kd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per person employed (constant 2021 PPP $)",
+      "indicator_id": 1294736,
+      "snippet": "",
+      "score": 0.9047476053237915,
+      "metadata": {
+        "chart_count": 1,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#sl_gdp_pcap_em_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, sl_gdp_pcap_em_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "sl_gdp_pcap_em_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#sl_gdp_pcap_em_kd",
+      "n_charts": 1,
+      "description": "",
+      "popularity": 0.558042
+    },
+    {
+      "title": "GDP per worker (1985 PPP $)",
+      "indicator_id": 1229325,
+      "snippet": "",
+      "score": 0.9004965424537659,
+      "metadata": {
+        "chart_count": 1,
+        "catalog_path": "grapher/core_econ/2020-07-28/figure_16_3/figure_16_3#gdp_per_worker__1985_ppp_dollar",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/core_econ/2020-07-28/figure_16_3/figure_16_3.parquet",
+        "run_sql_template": "SELECT country, year, gdp_per_worker__1985_ppp_dollar FROM 'https://catalog.ourworldindata.org/grapher/core_econ/2020-07-28/figure_16_3/figure_16_3.parquet' WHERE country = '??' LIMIT 100",
+        "column": "gdp_per_worker__1985_ppp_dollar"
+      },
+      "catalog_path": "grapher/core_econ/2020-07-28/figure_16_3/figure_16_3#gdp_per_worker__1985_ppp_dollar",
+      "n_charts": 1,
+      "description": "",
+      "popularity": 0.277177
+    },
+    {
+      "title": "GDP, PPP (constant 2021 international $)",
+      "indicator_id": 1008362,
+      "snippet": "Total economic output of a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "score": 0.8998844623565674,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#ny_gdp_mktp_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_mktp_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_mktp_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#ny_gdp_mktp_pp_kd",
+      "n_charts": 0,
+      "description": "Total economic output of a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "popularity": 0
+    },
+    {
+      "title": "GDP, PPP (constant 2021 international $)",
+      "indicator_id": 1107051,
+      "snippet": "Total economic output of a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "score": 0.8998844623565674,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#ny_gdp_mktp_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_mktp_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_mktp_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#ny_gdp_mktp_pp_kd",
+      "n_charts": 0,
+      "description": "Total economic output of a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "popularity": 0
+    },
+    {
+      "title": "GDP, PPP (constant 2021 international $)",
+      "indicator_id": 1144907,
+      "snippet": "Total economic output of a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "score": 0.8998844623565674,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#ny_gdp_mktp_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_mktp_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_mktp_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#ny_gdp_mktp_pp_kd",
+      "n_charts": 0,
+      "description": "Total economic output of a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "popularity": 0
+    },
+    {
+      "title": "GDP, PPP (constant 2021 international $)",
+      "indicator_id": 1204816,
+      "snippet": "Total economic output of a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "score": 0.8998844623565674,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#ny_gdp_mktp_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_mktp_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_mktp_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#ny_gdp_mktp_pp_kd",
+      "n_charts": 0,
+      "description": "Total economic output of a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "popularity": 0
+    },
+    {
+      "title": "GDP, PPP (constant 2021 international $)",
+      "indicator_id": 1294297,
+      "snippet": "Total economic output of a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "score": 0.8998844623565674,
+      "metadata": {
+        "chart_count": 3,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_mktp_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_mktp_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_mktp_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_mktp_pp_kd",
+      "n_charts": 3,
+      "description": "Total economic output of a country or region per year. This data is adjusted for inflation and differences in living costs between countries.",
+      "popularity": 0.740984
+    },
+    {
+      "title": "Out-of-pocket expenditure per capita, PPP (current international $)",
+      "indicator_id": 905901,
+      "snippet": "",
+      "score": 0.8925621509552002,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#sh_xpd_oopc_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, sh_xpd_oopc_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "sh_xpd_oopc_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#sh_xpd_oopc_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Out-of-pocket expenditure per capita, PPP (current international $)",
+      "indicator_id": 1008751,
+      "snippet": "",
+      "score": 0.8925621509552002,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#sh_xpd_oopc_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, sh_xpd_oopc_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "sh_xpd_oopc_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#sh_xpd_oopc_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Out-of-pocket expenditure per capita, PPP (current international $)",
+      "indicator_id": 1107444,
+      "snippet": "",
+      "score": 0.8925621509552002,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#sh_xpd_oopc_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, sh_xpd_oopc_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "sh_xpd_oopc_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#sh_xpd_oopc_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Out-of-pocket expenditure per capita, PPP (current international $)",
+      "indicator_id": 1145288,
+      "snippet": "",
+      "score": 0.8925621509552002,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#sh_xpd_oopc_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, sh_xpd_oopc_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "sh_xpd_oopc_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#sh_xpd_oopc_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Out-of-pocket expenditure per capita, PPP (current international $)",
+      "indicator_id": 1205199,
+      "snippet": "",
+      "score": 0.8925621509552002,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#sh_xpd_oopc_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, sh_xpd_oopc_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "sh_xpd_oopc_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#sh_xpd_oopc_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Out-of-pocket expenditure per capita, PPP (current international $)",
+      "indicator_id": 1294661,
+      "snippet": "",
+      "score": 0.8925621509552002,
+      "metadata": {
+        "chart_count": 1,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#sh_xpd_oopc_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, sh_xpd_oopc_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "sh_xpd_oopc_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#sh_xpd_oopc_pp_cd",
+      "n_charts": 1,
+      "description": "",
+      "popularity": 0.470044
+    },
+    {
+      "title": "GDP per capita, PPP (constant 2017 international $)",
+      "indicator_id": 905490,
+      "snippet": "This data is adjusted for inflation and for differences in the cost of living between countries.",
+      "score": 0.89029860496521,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_pcap_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_pcap_pp_kd",
+      "n_charts": 0,
+      "description": "This data is adjusted for inflation and for differences in the cost of living between countries.",
+      "popularity": 0
+    },
+    {
+      "title": "GDP.per.capita",
+      "indicator_id": 1207075,
+      "snippet": "",
+      "score": 0.8838744163513184,
+      "metadata": {
+        "chart_count": 3,
+        "catalog_path": "grapher/poverty_inequality/2020/reconstruction_of_historical_poverty_trends_by_country__1820_2017__owid_based_on_maddison_project_database_2020_and_van_zanden_et_al__2014/reconstruction_of_historical_poverty_trends_by_country__1820_2017__owid_based_on_maddison_project_database_2020_and_van_zanden_et_al__2014#gdp_per_capita",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/poverty_inequality/2020/reconstruction_of_historical_poverty_trends_by_country__1820_2017__owid_based_on_maddison_project_database_2020_and_van_zanden_et_al__2014/reconstruction_of_historical_poverty_trends_by_country__1820_2017__owid_based_on_maddison_project_database_2020_and_van_zanden_et_al__2014.parquet",
+        "run_sql_template": "SELECT country, year, gdp_per_capita FROM 'https://catalog.ourworldindata.org/grapher/poverty_inequality/2020/reconstruction_of_historical_poverty_trends_by_country__1820_2017__owid_based_on_maddison_project_database_2020_and_van_zanden_et_al__2014/reconstruction_of_historical_poverty_trends_by_country__1820_2017__owid_based_on_maddison_project_database_2020_and_van_zanden_et_al__2014.parquet' WHERE country = '??' LIMIT 100",
+        "column": "gdp_per_capita"
+      },
+      "catalog_path": "grapher/poverty_inequality/2020/reconstruction_of_historical_poverty_trends_by_country__1820_2017__owid_based_on_maddison_project_database_2020_and_van_zanden_et_al__2014/reconstruction_of_historical_poverty_trends_by_country__1820_2017__owid_based_on_maddison_project_database_2020_and_van_zanden_et_al__2014#gdp_per_capita",
+      "n_charts": 3,
+      "description": "",
+      "popularity": 0.37405
+    },
+    {
+      "title": "GNI per capita, PPP (current international $)",
+      "indicator_id": 905541,
+      "snippet": "",
+      "score": 0.8722530603408813,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gnp_pcap_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gnp_pcap_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gnp_pcap_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gnp_pcap_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GNI per capita, PPP (current international $)",
+      "indicator_id": 1008391,
+      "snippet": "",
+      "score": 0.8722530603408813,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#ny_gnp_pcap_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gnp_pcap_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gnp_pcap_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#ny_gnp_pcap_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GNI per capita, PPP (current international $)",
+      "indicator_id": 1104901,
+      "snippet": "",
+      "score": 0.8722530603408813,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-09-08/gender_statistics/gender_statistics#ny_gnp_pcap_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-09-08/gender_statistics/gender_statistics.parquet",
+        "run_sql_template": "SELECT country, year, ny_gnp_pcap_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-09-08/gender_statistics/gender_statistics.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gnp_pcap_pp_cd"
+      },
+      "catalog_path": "grapher/wb/2025-09-08/gender_statistics/gender_statistics#ny_gnp_pcap_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GNI per capita, PPP (current international $)",
+      "indicator_id": 1107080,
+      "snippet": "",
+      "score": 0.8722530603408813,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#ny_gnp_pcap_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gnp_pcap_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gnp_pcap_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#ny_gnp_pcap_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GNI per capita, PPP (current international $)",
+      "indicator_id": 1144937,
+      "snippet": "",
+      "score": 0.8722530603408813,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#ny_gnp_pcap_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gnp_pcap_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gnp_pcap_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#ny_gnp_pcap_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GNI per capita, PPP (current international $)",
+      "indicator_id": 1204847,
+      "snippet": "",
+      "score": 0.8722530603408813,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#ny_gnp_pcap_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gnp_pcap_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gnp_pcap_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#ny_gnp_pcap_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GNI per capita, PPP (current international $)",
+      "indicator_id": 1294326,
+      "snippet": "",
+      "score": 0.8722530603408813,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gnp_pcap_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gnp_pcap_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gnp_pcap_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gnp_pcap_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GNI per capita, PPP (current international $)",
+      "indicator_id": 1355257,
+      "snippet": "",
+      "score": 0.8722530603408813,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-11-06/gender_statistics/gender_statistics#ny_gnp_pcap_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-11-06/gender_statistics/gender_statistics.parquet",
+        "run_sql_template": "SELECT country, year, ny_gnp_pcap_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-11-06/gender_statistics/gender_statistics.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gnp_pcap_pp_cd"
+      },
+      "catalog_path": "grapher/wb/2026-11-06/gender_statistics/gender_statistics#ny_gnp_pcap_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP, PPP (constant 2017 international $)",
+      "indicator_id": 905482,
+      "snippet": "This data is adjusted for inflation and for differences in the cost of living between countries.",
+      "score": 0.8705576658248901,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_mktp_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_mktp_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_mktp_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_mktp_pp_kd",
+      "n_charts": 0,
+      "description": "This data is adjusted for inflation and for differences in the cost of living between countries.",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per unit of energy use (PPP $ per kg of oil equivalent)",
+      "indicator_id": 905035,
+      "snippet": "",
+      "score": 0.8700340390205383,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#eg_gdp_puse_ko_pp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, eg_gdp_puse_ko_pp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "eg_gdp_puse_ko_pp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#eg_gdp_puse_ko_pp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per unit of energy use (PPP $ per kg of oil equivalent)",
+      "indicator_id": 1007883,
+      "snippet": "",
+      "score": 0.8700340390205383,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#eg_gdp_puse_ko_pp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, eg_gdp_puse_ko_pp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "eg_gdp_puse_ko_pp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#eg_gdp_puse_ko_pp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per unit of energy use (PPP $ per kg of oil equivalent)",
+      "indicator_id": 1106557,
+      "snippet": "",
+      "score": 0.8700340390205383,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#eg_gdp_puse_ko_pp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, eg_gdp_puse_ko_pp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "eg_gdp_puse_ko_pp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#eg_gdp_puse_ko_pp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per unit of energy use (PPP $ per kg of oil equivalent)",
+      "indicator_id": 1144413,
+      "snippet": "",
+      "score": 0.8700340390205383,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#eg_gdp_puse_ko_pp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, eg_gdp_puse_ko_pp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "eg_gdp_puse_ko_pp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#eg_gdp_puse_ko_pp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per unit of energy use (PPP $ per kg of oil equivalent)",
+      "indicator_id": 1204322,
+      "snippet": "",
+      "score": 0.8700340390205383,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#eg_gdp_puse_ko_pp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, eg_gdp_puse_ko_pp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "eg_gdp_puse_ko_pp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#eg_gdp_puse_ko_pp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per unit of energy use (PPP $ per kg of oil equivalent)",
+      "indicator_id": 1293790,
+      "snippet": "",
+      "score": 0.8700340390205383,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#eg_gdp_puse_ko_pp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, eg_gdp_puse_ko_pp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "eg_gdp_puse_ko_pp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#eg_gdp_puse_ko_pp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita (Bergeaud, Cette, and Lecat (2016))",
+      "indicator_id": 1206231,
+      "snippet": "Gross Domestic Product per capita. Units of measurement $US 2010 ppp per person.",
+      "score": 0.868761420249939,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/economics/2016/long_term_productivity__bergeaud_cette_and_lecat__2016/long_term_productivity__bergeaud_cette_and_lecat__2016#gdp_per_capita__bergeaud__cette__and_lecat__2016",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/economics/2016/long_term_productivity__bergeaud_cette_and_lecat__2016/long_term_productivity__bergeaud_cette_and_lecat__2016.parquet",
+        "run_sql_template": "SELECT country, year, gdp_per_capita__bergeaud__cette__and_lecat__2016 FROM 'https://catalog.ourworldindata.org/grapher/economics/2016/long_term_productivity__bergeaud_cette_and_lecat__2016/long_term_productivity__bergeaud_cette_and_lecat__2016.parquet' WHERE country = '??' LIMIT 100",
+        "column": "gdp_per_capita__bergeaud__cette__and_lecat__2016"
+      },
+      "catalog_path": "grapher/economics/2016/long_term_productivity__bergeaud_cette_and_lecat__2016/long_term_productivity__bergeaud_cette_and_lecat__2016#gdp_per_capita__bergeaud__cette__and_lecat__2016",
+      "n_charts": 0,
+      "description": "Gross Domestic Product per capita. Units of measurement $US 2010 ppp per person.",
+      "popularity": 0
+    },
+    {
+      "title": "GDP.per.capita_source",
+      "indicator_id": 1207077,
+      "snippet": "",
+      "score": 0.865896463394165,
+      "metadata": {
+        "chart_count": 1,
+        "catalog_path": "grapher/poverty_inequality/2020/reconstruction_of_historical_poverty_trends_by_country__1820_2017__owid_based_on_maddison_project_database_2020_and_van_zanden_et_al__2014/reconstruction_of_historical_poverty_trends_by_country__1820_2017__owid_based_on_maddison_project_database_2020_and_van_zanden_et_al__2014#gdp_per_capita_source",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/poverty_inequality/2020/reconstruction_of_historical_poverty_trends_by_country__1820_2017__owid_based_on_maddison_project_database_2020_and_van_zanden_et_al__2014/reconstruction_of_historical_poverty_trends_by_country__1820_2017__owid_based_on_maddison_project_database_2020_and_van_zanden_et_al__2014.parquet",
+        "run_sql_template": "SELECT country, year, gdp_per_capita_source FROM 'https://catalog.ourworldindata.org/grapher/poverty_inequality/2020/reconstruction_of_historical_poverty_trends_by_country__1820_2017__owid_based_on_maddison_project_database_2020_and_van_zanden_et_al__2014/reconstruction_of_historical_poverty_trends_by_country__1820_2017__owid_based_on_maddison_project_database_2020_and_van_zanden_et_al__2014.parquet' WHERE country = '??' LIMIT 100",
+        "column": "gdp_per_capita_source"
+      },
+      "catalog_path": "grapher/poverty_inequality/2020/reconstruction_of_historical_poverty_trends_by_country__1820_2017__owid_based_on_maddison_project_database_2020_and_van_zanden_et_al__2014/reconstruction_of_historical_poverty_trends_by_country__1820_2017__owid_based_on_maddison_project_database_2020_and_van_zanden_et_al__2014#gdp_per_capita_source",
+      "n_charts": 1,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per unit of energy use (constant 2017 PPP $ per kg of oil equivalent)",
+      "indicator_id": 905036,
+      "snippet": "",
+      "score": 0.8650124669075012,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#eg_gdp_puse_ko_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, eg_gdp_puse_ko_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "eg_gdp_puse_ko_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#eg_gdp_puse_ko_pp_kd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GNI per capita, PPP (constant 2017 international $)",
+      "indicator_id": 905542,
+      "snippet": "",
+      "score": 0.8608459234237671,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gnp_pcap_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gnp_pcap_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gnp_pcap_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gnp_pcap_pp_kd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per unit of energy use (constant 2021 PPP $ per kg of oil equivalent)",
+      "indicator_id": 1007884,
+      "snippet": "",
+      "score": 0.8594435453414917,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#eg_gdp_puse_ko_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, eg_gdp_puse_ko_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "eg_gdp_puse_ko_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#eg_gdp_puse_ko_pp_kd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per unit of energy use (constant 2021 PPP $ per kg of oil equivalent)",
+      "indicator_id": 1106558,
+      "snippet": "",
+      "score": 0.8594435453414917,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#eg_gdp_puse_ko_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, eg_gdp_puse_ko_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "eg_gdp_puse_ko_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#eg_gdp_puse_ko_pp_kd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per unit of energy use (constant 2021 PPP $ per kg of oil equivalent)",
+      "indicator_id": 1144415,
+      "snippet": "",
+      "score": 0.8594435453414917,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#eg_gdp_puse_ko_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, eg_gdp_puse_ko_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "eg_gdp_puse_ko_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#eg_gdp_puse_ko_pp_kd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per unit of energy use (constant 2021 PPP $ per kg of oil equivalent)",
+      "indicator_id": 1204323,
+      "snippet": "",
+      "score": 0.8594435453414917,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#eg_gdp_puse_ko_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, eg_gdp_puse_ko_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "eg_gdp_puse_ko_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#eg_gdp_puse_ko_pp_kd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per unit of energy use (constant 2021 PPP $ per kg of oil equivalent)",
+      "indicator_id": 1293791,
+      "snippet": "",
+      "score": 0.8594435453414917,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#eg_gdp_puse_ko_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, eg_gdp_puse_ko_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "eg_gdp_puse_ko_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#eg_gdp_puse_ko_pp_kd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita (current US$)",
+      "indicator_id": 905515,
+      "snippet": "",
+      "score": 0.8593184351921082,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_pcap_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_pcap_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita (current US$)",
+      "indicator_id": 1008364,
+      "snippet": "",
+      "score": 0.8593184351921082,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#ny_gdp_pcap_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#ny_gdp_pcap_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita (current US$)",
+      "indicator_id": 1104897,
+      "snippet": "",
+      "score": 0.8593184351921082,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-09-08/gender_statistics/gender_statistics#ny_gdp_pcap_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-09-08/gender_statistics/gender_statistics.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_cd FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-09-08/gender_statistics/gender_statistics.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_cd"
+      },
+      "catalog_path": "grapher/wb/2025-09-08/gender_statistics/gender_statistics#ny_gdp_pcap_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita (current US$)",
+      "indicator_id": 1107053,
+      "snippet": "",
+      "score": 0.8593184351921082,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#ny_gdp_pcap_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#ny_gdp_pcap_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita (current US$)",
+      "indicator_id": 1144909,
+      "snippet": "",
+      "score": 0.8593184351921082,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#ny_gdp_pcap_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#ny_gdp_pcap_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita (current US$)",
+      "indicator_id": 1204820,
+      "snippet": "",
+      "score": 0.8593184351921082,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#ny_gdp_pcap_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#ny_gdp_pcap_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita (current US$)",
+      "indicator_id": 1294299,
+      "snippet": "",
+      "score": 0.8593184351921082,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_pcap_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_pcap_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita (current US$)",
+      "indicator_id": 1355252,
+      "snippet": "",
+      "score": 0.8593184351921082,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-11-06/gender_statistics/gender_statistics#ny_gdp_pcap_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-11-06/gender_statistics/gender_statistics.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_cd FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-11-06/gender_statistics/gender_statistics.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_cd"
+      },
+      "catalog_path": "grapher/wb/2026-11-06/gender_statistics/gender_statistics#ny_gdp_pcap_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Households and NPISHs Final consumption expenditure per capita, PPP (current international $)",
+      "indicator_id": 1294154,
+      "snippet": "",
+      "score": 0.853913426399231,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#ne_con_pcap_pp_cd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ne_con_pcap_pp_cd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ne_con_pcap_pp_cd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#ne_con_pcap_pp_cd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Tax revenues per capita (current international $)",
+      "indicator_id": 906307,
+      "snippet": "Tax revenues per capita, expressed in current international $. This variable is calculated by Our World in Data based on the following variables from United Nat",
+      "score": 0.8518949747085571,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#omm_tax_rev_percap",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, omm_tax_rev_percap FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "omm_tax_rev_percap"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#omm_tax_rev_percap",
+      "n_charts": 0,
+      "description": "Tax revenues per capita, expressed in current international $. This variable is calculated by Our World in Data based on the following variables from United Nations Population Division and others (via World Bank): \"Tax revenue (% of GDP)\" and \"GDP per capita, PPP (current international $)\"\n\n----\nTax revenue (% of GDP): \n\n----\nGDP per capita, PPP (current international $): ",
+      "popularity": 0
+    },
+    {
+      "title": "PPP conversion factor, GDP (LCU per international $)",
+      "indicator_id": 905559,
+      "snippet": "",
+      "score": 0.8487451076507568,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#pa_nus_ppp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, pa_nus_ppp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "pa_nus_ppp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#pa_nus_ppp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "PPP conversion factor, GDP (LCU per international $)",
+      "indicator_id": 1008409,
+      "snippet": "",
+      "score": 0.8487451076507568,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#pa_nus_ppp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, pa_nus_ppp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "pa_nus_ppp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#pa_nus_ppp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "PPP conversion factor, GDP (LCU per international $)",
+      "indicator_id": 1107098,
+      "snippet": "",
+      "score": 0.8487451076507568,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#pa_nus_ppp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, pa_nus_ppp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "pa_nus_ppp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#pa_nus_ppp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "PPP conversion factor, GDP (LCU per international $)",
+      "indicator_id": 1144953,
+      "snippet": "",
+      "score": 0.8487451076507568,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#pa_nus_ppp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, pa_nus_ppp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "pa_nus_ppp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#pa_nus_ppp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "PPP conversion factor, GDP (LCU per international $)",
+      "indicator_id": 1204864,
+      "snippet": "",
+      "score": 0.8487451076507568,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#pa_nus_ppp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, pa_nus_ppp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "pa_nus_ppp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#pa_nus_ppp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "PPP conversion factor, GDP (LCU per international $)",
+      "indicator_id": 1294345,
+      "snippet": "",
+      "score": 0.8487451076507568,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#pa_nus_ppp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, pa_nus_ppp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "pa_nus_ppp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#pa_nus_ppp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Households and NPISHs Final consumption expenditure per capita, PPP (constant 2021 international $)",
+      "indicator_id": 1294155,
+      "snippet": "",
+      "score": 0.8474530577659607,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#ne_con_pcap_pp_kd",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ne_con_pcap_pp_kd FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ne_con_pcap_pp_kd"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#ne_con_pcap_pp_kd",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Gross domestic product per capita, PPP, (constant 2021 international $) | 00022013 || Value | 006126 || International Dollar per capita",
+      "indicator_id": 1357826,
+      "snippet": "",
+      "score": 0.8461196422576904,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/faostat/2026-11-23/faostat_fs/faostat_fs_flat#gross_domestic_product_per_capita__ppp__constant_2021_international_dollar__00022013__value__006126__international_dollar_per_capita",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/faostat/2026-11-23/faostat_fs/faostat_fs_flat.parquet",
+        "run_sql_template": "SELECT country, year, gross_domestic_product_per_capita__ppp__constant_2021_international_dollar__00022013__value__006126__international_dollar_per_capita FROM 'https://catalog.ourworldindata.org/grapher/faostat/2026-11-23/faostat_fs/faostat_fs_flat.parquet' WHERE country = '??' LIMIT 100",
+        "column": "gross_domestic_product_per_capita__ppp__constant_2021_international_dollar__00022013__value__006126__international_dollar_per_capita"
+      },
+      "catalog_path": "grapher/faostat/2026-11-23/faostat_fs/faostat_fs_flat#gross_domestic_product_per_capita__ppp__constant_2021_international_dollar__00022013__value__006126__international_dollar_per_capita",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Tax revenues per capita (current international $)",
+      "indicator_id": 1107848,
+      "snippet": "Tax revenues per capita, expressed in current international $. This variable is calculated by Our World in Data based on the following variables from United Nat",
+      "score": 0.8453985452651978,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#omm_tax_rev_percap",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, omm_tax_rev_percap FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "omm_tax_rev_percap"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#omm_tax_rev_percap",
+      "n_charts": 0,
+      "description": "Tax revenues per capita, expressed in current international $. This variable is calculated by Our World in Data based on the following variables from United Nations Population Division, national statistical offices, and Eurostat, via World Bank: \"Tax revenue (% of GDP)\" and \"GDP per capita, PPP (current international $)\"\n\n----\nTax revenue (% of GDP): \n\n----\nGDP per capita, PPP (current international $): ",
+      "popularity": 0
+    },
+    {
+      "title": "Tax revenues per capita (current international $)",
+      "indicator_id": 1145702,
+      "snippet": "Tax revenues per capita, expressed in current international $. This variable is calculated by Our World in Data based on the following variables from United Nat",
+      "score": 0.8453985452651978,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#omm_tax_rev_percap",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, omm_tax_rev_percap FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "omm_tax_rev_percap"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#omm_tax_rev_percap",
+      "n_charts": 0,
+      "description": "Tax revenues per capita, expressed in current international $. This variable is calculated by Our World in Data based on the following variables from United Nations Population Division, national statistical offices, and Eurostat, via World Bank: \"Tax revenue (% of GDP)\" and \"GDP per capita, PPP (current international $)\"\n\n----\nTax revenue (% of GDP): \n\n----\nGDP per capita, PPP (current international $): ",
+      "popularity": 0
+    },
+    {
+      "title": "Tax revenues per capita (current international $)",
+      "indicator_id": 1205613,
+      "snippet": "Tax revenues per capita, expressed in current international $. This variable is calculated by Our World in Data based on the following variables from United Nat",
+      "score": 0.8453985452651978,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#omm_tax_rev_percap",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, omm_tax_rev_percap FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "omm_tax_rev_percap"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#omm_tax_rev_percap",
+      "n_charts": 0,
+      "description": "Tax revenues per capita, expressed in current international $. This variable is calculated by Our World in Data based on the following variables from United Nations Population Division, national statistical offices, and Eurostat, via World Bank: \"Tax revenue (% of GDP)\" and \"GDP per capita, PPP (current international $)\"\n\n----\nTax revenue (% of GDP): \n\n----\nGDP per capita, PPP (current international $): ",
+      "popularity": 0
+    },
+    {
+      "title": "Tax revenues per capita (current international $)",
+      "indicator_id": 1295068,
+      "snippet": "Tax revenues per capita, expressed in current international $. This variable is calculated by Our World in Data based on the following variables from United Nat",
+      "score": 0.8453985452651978,
+      "metadata": {
+        "chart_count": 1,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#omm_tax_rev_percap",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, omm_tax_rev_percap FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "omm_tax_rev_percap"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#omm_tax_rev_percap",
+      "n_charts": 1,
+      "description": "Tax revenues per capita, expressed in current international $. This variable is calculated by Our World in Data based on the following variables from United Nations Population Division, national statistical offices, and Eurostat, via World Bank: \"Tax revenue (% of GDP)\" and \"GDP per capita, PPP (current international $)\"\n\n----\nTax revenue (% of GDP): \n\n----\nGDP per capita, PPP (current international $): ",
+      "popularity": 0.540569
+    },
+    {
+      "title": "Survey mean consumption or income per capita, total population (2017 PPP $ per day)",
+      "indicator_id": 905933,
+      "snippet": "",
+      "score": 0.8451797366142273,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_spr_pcap",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_spr_pcap FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_spr_pcap"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_spr_pcap",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Survey mean consumption or income per capita, total population (2017 PPP $ per day)",
+      "indicator_id": 1008776,
+      "snippet": "",
+      "score": 0.8451797366142273,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_spr_pcap",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_spr_pcap FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_spr_pcap"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_spr_pcap",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Survey mean consumption or income per capita, bottom 40% of population (2017 PPP $ per day)",
+      "indicator_id": 905931,
+      "snippet": "",
+      "score": 0.8451557755470276,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_spr_pc40",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_spr_pc40 FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_spr_pc40"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_spr_pc40",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Survey mean consumption or income per capita, bottom 40% of population (2017 PPP $ per day)",
+      "indicator_id": 1008774,
+      "snippet": "",
+      "score": 0.8451557755470276,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_spr_pc40",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_spr_pc40 FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_spr_pc40"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_spr_pc40",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Real GDP per capita",
+      "indicator_id": 1206475,
+      "snippet": "",
+      "score": 0.8445491194725037,
+      "metadata": {
+        "chart_count": 2,
+        "catalog_path": "grapher/bank_of_england/2020-01-21/a_millennium_of_macroeconomic_data__bank_of_england__2016/a_millennium_of_macroeconomic_data__bank_of_england__2016#real_gdp_per_capita",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/bank_of_england/2020-01-21/a_millennium_of_macroeconomic_data__bank_of_england__2016/a_millennium_of_macroeconomic_data__bank_of_england__2016.parquet",
+        "run_sql_template": "SELECT country, year, real_gdp_per_capita FROM 'https://catalog.ourworldindata.org/grapher/bank_of_england/2020-01-21/a_millennium_of_macroeconomic_data__bank_of_england__2016/a_millennium_of_macroeconomic_data__bank_of_england__2016.parquet' WHERE country = '??' LIMIT 100",
+        "column": "real_gdp_per_capita"
+      },
+      "catalog_path": "grapher/bank_of_england/2020-01-21/a_millennium_of_macroeconomic_data__bank_of_england__2016/a_millennium_of_macroeconomic_data__bank_of_england__2016#real_gdp_per_capita",
+      "n_charts": 2,
+      "description": "",
+      "popularity": 0.642606
+    },
+    {
+      "title": "GDP (2011 USD PPP)",
+      "indicator_id": 1207663,
+      "snippet": "GDP (2011 USD PPP): Gross domestic product, measured at purchasing power parity in constant 2011 US dollars. The data is obtained from the World Development Ind",
+      "score": 0.8435847759246826,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2017-11-14/world_bank_se4all_database__energy_efficiency/world_bank_se4all_database__energy_efficiency#gdp__2011_usd_ppp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2017-11-14/world_bank_se4all_database__energy_efficiency/world_bank_se4all_database__energy_efficiency.parquet",
+        "run_sql_template": "SELECT country, year, gdp__2011_usd_ppp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2017-11-14/world_bank_se4all_database__energy_efficiency/world_bank_se4all_database__energy_efficiency.parquet' WHERE country = '??' LIMIT 100",
+        "column": "gdp__2011_usd_ppp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2017-11-14/world_bank_se4all_database__energy_efficiency/world_bank_se4all_database__energy_efficiency#gdp__2011_usd_ppp",
+      "n_charts": 0,
+      "description": "GDP (2011 USD PPP): Gross domestic product, measured at purchasing power parity in constant 2011 US dollars. The data is obtained from the World Development Indicators (WDI) database, refer to the WDI for further details on the indicator.",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita growth (annual %)",
+      "indicator_id": 905518,
+      "snippet": "",
+      "score": 0.8413951396942139,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_pcap_kd_zg",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_kd_zg FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_kd_zg"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_pcap_kd_zg",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita growth (annual %)",
+      "indicator_id": 1008367,
+      "snippet": "",
+      "score": 0.8413951396942139,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#ny_gdp_pcap_kd_zg",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_kd_zg FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_kd_zg"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#ny_gdp_pcap_kd_zg",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita growth (annual %)",
+      "indicator_id": 1107056,
+      "snippet": "",
+      "score": 0.8413951396942139,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#ny_gdp_pcap_kd_zg",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_kd_zg FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_kd_zg"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#ny_gdp_pcap_kd_zg",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita growth (annual %)",
+      "indicator_id": 1144912,
+      "snippet": "",
+      "score": 0.8413951396942139,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#ny_gdp_pcap_kd_zg",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_kd_zg FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_kd_zg"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#ny_gdp_pcap_kd_zg",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita growth (annual %)",
+      "indicator_id": 1204823,
+      "snippet": "",
+      "score": 0.8413951396942139,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#ny_gdp_pcap_kd_zg",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_kd_zg FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_kd_zg"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#ny_gdp_pcap_kd_zg",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "GDP per capita growth (annual %)",
+      "indicator_id": 1294302,
+      "snippet": "",
+      "score": 0.8413951396942139,
+      "metadata": {
+        "chart_count": 1,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_pcap_kd_zg",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, ny_gdp_pcap_kd_zg FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "ny_gdp_pcap_kd_zg"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_pcap_kd_zg",
+      "n_charts": 1,
+      "description": "",
+      "popularity": 0.645984
+    },
+    {
+      "title": "Survey mean consumption or income per capita, total population (2021 PPP $ per day)",
+      "indicator_id": 1107469,
+      "snippet": "",
+      "score": 0.8404814600944519,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#si_spr_pcap",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_spr_pcap FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_spr_pcap"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#si_spr_pcap",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Survey mean consumption or income per capita, total population (2021 PPP $ per day)",
+      "indicator_id": 1145323,
+      "snippet": "",
+      "score": 0.8404814600944519,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#si_spr_pcap",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_spr_pcap FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_spr_pcap"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#si_spr_pcap",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    }
+  ],
+  "query": "GDP per capita PPP",
+  "total_results": 100
+}

@@ -178,6 +178,23 @@ describe('a page of indicators', () => {
     expect(result.text).toContain('No indicators.');
     expect(noticeOf(result)).toContain('globalstats_search_charts');
   });
+
+  it('formats otherReleases both with and without an optional title', () => {
+    const output = {
+      indicators: [
+        {
+          dataset: 'indicator:10',
+          otherReleases: [
+            { dataset: 'indicator:11', release: '2025-01-01', title: 'With *title*' },
+            { dataset: 'indicator:12', release: '2024-01-01' },
+          ],
+          title: 'Main',
+        },
+      ],
+    };
+    const text = textOf(searchIndicatorsTool.format!(output));
+    expectSameHits(output.indicators, text);
+  });
 });
 
 describe('the limit', () => {
@@ -200,19 +217,23 @@ describe('the limit', () => {
     expect(noticeOf(result)).toBeUndefined();
   });
 
-  it('when more series exist than limit marks truncated and counts matching series', async () => {
+  it('when more series exist than limit marks truncated and counts matching series without exact-title guidance', async () => {
     upstream.on(PATH, hits(8));
     const result = await find({ limit: 3 });
     expect(result.found).toMatchObject({ cap: 3, shown: 3, truncated: true });
     expect(result.text).toContain('**Limit reached:** true');
     expect(noticeOf(result)).toBe('Showing 3 of 8 matching series. Raise limit to see the rest.');
+    expect(noticeOf(result)).not.toContain('exact title');
   });
 
-  it('when reached at 100 says to refine the query, and offers no next page', async () => {
+  it('when reached at 100 says to refine the query and search by exact title, and offers no next page', async () => {
     upstream.on(PATH, hits(100));
     const result = await find({ limit: 100 });
+    expect(upstream.requests).toHaveLength(1);
     expect(result.found).toMatchObject({ cap: 100, shown: 100, truncated: true });
-    expect(noticeOf(result)).toContain('more specific query');
+    expect(noticeOf(result)).toBe(
+      "100 is the most one search returns, and there is no next page. Use a more specific query to find others. Search by an indicator's exact title to check for newer or charted releases outside the top 100 matches.",
+    );
     expect(result.found).not.toHaveProperty('nextPage');
   });
 
@@ -398,7 +419,7 @@ describe('release deduplication', () => {
     expectSameHits(found.indicators, text);
   });
 
-  it('surfaces charted older release as leader, newer uncharted release in otherReleases, title changes, and Markdown escaping', async () => {
+  it('surfaces charted older release as leader, keeps untitled and different-title hits separate, and escapes Markdown in otherReleases', async () => {
     upstream.on(
       PATH,
       json({
@@ -415,6 +436,13 @@ describe('release deduplication', () => {
             indicator_id: 1104683,
             n_charts: 0,
             score: 0.8737853765487671,
+            title: 'Estimated maternal mortality ratio',
+          },
+          {
+            catalog_path: 'grapher/un/2025-09-01/maternal_mortality/maternal_mortality#mmr',
+            indicator_id: 1104684,
+            n_charts: 0,
+            score: 0.8737853765487671,
             title: null,
           },
           {
@@ -423,6 +451,13 @@ describe('release deduplication', () => {
             n_charts: 179,
             score: 0.913684606552124,
             title: 'GDP per capita, PPP (constant 2021 international $)',
+          },
+          {
+            catalog_path: 'grapher/worldbank_wdi/2025-01-24/wdi/wdi#ny_gdp_pcap_pp_kd',
+            indicator_id: 905491,
+            n_charts: 0,
+            score: 0.895,
+            title: '`GDP` *constant* <b>2017</b> [PPP](https://example.com)',
           },
           {
             catalog_path: 'grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_pcap_pp_kd',
@@ -436,14 +471,30 @@ describe('release deduplication', () => {
     );
 
     const { found, text } = await find({ limit: 10, query: 'maternal' });
-    expect(found).toMatchObject({ cap: 10, shown: 2, truncated: false });
+    expect(found).toMatchObject({ cap: 10, shown: 4, truncated: false });
     expect(found.indicators[0]).toMatchObject({
       dataset: 'indicator:959827',
-      otherReleases: [{ dataset: 'indicator:1104683', release: '2025-08-29' }],
+      otherReleases: [
+        {
+          dataset: 'indicator:1104683',
+          release: '2025-08-29',
+          title: 'Estimated maternal mortality ratio',
+        },
+      ],
     });
-    expect(found.indicators[0]?.otherReleases?.[0]).not.toHaveProperty('title');
-    expect(found.indicators[1]).toMatchObject({
+    expect(found.indicators[1]).toEqual({
+      catalogPath: 'grapher/un/2025-09-01/maternal_mortality/maternal_mortality#mmr',
+      chartCount: 0,
+      dataset: 'indicator:1104684',
+      score: 0.8737853765487671,
+    });
+    expect(found.indicators[2]).toMatchObject({
       dataset: 'indicator:1294305',
+      title: 'GDP per capita, PPP (constant 2021 international $)',
+    });
+    expect(found.indicators[2]).not.toHaveProperty('otherReleases');
+    expect(found.indicators[3]).toMatchObject({
+      dataset: 'indicator:905491',
       otherReleases: [
         {
           dataset: 'indicator:905490',
@@ -468,24 +519,69 @@ describe('release deduplication', () => {
     };
   });
 
-  it('marks truncated and emits the 100-hit ceiling notice when 100 raw hits collapse below limit', async () => {
+  it('marks truncated and emits the 100-hit ceiling notice with exact-title guidance when 100 raw hits collapse below limit', async () => {
     upstream.on(PATH, json({ results: hundredRawTwentyFiveSeries }));
 
     const result = await find({ limit: 50, query: 'GDP per capita PPP' });
+    expect(upstream.requests).toHaveLength(1);
     expect(result.found).toMatchObject({ cap: 50, shown: 25, truncated: true });
-    expect(noticeOf(result)).toContain('100');
-    expect(noticeOf(result)).toContain('25 series');
-    expect(noticeOf(result)).toContain('more specific query');
+    expect(noticeOf(result)).toBe(
+      "The search reached its 100-match ceiling (25 series after grouping releases), and there is no next page. Use a more specific query to find others. Search by an indicator's exact title to check for newer or charted releases outside the top 100 matches.",
+    );
     expectSameHits(result.found.indicators, result.text);
   });
 
-  it('announces both series truncation and the 100-match ceiling when limit is below totalSeries and 100 raw hits returned', async () => {
+  it('announces both series truncation and the 100-match ceiling with exact-title guidance when limit is below totalSeries and 100 raw hits returned', async () => {
     upstream.on(PATH, json({ results: hundredRawTwentyFiveSeries }));
 
     const result = await find({ limit: 10, query: 'GDP per capita PPP' });
+    expect(upstream.requests).toHaveLength(1);
     expect(result.found).toMatchObject({ cap: 10, shown: 10, truncated: true });
     expect(noticeOf(result)).toBe(
-      'Showing 10 of 25 series from the top 100 matches. Raise limit to see the rest, or use a more specific query to find others.',
+      "Showing 10 of 25 series from the top 100 matches. Raise limit to see the rest, or use a more specific query to find others. Search by an indicator's exact title to check for newer or charted releases outside the top 100 matches.",
     );
+  });
+
+  it('separates $2.15 and $3.00 poverty lines on both surfaces in a live 100-hit fixture with one upstream request', async () => {
+    upstream.on(PATH, jsonFixture('indicator-search-poverty-215.json'));
+
+    const result = await find({
+      limit: 10,
+      query: 'Poverty headcount ratio at $2.15 a day (2017 PPP)',
+    });
+    expect(upstream.requests).toHaveLength(1);
+    expect(result.found).toMatchObject({ cap: 10, shown: 10, truncated: true });
+    expect(result.found.indicators[0]).toMatchObject({
+      dataset: 'indicator:1008763',
+      title: 'Poverty headcount ratio at $2.15 a day (2017 PPP) (% of population)',
+      otherReleases: [
+        {
+          dataset: 'indicator:905913',
+          release: '2024-05-20',
+          title: 'Poverty headcount ratio at $2.15 a day (2017 PPP) (% of population)',
+        },
+      ],
+    });
+    expect(result.found.indicators[7]).toMatchObject({
+      dataset: 'indicator:1294683',
+      title: 'Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population)',
+    });
+    expect(result.found.indicators[7]?.otherReleases).toHaveLength(3);
+    expect(noticeOf(result)).toBe(
+      "Showing 10 of 65 series from the top 100 matches. Raise limit to see the rest, or use a more specific query to find others. Search by an indicator's exact title to check for newer or charted releases outside the top 100 matches.",
+    );
+    expectSameHits(result.found.indicators, result.text);
+  });
+
+  it('scopes tool and output descriptions to the top 100 matches and matches path+title grouping', () => {
+    const indicatorsSchema = searchIndicatorsTool.output.shape.indicators;
+    const itemShape = indicatorsSchema.unwrap().shape;
+    const otherReleasesSchema = itemShape.otherReleases;
+    const releaseTitleSchema = otherReleasesSchema.unwrap().unwrap().shape.title;
+
+    expect(searchIndicatorsTool.description).toContain('top 100 matches');
+    expect(indicatorsSchema.description).toContain('top 100 matches');
+    expect(otherReleasesSchema.description).toContain('top 100 matches');
+    expect(releaseTitleSchema.description).toBe('Title of this release.');
   });
 });

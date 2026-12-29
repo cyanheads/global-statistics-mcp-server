@@ -668,7 +668,7 @@ describe('an indicator search', () => {
     ]);
   });
 
-  it('preserves title changes across releases and picks newest charted over older charted', async () => {
+  it('splits different titles sharing a catalog path and picks newest charted over older charted within one title', async () => {
     upstream.on(
       INDICATORS,
       json({
@@ -722,7 +722,7 @@ describe('an indicator search', () => {
     const { hits, rawCount, totalSeries } = await done(
       service.searchIndicators('GDP per capita PPP', 10, newCall()),
     );
-    expect({ rawCount, totalSeries }).toEqual({ rawCount: 6, totalSeries: 1 });
+    expect({ rawCount, totalSeries }).toEqual({ rawCount: 6, totalSeries: 2 });
     expect(hits[0]).toMatchObject({
       catalogPath: 'grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_pcap_pp_kd',
       chartCount: 179,
@@ -749,16 +749,100 @@ describe('an indicator search', () => {
           release: '2025-01-24',
           title: 'GDP per capita, PPP (constant 2021 international $)',
         },
-        {
-          dataset: 'indicator:905490',
-          release: '2024-05-20',
-          title: 'GDP per capita, PPP (constant 2017 international $)',
-        },
+      ],
+    });
+    expect(hits[1]).toMatchObject({
+      catalogPath: 'grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_pcap_pp_kd',
+      chartCount: 0,
+      dataset: 'indicator:905490',
+      title: 'GDP per capita, PPP (constant 2017 international $)',
+    });
+    expect(hits[1]).not.toHaveProperty('otherReleases');
+  });
+
+  it('groups YYYY, YYYY-MM, and YYYY-MM-DD releases sharing a title, and breaks same-date ties by chartCount then earlier rank', async () => {
+    upstream.on(
+      INDICATORS,
+      json({
+        results: [
+          {
+            catalog_path: 'grapher/emissions/2018/co2/co2#total',
+            indicator_id: 101,
+            n_charts: 0,
+            score: 0.95,
+            title: 'CO2 emissions',
+          },
+          {
+            catalog_path: 'grapher/emissions/2020-06/co2/co2#total',
+            indicator_id: 102,
+            n_charts: 0,
+            score: 0.94,
+            title: 'CO2 emissions',
+          },
+          {
+            catalog_path: 'grapher/emissions/2020-06-15/co2/co2#total',
+            indicator_id: 103,
+            n_charts: 0,
+            score: 0.93,
+            title: 'CO2 emissions',
+          },
+          {
+            catalog_path: 'grapher/emissions/2020-06-15/co2/co2#total',
+            indicator_id: 104,
+            n_charts: 0,
+            score: 0.92,
+            title: 'CO2 emissions',
+          },
+          // Same date with different chart counts: higher chartCount wins.
+          {
+            catalog_path: 'grapher/un/2025-01-01/pop/pop#total',
+            indicator_id: 201,
+            n_charts: 2,
+            score: 0.9,
+            title: 'Total population',
+          },
+          {
+            catalog_path: 'grapher/un/2025-01-01/pop/pop#total',
+            indicator_id: 202,
+            n_charts: 7,
+            score: 0.89,
+            title: 'Total population',
+          },
+          {
+            catalog_path: 'grapher/un/2025-01-01/pop/pop#total',
+            indicator_id: 203,
+            n_charts: 4,
+            score: 0.88,
+            title: 'Total population',
+          },
+        ],
+      }),
+    );
+
+    const { hits, rawCount, totalSeries } = await done(
+      service.searchIndicators('co2', 10, newCall()),
+    );
+    expect({ rawCount, totalSeries }).toEqual({ rawCount: 7, totalSeries: 2 });
+    expect(hits[0]).toMatchObject({
+      dataset: 'indicator:103',
+      otherReleases: [
+        { dataset: 'indicator:104', release: '2020-06-15', title: 'CO2 emissions' },
+        { dataset: 'indicator:102', release: '2020-06', title: 'CO2 emissions' },
+        { dataset: 'indicator:101', release: '2018', title: 'CO2 emissions' },
+      ],
+    });
+
+    expect(hits[1]).toMatchObject({
+      chartCount: 7,
+      dataset: 'indicator:202',
+      otherReleases: [
+        { dataset: 'indicator:203', release: '2025-01-01', title: 'Total population' },
+        { dataset: 'indicator:201', release: '2025-01-01', title: 'Total population' },
       ],
     });
   });
 
-  it('groups YYYY, YYYY-MM, and YYYY-MM-DD releases, omits missing titles on otherReleases, and breaks same-date ties by chartCount then rank', async () => {
+  it('keeps untitled hits and case-distinct titles standalone even when sharing a dated catalogPath', async () => {
     upstream.on(
       INDICATORS,
       json({
@@ -775,50 +859,41 @@ describe('an indicator search', () => {
             indicator_id: 102,
             n_charts: 0,
             score: 0.94,
-            title: 'CO2 2020-06',
+            title: '',
           },
           {
-            catalog_path: 'grapher/emissions/2020-06-15/co2/co2#total',
+            catalog_path: 'grapher/emissions/2021-01-01/co2/co2#total',
             indicator_id: 103,
             n_charts: 0,
             score: 0.93,
-            title: 'CO2 2020-06-15 first',
           },
           {
-            catalog_path: 'grapher/emissions/2020-06-15/co2/co2#total',
+            catalog_path: 'grapher/emissions/2022-01-01/co2/co2#total',
             indicator_id: 104,
             n_charts: 0,
             score: 0.92,
-            title: 'CO2 2020-06-15 second',
+            title: '   ',
           },
           {
-            catalog_path: 'grapher/emissions/2020-06/co2/co2#total',
+            catalog_path: 'grapher/emissions/2023-01-01/co2/co2#total',
             indicator_id: 105,
-            n_charts: 0,
+            n_charts: 1,
             score: 0.91,
-            title: '',
+            title: 'CO2 emissions',
           },
-          // Same date with different chart counts: higher chartCount wins.
           {
-            catalog_path: 'grapher/un/2025-01-01/pop/pop#total',
+            catalog_path: 'grapher/energy/2024-01-01/cap/cap#power',
             indicator_id: 201,
-            n_charts: 2,
+            n_charts: 0,
             score: 0.9,
-            title: 'Pop A',
+            title: 'Capacity (mW)',
           },
           {
-            catalog_path: 'grapher/un/2025-01-01/pop/pop#total',
+            catalog_path: 'grapher/energy/2025-01-01/cap/cap#power',
             indicator_id: 202,
-            n_charts: 7,
+            n_charts: 1,
             score: 0.89,
-            title: 'Pop B',
-          },
-          {
-            catalog_path: 'grapher/un/2025-01-01/pop/pop#total',
-            indicator_id: 203,
-            n_charts: 4,
-            score: 0.88,
-            title: 'Pop C',
+            title: 'Capacity (MW)',
           },
         ],
       }),
@@ -827,27 +902,17 @@ describe('an indicator search', () => {
     const { hits, rawCount, totalSeries } = await done(
       service.searchIndicators('co2', 10, newCall()),
     );
-    expect({ rawCount, totalSeries }).toEqual({ rawCount: 8, totalSeries: 2 });
-    expect(hits[0]).toMatchObject({
-      dataset: 'indicator:103',
-      otherReleases: [
-        { dataset: 'indicator:104', release: '2020-06-15', title: 'CO2 2020-06-15 second' },
-        { dataset: 'indicator:102', release: '2020-06', title: 'CO2 2020-06' },
-        { dataset: 'indicator:105', release: '2020-06' },
-        { dataset: 'indicator:101', release: '2018' },
-      ],
-    });
-    expect(hits[0]?.otherReleases?.[2]).not.toHaveProperty('title');
-    expect(hits[0]?.otherReleases?.[3]).not.toHaveProperty('title');
-
-    expect(hits[1]).toMatchObject({
-      chartCount: 7,
-      dataset: 'indicator:202',
-      otherReleases: [
-        { dataset: 'indicator:203', release: '2025-01-01', title: 'Pop C' },
-        { dataset: 'indicator:201', release: '2025-01-01', title: 'Pop A' },
-      ],
-    });
+    expect({ rawCount, totalSeries }).toEqual({ rawCount: 7, totalSeries: 7 });
+    expect(hits.map(({ dataset }) => dataset)).toEqual([
+      'indicator:101',
+      'indicator:102',
+      'indicator:103',
+      'indicator:104',
+      'indicator:105',
+      'indicator:201',
+      'indicator:202',
+    ]);
+    for (const hit of hits) expect(hit).not.toHaveProperty('otherReleases');
   });
 
   it('keeps latest, non-date versions, short paths, missing catalogPath, and distinct namespaces ungrouped', async () => {
@@ -937,6 +1002,194 @@ describe('an indicator search', () => {
       'indicator:504',
     ]);
     for (const hit of hits) expect(hit).not.toHaveProperty('otherReleases');
+  });
+
+  it('keeps identical titles separate when channel, namespace, or suffix differs', async () => {
+    upstream.on(
+      INDICATORS,
+      json({
+        results: [
+          {
+            catalog_path: 'grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_pov_dday',
+            indicator_id: 1,
+            n_charts: 0,
+            score: 0.96,
+            title: 'Shared title',
+          },
+          {
+            catalog_path: 'garden/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_dday',
+            indicator_id: 2,
+            n_charts: 1,
+            score: 0.95,
+            title: 'Shared title',
+          },
+          {
+            catalog_path: 'grapher/wb/2026-07-27/wdi/wdi#si_pov_dday',
+            indicator_id: 3,
+            n_charts: 2,
+            score: 0.94,
+            title: 'Shared title',
+          },
+          {
+            catalog_path: 'grapher/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_gaps',
+            indicator_id: 4,
+            n_charts: 3,
+            score: 0.93,
+            title: 'Shared title',
+          },
+        ],
+      }),
+    );
+
+    const { hits, rawCount, totalSeries } = await done(
+      service.searchIndicators('shared', 10, newCall()),
+    );
+    expect({ rawCount, totalSeries }).toEqual({ rawCount: 4, totalSeries: 4 });
+    expect(hits.map(({ dataset }) => dataset)).toEqual([
+      'indicator:1',
+      'indicator:2',
+      'indicator:3',
+      'indicator:4',
+    ]);
+    for (const hit of hits) expect(hit).not.toHaveProperty('otherReleases');
+  });
+
+  it('groups releases with trimmed or glossary-cleaned titles and chooses the same leader in reversed raw order', async () => {
+    const rawHits = [
+      {
+        catalog_path: 'grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_pcap_pp_cd',
+        indicator_id: 905520,
+        n_charts: 0,
+        score: 0.97,
+        title: '  GDP per capita, [PPP](#dod:ppp)  ',
+      },
+      {
+        catalog_path: 'grapher/worldbank_wdi/2025-01-24/wdi/wdi#ny_gdp_pcap_pp_cd',
+        indicator_id: 1008369,
+        n_charts: 2,
+        score: 0.96,
+        title: 'GDP per capita, PPP',
+      },
+      {
+        catalog_path: 'grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_pcap_pp_cd',
+        indicator_id: 1294303,
+        n_charts: 0,
+        score: 0.95,
+        title: 'GDP per capita, PPP',
+      },
+    ];
+
+    for (const order of [rawHits, rawHits.toReversed()]) {
+      upstream.on(INDICATORS, json({ results: order }));
+      const { hits, rawCount, totalSeries } = await done(
+        service.searchIndicators('gdp', 10, newCall()),
+      );
+      expect({ rawCount, totalSeries }).toEqual({ rawCount: 3, totalSeries: 1 });
+      expect(hits[0]).toMatchObject({
+        chartCount: 2,
+        dataset: 'indicator:1008369',
+        title: 'GDP per capita, PPP',
+        otherReleases: [
+          { dataset: 'indicator:1294303', release: '2026-07-27', title: 'GDP per capita, PPP' },
+          { dataset: 'indicator:905520', release: '2024-05-20', title: 'GDP per capita, PPP' },
+        ],
+      });
+    }
+  });
+
+  it('separates $2.15 (2017 PPP) from $3.00 (2021 PPP) and sibling poverty lines in a live 100-hit response', async () => {
+    upstream.on(INDICATORS, jsonFixture('indicator-search-poverty-215.json'));
+
+    const { hits, rawCount, totalSeries } = await done(
+      service.searchIndicators('Poverty headcount ratio at $2.15 a day (2017 PPP)', 100, newCall()),
+    );
+    expect(upstream.requests).toHaveLength(1);
+    expect({ rawCount, totalSeries }).toEqual({ rawCount: 100, totalSeries: 65 });
+    expect(hits[0]).toMatchObject({
+      catalogPath: 'grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_pov_dday',
+      dataset: 'indicator:1008763',
+      title: 'Poverty headcount ratio at $2.15 a day (2017 PPP) (% of population)',
+      otherReleases: [
+        {
+          dataset: 'indicator:905913',
+          release: '2024-05-20',
+          title: 'Poverty headcount ratio at $2.15 a day (2017 PPP) (% of population)',
+        },
+      ],
+    });
+
+    const byDataset = new Map(hits.map((hit) => [hit.dataset, hit]));
+    expect(byDataset.get('indicator:1294683')).toMatchObject({
+      catalogPath: 'grapher/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_dday',
+      title: 'Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population)',
+      otherReleases: [
+        {
+          dataset: 'indicator:1205221',
+          release: '2026-02-27',
+          title: 'Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population)',
+        },
+        {
+          dataset: 'indicator:1145311',
+          release: '2026-01-29',
+          title: 'Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population)',
+        },
+        {
+          dataset: 'indicator:1107456',
+          release: '2025-09-08',
+          title: 'Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population)',
+        },
+      ],
+    });
+    expect(byDataset.get('indicator:1008766')?.otherReleases).toHaveLength(1);
+    expect(byDataset.get('indicator:1294687')?.otherReleases).toHaveLength(3);
+    expect(byDataset.get('indicator:1008772')?.otherReleases).toHaveLength(1);
+    expect(byDataset.get('indicator:1294692')?.otherReleases).toHaveLength(3);
+  });
+
+  it('keeps 10 distinct series for GDP per capita PPP at limit 10 while separating constant 2017 from constant 2021', async () => {
+    upstream.on(INDICATORS, jsonFixture('indicator-search-gdp-ppp.json'));
+
+    const topTen = await done(service.searchIndicators('GDP per capita PPP', 10, newCall()));
+    expect(upstream.requests).toHaveLength(1);
+    expect({ rawCount: topTen.rawCount, totalSeries: topTen.totalSeries }).toEqual({
+      rawCount: 100,
+      totalSeries: 35,
+    });
+    expect(topTen.hits).toHaveLength(10);
+    expect(topTen.hits[1]).toMatchObject({
+      catalogPath: 'grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_pcap_pp_cd',
+      dataset: 'indicator:1294303',
+    });
+    expect(topTen.hits[1]?.otherReleases).toHaveLength(5);
+    expect(topTen.hits[5]).toMatchObject({
+      catalogPath: 'grapher/worldbank_wdi/2026-07-27/wdi/wdi#ny_gdp_pcap_pp_kd',
+      chartCount: 179,
+      dataset: 'indicator:1294305',
+      title: 'GDP per capita, PPP (constant 2021 international $)',
+    });
+    expect(topTen.hits[5]?.otherReleases).toHaveLength(4);
+    expect(topTen.hits[5]?.otherReleases?.map(({ dataset }) => dataset)).not.toContain(
+      'indicator:905490',
+    );
+    expect(topTen.hits[6]).toMatchObject({
+      dataset: 'indicator:905972',
+      title: 'GDP per person employed (constant 2017 PPP $)',
+    });
+    expect(topTen.hits[6]).not.toHaveProperty('otherReleases');
+    expect(topTen.hits[7]).toMatchObject({
+      chartCount: 1,
+      dataset: 'indicator:1294736',
+      title: 'GDP per person employed (constant 2021 PPP $)',
+    });
+    expect(topTen.hits[7]?.otherReleases).toHaveLength(4);
+
+    const topTwenty = await done(service.searchIndicators('GDP per capita PPP', 20, newCall()));
+    const constant2017 = topTwenty.hits.find(({ dataset }) => dataset === 'indicator:905490');
+    expect(constant2017).toMatchObject({
+      catalogPath: 'grapher/worldbank_wdi/2024-05-20/wdi/wdi#ny_gdp_pcap_pp_kd',
+      title: 'GDP per capita, PPP (constant 2017 international $)',
+    });
+    expect(constant2017).not.toHaveProperty('otherReleases');
   });
 });
 

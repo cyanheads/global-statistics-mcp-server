@@ -43,7 +43,7 @@ const limitInput = countInput(
 export const searchIndicatorsTool = tool(TOOL, {
   title: 'Search indicators',
   description:
-    "Search Our World in Data indicators by meaning, returning one hit per data series with its other releases listed in otherReleases. It reaches single data series that no chart shows, along with older versions of current ones. Each hit's dataset value works in the other globalstats tools. To find a published chart, or to filter by country or topic, use globalstats_search_charts.",
+    "Search Our World in Data indicators by meaning, grouping releases that share a catalog path and title among the top 100 matches into one hit per series with its other matched releases in otherReleases. It reaches single data series that no chart shows, along with older versions of current ones. Each hit's dataset value works in the other globalstats tools. To find a published chart, or to filter by country or topic, use globalstats_search_charts.",
   annotations: { readOnlyHint: true, openWorldHint: true, idempotentHint: true },
   input: z.object({
     query: searchText
@@ -72,7 +72,7 @@ export const searchIndicatorsTool = tool(TOOL, {
               .string()
               .optional()
               .describe(
-                "Where the indicator sits in the source's catalog, including its release date. Other releases of the same series are listed in otherReleases.",
+                "Where the indicator sits in the source's catalog, including its release date. Other matched releases of the same series are listed in otherReleases.",
               ),
             otherReleases: z
               .array(
@@ -80,24 +80,19 @@ export const searchIndicatorsTool = tool(TOOL, {
                   .object({
                     dataset: z.string().describe('Pass this to the other globalstats tools.'),
                     release: z.string().describe('Release date from the catalog path.'),
-                    title: z
-                      .string()
-                      .optional()
-                      .describe(
-                        'Title of this release, which can differ from the leading release.',
-                      ),
+                    title: z.string().optional().describe('Title of this release.'),
                   })
                   .describe('Another release of the same series.'),
               )
               .optional()
               .describe(
-                'Other releases of the same indicator series, newest first. Absent when only one release matched.',
+                'Other releases of the same indicator series found in the top 100 matches, newest first. Absent when only one release matched.',
               ),
           })
           .describe('An indicator.'),
       )
       .describe(
-        'Matching indicator series, best match first. Each leads with the newest release used by charts, or the newest release.',
+        'Matching indicator series, best match first. Each groups releases sharing a catalog path and title among the top 100 matches, leading with the newest release used by charts, or the newest release.',
       ),
   }),
   enrichment: {
@@ -183,6 +178,8 @@ function describeMatches(hits: readonly IndicatorHit[]): string | undefined {
   return `The best match scores ${best.toFixed(2)}. Text unrelated to any indicator scores about this much, so check the titles before using one.`;
 }
 
+const EXACT_TITLE_HINT = `Search by an indicator's exact title to check for newer or charted releases outside the top ${MAX_HITS} matches.`;
+
 /** Explains why the result is cut off: more series behind a higher limit, or the 100-match ceiling. */
 function describeTruncation(
   { hits, rawCount, totalSeries }: IndicatorSearchResult,
@@ -190,13 +187,13 @@ function describeTruncation(
 ): string | undefined {
   if (totalSeries > cap) {
     return rawCount >= MAX_HITS
-      ? `Showing ${hits.length} of ${totalSeries} series from the top ${MAX_HITS} matches. Raise limit to see the rest, or use a more specific query to find others.`
+      ? `Showing ${hits.length} of ${totalSeries} series from the top ${MAX_HITS} matches. Raise limit to see the rest, or use a more specific query to find others. ${EXACT_TITLE_HINT}`
       : `Showing ${hits.length} of ${totalSeries} matching series. Raise limit to see the rest.`;
   }
   if (rawCount >= MAX_HITS) {
     return totalSeries < rawCount
-      ? `The search reached its ${MAX_HITS}-match ceiling (${totalSeries} series after grouping releases), and there is no next page. Use a more specific query to find others.`
-      : `${MAX_HITS} is the most one search returns, and there is no next page. Use a more specific query to find others.`;
+      ? `The search reached its ${MAX_HITS}-match ceiling (${totalSeries} series after grouping releases), and there is no next page. Use a more specific query to find others. ${EXACT_TITLE_HINT}`
+      : `${MAX_HITS} is the most one search returns, and there is no next page. Use a more specific query to find others. ${EXACT_TITLE_HINT}`;
   }
   return undefined;
 }

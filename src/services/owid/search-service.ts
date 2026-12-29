@@ -201,8 +201,9 @@ export class SearchService {
 
   /**
    * Searches indicators by meaning, best match first, collapsing catalog releases of the same
-   * series into one hit. Always requests {@link MAX_HITS} raw hits so `limit` counts distinct
-   * series. It has no pages.
+   * series (matching path and title) within the top {@link MAX_HITS} upstream matches into one hit.
+   * Always requests {@link MAX_HITS} raw hits in one request so `limit` counts distinct series. It
+   * has no pages.
    */
   async searchIndicators(
     query: string,
@@ -471,7 +472,8 @@ interface IndexedIndicator {
 
 /**
  * Collapses raw indicator hits that share `<channel>/<namespace>/<release>/<rest>` (with a
- * date-shaped `<release>`) into one hit per series at its best-matched upstream position.
+ * date-shaped `<release>`) and exact `title` into one hit per series at its best-matched upstream
+ * position.
  */
 function deduplicateIndicators(rawHits: readonly RawIndicatorHit[]): IndicatorHit[] {
   const groups: ([IndexedIndicator, ...IndexedIndicator[]] | IndicatorHit)[] = [];
@@ -487,7 +489,7 @@ function deduplicateIndicators(rawHits: readonly RawIndicatorHit[]): IndicatorHi
       score: raw.score,
       title: raw.title,
     };
-    const parsed = parseSeriesKey(hit.catalogPath);
+    const parsed = parseSeriesKey(hit.catalogPath, hit.title);
     if (!parsed) {
       groups.push(hit);
       continue;
@@ -507,21 +509,23 @@ function deduplicateIndicators(rawHits: readonly RawIndicatorHit[]): IndicatorHi
 }
 
 /**
- * Splits `<channel>/<namespace>/<release>/<rest>` into a series identity and its release date.
- * Returns `undefined` when the path is absent, has fewer than four segments, or has a non-date
- * release segment such as `latest` — those hits stand alone.
+ * Splits `<channel>/<namespace>/<release>/<rest>` and exact `title` into a series identity and its
+ * release date. Returns `undefined` when `catalogPath` is absent, has fewer than four segments, or
+ * has a non-date release segment such as `latest`, or when `title` is absent — those hits stand
+ * alone.
  */
 function parseSeriesKey(
   catalogPath: string | undefined,
+  title: string | undefined,
 ): { readonly key: string; readonly release: string } | undefined {
-  if (!catalogPath) return undefined;
+  if (!catalogPath || !title) return undefined;
   const parts = catalogPath.split('/');
   if (parts.length < 4) return undefined;
   const [channel, namespace, release, ...rest] = parts;
   if (!channel || !namespace || !release || !RELEASE_DATE.test(release)) return undefined;
   const suffix = rest.join('/');
   if (!suffix) return undefined;
-  return { key: `${channel}\0${namespace}\0${suffix}`, release };
+  return { key: `${channel}\0${namespace}\0${suffix}\0${title}`, release };
 }
 
 /**

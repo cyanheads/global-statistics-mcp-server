@@ -1,0 +1,1706 @@
+{
+  "results": [
+    {
+      "title": "Poverty headcount ratio at $2.15 a day (2017 PPP) (% of population)",
+      "indicator_id": 905913,
+      "snippet": "",
+      "score": 0.9921261072158813,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_pov_dday",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_dday FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_dday"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_pov_dday",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $2.15 a day (2017 PPP) (% of population)",
+      "indicator_id": 1008763,
+      "snippet": "",
+      "score": 0.9921261072158813,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_pov_dday",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_dday FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_dday"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_pov_dday",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $3.65 a day (2017 PPP) (% of population)",
+      "indicator_id": 905919,
+      "snippet": "",
+      "score": 0.9864273071289062,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_pov_lmic",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_lmic FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_lmic"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_pov_lmic",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $3.65 a day (2017 PPP) (% of population)",
+      "indicator_id": 1008766,
+      "snippet": "",
+      "score": 0.9864273071289062,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_pov_lmic",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_lmic FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_lmic"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_pov_lmic",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $6.85 a day (2017 PPP) (% of population)",
+      "indicator_id": 905927,
+      "snippet": "",
+      "score": 0.9849619269371033,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_pov_umic",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_umic FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_umic"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_pov_umic",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $6.85 a day (2017 PPP) (% of population)",
+      "indicator_id": 1008772,
+      "snippet": "",
+      "score": 0.9849619269371033,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_pov_umic",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_umic FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_umic"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_pov_umic",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $8.30 a day (2021 PPP) (% of population)",
+      "indicator_id": 1107465,
+      "snippet": "",
+      "score": 0.9797001481056213,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#si_pov_umic",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_umic FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_umic"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#si_pov_umic",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $8.30 a day (2021 PPP) (% of population)",
+      "indicator_id": 1145319,
+      "snippet": "",
+      "score": 0.9797001481056213,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#si_pov_umic",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_umic FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_umic"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#si_pov_umic",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $8.30 a day (2021 PPP) (% of population)",
+      "indicator_id": 1205230,
+      "snippet": "",
+      "score": 0.9797001481056213,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#si_pov_umic",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_umic FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_umic"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#si_pov_umic",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $8.30 a day (2021 PPP) (% of population)",
+      "indicator_id": 1294692,
+      "snippet": "",
+      "score": 0.9797001481056213,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_umic",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_umic FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_umic"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_umic",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $4.20 a day (2021 PPP) (% of population)",
+      "indicator_id": 1107459,
+      "snippet": "",
+      "score": 0.9779956340789795,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#si_pov_lmic",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_lmic FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_lmic"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#si_pov_lmic",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $4.20 a day (2021 PPP) (% of population)",
+      "indicator_id": 1145313,
+      "snippet": "",
+      "score": 0.9779956340789795,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#si_pov_lmic",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_lmic FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_lmic"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#si_pov_lmic",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $4.20 a day (2021 PPP) (% of population)",
+      "indicator_id": 1205224,
+      "snippet": "",
+      "score": 0.9779956340789795,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#si_pov_lmic",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_lmic FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_lmic"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#si_pov_lmic",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $4.20 a day (2021 PPP) (% of population)",
+      "indicator_id": 1294687,
+      "snippet": "",
+      "score": 0.9779956340789795,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_lmic",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_lmic FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_lmic"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_lmic",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $1.25 a day (PPP) (% of population)",
+      "indicator_id": 1250057,
+      "snippet": "",
+      "score": 0.9767173528671265,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/who/2026-05-22/gho/poverty_headcount_ratio_at_dollar1_25_a_day__ppp__pct_of_population#poverty_headcount_ratio_at_dollar1_25_a_day__ppp__pct_of_population",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/who/2026-05-22/gho/poverty_headcount_ratio_at_dollar1_25_a_day__ppp__pct_of_population.parquet",
+        "run_sql_template": "SELECT country, year, poverty_headcount_ratio_at_dollar1_25_a_day__ppp__pct_of_population FROM 'https://catalog.ourworldindata.org/grapher/who/2026-05-22/gho/poverty_headcount_ratio_at_dollar1_25_a_day__ppp__pct_of_population.parquet' WHERE country = '??' LIMIT 100",
+        "column": "poverty_headcount_ratio_at_dollar1_25_a_day__ppp__pct_of_population"
+      },
+      "catalog_path": "grapher/who/2026-05-22/gho/poverty_headcount_ratio_at_dollar1_25_a_day__ppp__pct_of_population#poverty_headcount_ratio_at_dollar1_25_a_day__ppp__pct_of_population",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population)",
+      "indicator_id": 1105503,
+      "snippet": "",
+      "score": 0.9759842157363892,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-09-08/gender_statistics/gender_statistics#si_pov_dday",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-09-08/gender_statistics/gender_statistics.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_dday FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-09-08/gender_statistics/gender_statistics.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_dday"
+      },
+      "catalog_path": "grapher/wb/2025-09-08/gender_statistics/gender_statistics#si_pov_dday",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population)",
+      "indicator_id": 1107456,
+      "snippet": "",
+      "score": 0.9759842157363892,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#si_pov_dday",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_dday FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_dday"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#si_pov_dday",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population)",
+      "indicator_id": 1145311,
+      "snippet": "",
+      "score": 0.9759842157363892,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#si_pov_dday",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_dday FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_dday"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#si_pov_dday",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population)",
+      "indicator_id": 1205221,
+      "snippet": "",
+      "score": 0.9759842157363892,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#si_pov_dday",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_dday FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_dday"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#si_pov_dday",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population)",
+      "indicator_id": 1294683,
+      "snippet": "",
+      "score": 0.9759842157363892,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_dday",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_dday FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_dday"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_dday",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population)",
+      "indicator_id": 1355842,
+      "snippet": "",
+      "score": 0.9759842157363892,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-11-06/gender_statistics/gender_statistics#si_pov_dday",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-11-06/gender_statistics/gender_statistics.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_dday FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-11-06/gender_statistics/gender_statistics.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_dday"
+      },
+      "catalog_path": "grapher/wb/2026-11-06/gender_statistics/gender_statistics#si_pov_dday",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty gap at $2.15 a day (2017 PPP) (%)",
+      "indicator_id": 905914,
+      "snippet": "",
+      "score": 0.9223255515098572,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_pov_gaps",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_gaps FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_gaps"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_pov_gaps",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty gap at $2.15 a day (2017 PPP) (%)",
+      "indicator_id": 1008764,
+      "snippet": "",
+      "score": 0.9223255515098572,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_pov_gaps",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_gaps FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_gaps"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_pov_gaps",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty gap at $3.65 a day (2017 PPP) (%)",
+      "indicator_id": 905918,
+      "snippet": "",
+      "score": 0.9151695966720581,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_pov_lmic_gp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_lmic_gp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_lmic_gp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_pov_lmic_gp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty gap at $3.65 a day (2017 PPP) (%)",
+      "indicator_id": 1008767,
+      "snippet": "",
+      "score": 0.9151695966720581,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_pov_lmic_gp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_lmic_gp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_lmic_gp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_pov_lmic_gp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty gap at $6.85 a day (2017 PPP) (%)",
+      "indicator_id": 905928,
+      "snippet": "",
+      "score": 0.9148681163787842,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_pov_umic_gp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_umic_gp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_umic_gp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_pov_umic_gp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty gap at $6.85 a day (2017 PPP) (%)",
+      "indicator_id": 1008773,
+      "snippet": "",
+      "score": 0.9148681163787842,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_pov_umic_gp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_umic_gp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_umic_gp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_pov_umic_gp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty gap at $4.20 a day (2021 PPP) (%)",
+      "indicator_id": 1107460,
+      "snippet": "",
+      "score": 0.905954897403717,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#si_pov_lmic_gp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_lmic_gp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_lmic_gp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#si_pov_lmic_gp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty gap at $4.20 a day (2021 PPP) (%)",
+      "indicator_id": 1145314,
+      "snippet": "",
+      "score": 0.905954897403717,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#si_pov_lmic_gp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_lmic_gp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_lmic_gp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#si_pov_lmic_gp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty gap at $4.20 a day (2021 PPP) (%)",
+      "indicator_id": 1205225,
+      "snippet": "",
+      "score": 0.905954897403717,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#si_pov_lmic_gp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_lmic_gp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_lmic_gp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#si_pov_lmic_gp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty gap at $4.20 a day (2021 PPP) (%)",
+      "indicator_id": 1294686,
+      "snippet": "",
+      "score": 0.905954897403717,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_lmic_gp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_lmic_gp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_lmic_gp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_lmic_gp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty gap at $8.30 a day (2021 PPP) (%)",
+      "indicator_id": 1107466,
+      "snippet": "",
+      "score": 0.9052647352218628,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#si_pov_umic_gp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_umic_gp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_umic_gp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#si_pov_umic_gp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty gap at $8.30 a day (2021 PPP) (%)",
+      "indicator_id": 1145322,
+      "snippet": "",
+      "score": 0.9052647352218628,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#si_pov_umic_gp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_umic_gp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_umic_gp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#si_pov_umic_gp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty gap at $8.30 a day (2021 PPP) (%)",
+      "indicator_id": 1205232,
+      "snippet": "",
+      "score": 0.9052647352218628,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#si_pov_umic_gp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_umic_gp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_umic_gp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#si_pov_umic_gp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty gap at $8.30 a day (2021 PPP) (%)",
+      "indicator_id": 1294694,
+      "snippet": "",
+      "score": 0.9052647352218628,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_umic_gp",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_umic_gp FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_umic_gp"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_umic_gp",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty gap at $3.00 a day (2021 PPP) (%)",
+      "indicator_id": 1107457,
+      "snippet": "",
+      "score": 0.9010027647018433,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#si_pov_gaps",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_gaps FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_gaps"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#si_pov_gaps",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty gap at $3.00 a day (2021 PPP) (%)",
+      "indicator_id": 1145312,
+      "snippet": "",
+      "score": 0.9010027647018433,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#si_pov_gaps",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_gaps FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_gaps"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#si_pov_gaps",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty gap at $3.00 a day (2021 PPP) (%)",
+      "indicator_id": 1205222,
+      "snippet": "",
+      "score": 0.9010027647018433,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#si_pov_gaps",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_gaps FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_gaps"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#si_pov_gaps",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty gap at $3.00 a day (2021 PPP) (%)",
+      "indicator_id": 1294684,
+      "snippet": "",
+      "score": 0.9010027647018433,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_gaps",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_gaps FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_gaps"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_gaps",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at national poverty lines (% of population)",
+      "indicator_id": 905926,
+      "snippet": "",
+      "score": 0.8890217542648315,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_pov_nahc",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_nahc FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_nahc"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_pov_nahc",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at national poverty lines (% of population)",
+      "indicator_id": 1008770,
+      "snippet": "",
+      "score": 0.8890217542648315,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_pov_nahc",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_nahc FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_nahc"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_pov_nahc",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at national poverty lines (% of population)",
+      "indicator_id": 1105505,
+      "snippet": "",
+      "score": 0.8890217542648315,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-09-08/gender_statistics/gender_statistics#si_pov_nahc",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-09-08/gender_statistics/gender_statistics.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_nahc FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-09-08/gender_statistics/gender_statistics.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_nahc"
+      },
+      "catalog_path": "grapher/wb/2025-09-08/gender_statistics/gender_statistics#si_pov_nahc",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at national poverty lines (% of population)",
+      "indicator_id": 1107463,
+      "snippet": "",
+      "score": 0.8890217542648315,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#si_pov_nahc",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_nahc FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_nahc"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#si_pov_nahc",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at national poverty lines (% of population)",
+      "indicator_id": 1145317,
+      "snippet": "",
+      "score": 0.8890217542648315,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#si_pov_nahc",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_nahc FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_nahc"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#si_pov_nahc",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at national poverty lines (% of population)",
+      "indicator_id": 1205228,
+      "snippet": "",
+      "score": 0.8890217542648315,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#si_pov_nahc",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_nahc FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_nahc"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#si_pov_nahc",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at national poverty lines (% of population)",
+      "indicator_id": 1294690,
+      "snippet": "",
+      "score": 0.8890217542648315,
+      "metadata": {
+        "chart_count": 1,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_nahc",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_nahc FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_nahc"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_nahc",
+      "n_charts": 1,
+      "description": "",
+      "popularity": 0.640905
+    },
+    {
+      "title": "Poverty headcount ratio at national poverty lines (% of population)",
+      "indicator_id": 1355843,
+      "snippet": "",
+      "score": 0.8890217542648315,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-11-06/gender_statistics/gender_statistics#si_pov_nahc",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-11-06/gender_statistics/gender_statistics.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_nahc FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-11-06/gender_statistics/gender_statistics.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_nahc"
+      },
+      "catalog_path": "grapher/wb/2026-11-06/gender_statistics/gender_statistics#si_pov_nahc",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at societal poverty line (% of population)",
+      "indicator_id": 1008771,
+      "snippet": "",
+      "score": 0.8810319900512695,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_pov_sopo",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_sopo FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-01-24/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_sopo"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-01-24/wdi/wdi#si_pov_sopo",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at societal poverty line (% of population)",
+      "indicator_id": 1107464,
+      "snippet": "",
+      "score": 0.8810319900512695,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#si_pov_sopo",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_sopo FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2025-09-08/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_sopo"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2025-09-08/wdi/wdi#si_pov_sopo",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at societal poverty line (% of population)",
+      "indicator_id": 1145318,
+      "snippet": "",
+      "score": 0.8810319900512695,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#si_pov_sopo",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_sopo FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-01-29/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_sopo"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-01-29/wdi/wdi#si_pov_sopo",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at societal poverty line (% of population)",
+      "indicator_id": 1205229,
+      "snippet": "",
+      "score": 0.8810319900512695,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#si_pov_sopo",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_sopo FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-02-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_sopo"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-02-27/wdi/wdi#si_pov_sopo",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Poverty headcount ratio at societal poverty line (% of population)",
+      "indicator_id": 1294691,
+      "snippet": "",
+      "score": 0.8810319900512695,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_sopo",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_sopo FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2026-07-27/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_sopo"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2026-07-27/wdi/wdi#si_pov_sopo",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty ($2.15 a day, 2017 prices) - Income or consumption consolidated",
+      "indicator_id": 1036672,
+      "snippet": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "score": 0.8701774477958679,
+      "metadata": {
+        "chart_count": 2,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+      "n_charts": 2,
+      "description": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "popularity": 0.473947
+    },
+    {
+      "title": "Number of people in poverty ($2.15 a day, 2017 prices) - Inter/extrapolated",
+      "indicator_id": 1315199,
+      "snippet": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "score": 0.867298424243927,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty ($2.15 a day, 2017 prices)",
+      "indicator_id": 1315228,
+      "snippet": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "score": 0.8625791668891907,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty ($2.15 a day, 2017 prices) - Income or consumption (income or consumption)",
+      "indicator_id": 1036941,
+      "snippet": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "score": 0.862354040145874,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people not in poverty (above $2.15 a day, 2017 prices) - Income or consumption consolidated",
+      "indicator_id": 1038196,
+      "snippet": "Number of people living in households with an income or consumption above $2.15 per day.",
+      "score": 0.8622767329216003,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_above__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount_above__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_above__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_above__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption above $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty ($2.15 a day, 2017 prices) - Income or consumption (consumption)",
+      "indicator_id": 1036671,
+      "snippet": "Number of people living in households with a consumption below $2.15 per day.",
+      "score": 0.8612056374549866,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount__ppp_version_2017__poverty_line_215__welfare_type_consumption__table_income_or_consumption__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_215__welfare_type_consumption__table_income_or_consumption__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_215__welfare_type_consumption__table_income_or_consumption__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount__ppp_version_2017__poverty_line_215__welfare_type_consumption__table_income_or_consumption__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with a consumption below $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Share of population in poverty ($2.15 a day, 2017 prices) - Inter/extrapolated",
+      "indicator_id": 1317712,
+      "snippet": "Percentage of population living in households with an income or consumption below $2.15 per day.",
+      "score": 0.8611701130867004,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_ratio__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount_ratio__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_ratio__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_ratio__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Percentage of population living in households with an income or consumption below $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $1 and $2.15 a day, 2017 prices) - Income with spells",
+      "indicator_id": 1038922,
+      "snippet": "Number of people living in households with an income between $1 and $2.15 per day.",
+      "score": 0.8608416318893433,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income__table_income_with_spells__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income__table_income_with_spells__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income__table_income_with_spells__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income__table_income_with_spells__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income between $1 and $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $1 and $2.15 a day, 2017 prices) - Inter/extrapolated",
+      "indicator_id": 1316846,
+      "snippet": "Number of people living in households with an income or consumption between $1 and $2.15 per day.",
+      "score": 0.8606503009796143,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption between $1 and $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people not in poverty (above $2.15 a day, 2017 prices) - Inter/extrapolated",
+      "indicator_id": 1316129,
+      "snippet": "Number of people living in households with an income or consumption above $2.15 per day.",
+      "score": 0.8603488206863403,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_above__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount_above__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_above__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_above__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption above $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $2.15 and $3.65 a day, 2017 prices) - Income or consumption consolidated",
+      "indicator_id": 1038880,
+      "snippet": "Number of people living in households with an income or consumption between $2.15 and $3.65 per day.",
+      "score": 0.8601917028427124,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_215_and_365__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_215_and_365__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_215_and_365__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_215_and_365__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption between $2.15 and $3.65 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $1 and $2.15 a day, 2017 prices) - Consumption with spells",
+      "indicator_id": 1038858,
+      "snippet": "Number of people living in households with a consumption between $1 and $2.15 per day.",
+      "score": 0.8601132035255432,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_consumption__table_consumption_with_spells__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_consumption__table_consumption_with_spells__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_consumption__table_consumption_with_spells__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_consumption__table_consumption_with_spells__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with a consumption between $1 and $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Multidimensional poverty headcount ratio (% of total population)",
+      "indicator_id": 905916,
+      "snippet": "",
+      "score": 0.8599240183830261,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_pov_mdim",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet",
+        "run_sql_template": "SELECT country, year, si_pov_mdim FROM 'https://catalog.ourworldindata.org/grapher/worldbank_wdi/2024-05-20/wdi/wdi.parquet' WHERE country = '??' LIMIT 100",
+        "column": "si_pov_mdim"
+      },
+      "catalog_path": "grapher/worldbank_wdi/2024-05-20/wdi/wdi#si_pov_mdim",
+      "n_charts": 0,
+      "description": "",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $2.15 and $5 a day, 2017 prices) - Inter/extrapolated",
+      "indicator_id": 1316851,
+      "snippet": "Number of people living in households with an income or consumption between $2.15 and $5 per day.",
+      "score": 0.8596293926239014,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_between__ppp_version_2017__poverty_line_215_and_500__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_215_and_500__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_215_and_500__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_between__ppp_version_2017__poverty_line_215_and_500__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption between $2.15 and $5 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $2.15 and $5 a day, 2017 prices)",
+      "indicator_id": 1316892,
+      "snippet": "Number of people living in households with an income or consumption between $2.15 and $5 per day.",
+      "score": 0.8596165180206299,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_between__ppp_version_2017__poverty_line_215_and_500__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_215_and_500__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_215_and_500__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_between__ppp_version_2017__poverty_line_215_and_500__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption between $2.15 and $5 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty ($2.15 a day, 2017 prices) - Income or consumption (income)",
+      "indicator_id": 1036776,
+      "snippet": "Number of people living in households with an income below $2.15 per day.",
+      "score": 0.8595536947250366,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income_or_consumption__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income_or_consumption__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income_or_consumption__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income_or_consumption__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income below $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people not in poverty (above $2.15 a day, 2017 prices) - Income or consumption (income or consumption)",
+      "indicator_id": 1038432,
+      "snippet": "Number of people living in households with an income or consumption above $2.15 per day.",
+      "score": 0.8595307469367981,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_above__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount_above__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_above__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_above__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption above $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $1 and $2.15 a day, 2017 prices) - Income or consumption consolidated",
+      "indicator_id": 1038860,
+      "snippet": "Number of people living in households with an income or consumption between $1 and $2.15 per day.",
+      "score": 0.8594855070114136,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption between $1 and $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $2.15 and $3.65 a day, 2017 prices) - Inter/extrapolated",
+      "indicator_id": 1316852,
+      "snippet": "Number of people living in households with an income or consumption between $2.15 and $3.65 per day.",
+      "score": 0.8593236804008484,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_between__ppp_version_2017__poverty_line_215_and_365__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_215_and_365__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_215_and_365__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_between__ppp_version_2017__poverty_line_215_and_365__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption between $2.15 and $3.65 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty ($2.15 a day, 2017 prices) - Income",
+      "indicator_id": 1036775,
+      "snippet": "Number of people living in households with an income below $2.15 per day.",
+      "score": 0.8591456413269043,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income below $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $1 and $2.15 a day, 2017 prices)",
+      "indicator_id": 1316875,
+      "snippet": "Number of people living in households with an income or consumption between $1 and $2.15 per day.",
+      "score": 0.8590216040611267,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption between $1 and $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people not in poverty (above $2.15 a day, 2017 prices)",
+      "indicator_id": 1316158,
+      "snippet": "Number of people living in households with an income or consumption above $2.15 per day.",
+      "score": 0.8590074777603149,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_above__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount_above__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_above__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_above__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption above $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $2.15 and $10 a day, 2017 prices) - Income or consumption consolidated",
+      "indicator_id": 1038876,
+      "snippet": "Number of people living in households with an income or consumption between $2.15 and $10 per day.",
+      "score": 0.8589963316917419,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption between $2.15 and $10 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $2.15 and $10 a day, 2017 prices) - Income with spells",
+      "indicator_id": 1038933,
+      "snippet": "Number of people living in households with an income between $2.15 and $10 per day.",
+      "score": 0.85865318775177,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income__table_income_with_spells__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income__table_income_with_spells__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income__table_income_with_spells__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income__table_income_with_spells__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income between $2.15 and $10 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty ($2.15 a day, 2017 prices) - Income - Spell 6",
+      "indicator_id": 1315794,
+      "snippet": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "score": 0.8578518629074097,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_6",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_6 FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_6"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_6",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $2.15 and $3.65 a day, 2017 prices) - Income with spells",
+      "indicator_id": 1038937,
+      "snippet": "Number of people living in households with an income between $2.15 and $3.65 per day.",
+      "score": 0.8575166463851929,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_215_and_365__welfare_type_income__table_income_with_spells__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_215_and_365__welfare_type_income__table_income_with_spells__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_215_and_365__welfare_type_income__table_income_with_spells__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_215_and_365__welfare_type_income__table_income_with_spells__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income between $2.15 and $3.65 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $2.15 and $10 a day, 2017 prices) - Consumption with spells",
+      "indicator_id": 1038874,
+      "snippet": "Number of people living in households with a consumption between $2.15 and $10 per day.",
+      "score": 0.8574548959732056,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_consumption__table_consumption_with_spells__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_consumption__table_consumption_with_spells__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_consumption__table_consumption_with_spells__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_consumption__table_consumption_with_spells__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with a consumption between $2.15 and $10 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty ($2.15 a day, 2017 prices) - Income - Spell 4",
+      "indicator_id": 1315401,
+      "snippet": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "score": 0.8574341535568237,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_4",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_4 FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_4"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_4",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty ($2.15 a day, 2017 prices) - Income - Spell 2",
+      "indicator_id": 1315586,
+      "snippet": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "score": 0.8569115400314331,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_2",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_2 FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_2"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_2",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty ($2.15 a day, 2017 prices) - Income - Spell 1",
+      "indicator_id": 1315534,
+      "snippet": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "score": 0.8567129969596863,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_1",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_1 FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_1"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_1",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty ($2.15 a day, 2017 prices) - Income - Spell 0",
+      "indicator_id": 1315482,
+      "snippet": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "score": 0.8565928339958191,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_0",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_0 FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_0"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_0",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty ($6.85 a day, 2017 prices) - Income or consumption consolidated",
+      "indicator_id": 1036700,
+      "snippet": "Number of people living in households with an income or consumption below $6.85 per day.",
+      "score": 0.8564421534538269,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount__ppp_version_2017__poverty_line_685__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_685__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_685__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount__ppp_version_2017__poverty_line_685__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption below $6.85 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $2.15 and $10 a day, 2017 prices) - Inter/extrapolated",
+      "indicator_id": 1316850,
+      "snippet": "Number of people living in households with an income or consumption between $2.15 and $10 per day.",
+      "score": 0.8563855886459351,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income_or_consumption__table_income_or_consumption_intra_extrapolated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption between $2.15 and $10 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty ($3.65 a day, 2017 prices) - Income or consumption consolidated",
+      "indicator_id": 1036680,
+      "snippet": "Number of people living in households with an income or consumption below $3.65 per day.",
+      "score": 0.8561971187591553,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount__ppp_version_2017__poverty_line_365__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_365__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_365__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount__ppp_version_2017__poverty_line_365__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption below $3.65 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $2.15 and $10 a day, 2017 prices) - Income or consumption (income or consumption)",
+      "indicator_id": 1038960,
+      "snippet": "Number of people living in households with an income or consumption between $2.15 and $10 per day.",
+      "score": 0.856120228767395,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income_or_consumption__table_income_or_consumption__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income_or_consumption__table_income_or_consumption__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income_or_consumption__table_income_or_consumption__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income_or_consumption__table_income_or_consumption__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption between $2.15 and $10 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $1 and $2.15 a day, 2017 prices) - Income or consumption (income or consumption)",
+      "indicator_id": 1038956,
+      "snippet": "Number of people living in households with an income or consumption between $1 and $2.15 per day.",
+      "score": 0.8560812473297119,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income_or_consumption__table_income_or_consumption__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income_or_consumption__table_income_or_consumption__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income_or_consumption__table_income_or_consumption__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_100_and_215__welfare_type_income_or_consumption__table_income_or_consumption__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption between $1 and $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $2.15 and $10 a day, 2017 prices)",
+      "indicator_id": 1316884,
+      "snippet": "Number of people living in households with an income or consumption between $2.15 and $10 per day.",
+      "score": 0.8558827638626099,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_between__ppp_version_2017__poverty_line_215_and_1000__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption between $2.15 and $10 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty ($2.15 a day, 2017 prices) - Income - Spell 5",
+      "indicator_id": 1315716,
+      "snippet": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "score": 0.8557977676391602,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_5",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_5 FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_5"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_5",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $6.85 and $10 a day, 2017 prices) - Income or consumption consolidated",
+      "indicator_id": 1038892,
+      "snippet": "Number of people living in households with an income or consumption between $6.85 and $10 per day.",
+      "score": 0.8555431365966797,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_685_and_1000__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_685_and_1000__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_685_and_1000__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_685_and_1000__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption between $6.85 and $10 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $2.15 and $3.65 a day, 2017 prices) - Consumption with spells",
+      "indicator_id": 1038878,
+      "snippet": "Number of people living in households with a consumption between $2.15 and $3.65 per day.",
+      "score": 0.8555428981781006,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_215_and_365__welfare_type_consumption__table_consumption_with_spells__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_215_and_365__welfare_type_consumption__table_consumption_with_spells__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_215_and_365__welfare_type_consumption__table_consumption_with_spells__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_215_and_365__welfare_type_consumption__table_consumption_with_spells__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with a consumption between $2.15 and $3.65 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty ($2.15 a day, 2017 prices) - Income with spells - Spell 6",
+      "indicator_id": 1036922,
+      "snippet": "Number of people living in households with an income below $2.15 per day.",
+      "score": 0.855500340461731,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income_with_spells__survey_comparability_6",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income_with_spells__survey_comparability_6 FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income_with_spells__survey_comparability_6"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income_with_spells__survey_comparability_6",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income below $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty ($2.15 a day, 2017 prices) - Consumption",
+      "indicator_id": 1036669,
+      "snippet": "Number of people living in households with a consumption below $2.15 per day.",
+      "score": 0.8554761409759521,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount__ppp_version_2017__poverty_line_215__welfare_type_consumption__table_consumption__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_215__welfare_type_consumption__table_consumption__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_215__welfare_type_consumption__table_consumption__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount__ppp_version_2017__poverty_line_215__welfare_type_consumption__table_consumption__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with a consumption below $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty ($2.15 a day, 2017 prices) - Income with spells - Spell 6",
+      "indicator_id": 1315795,
+      "snippet": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "score": 0.8553406596183777,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income_with_spells__survey_comparability_6",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income_with_spells__survey_comparability_6 FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income_with_spells__survey_comparability_6"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income_with_spells__survey_comparability_6",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty ($2.15 a day, 2017 prices) - Income - Spell 3",
+      "indicator_id": 1315638,
+      "snippet": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "score": 0.8552371859550476,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_3",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_3 FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_3"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_3",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption below $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people not in poverty (above $2.15 a day, 2017 prices) - Income or consumption (consumption)",
+      "indicator_id": 1038195,
+      "snippet": "Number of people living in households with a consumption above $2.15 per day.",
+      "score": 0.855194091796875,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_above__ppp_version_2017__poverty_line_215__welfare_type_consumption__table_income_or_consumption__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount_above__ppp_version_2017__poverty_line_215__welfare_type_consumption__table_income_or_consumption__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_above__ppp_version_2017__poverty_line_215__welfare_type_consumption__table_income_or_consumption__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_above__ppp_version_2017__poverty_line_215__welfare_type_consumption__table_income_or_consumption__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with a consumption above $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Number of people in poverty (between $3.65 and $6.85 a day, 2017 prices) - Income or consumption consolidated",
+      "indicator_id": 1038888,
+      "snippet": "Number of people living in households with an income or consumption between $3.65 and $6.85 per day.",
+      "score": 0.8550634384155273,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_365_and_685__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet",
+        "run_sql_template": "SELECT country, year, headcount_between__ppp_version_2017__poverty_line_365_and_685__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2025-04-14/world_bank_pip/world_bank_pip.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_between__ppp_version_2017__poverty_line_365_and_685__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2025-04-14/world_bank_pip/world_bank_pip#headcount_between__ppp_version_2017__poverty_line_365_and_685__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Number of people living in households with an income or consumption between $3.65 and $6.85 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Share of population in poverty ($2.15 a day, 2017 prices) - Income - Spell 0",
+      "indicator_id": 1317996,
+      "snippet": "Percentage of population living in households with an income or consumption below $2.15 per day.",
+      "score": 0.8549734354019165,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_ratio__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_0",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount_ratio__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_0 FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_ratio__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_0"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_ratio__ppp_version_2017__poverty_line_215__welfare_type_income__table_income__survey_comparability_0",
+      "n_charts": 0,
+      "description": "Percentage of population living in households with an income or consumption below $2.15 per day.",
+      "popularity": 0
+    },
+    {
+      "title": "Share of population in poverty ($2.15 a day, 2017 prices)",
+      "indicator_id": 1317740,
+      "snippet": "Percentage of population living in households with an income or consumption below $2.15 per day.",
+      "score": 0.8549244999885559,
+      "metadata": {
+        "chart_count": 0,
+        "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_ratio__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+        "parquet_url": "https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet",
+        "run_sql_template": "SELECT country, year, headcount_ratio__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells FROM 'https://catalog.ourworldindata.org/grapher/wb/2026-09-22/world_bank_pip/poverty.parquet' WHERE country = '??' LIMIT 100",
+        "column": "headcount_ratio__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+      },
+      "catalog_path": "grapher/wb/2026-09-22/world_bank_pip/poverty#headcount_ratio__ppp_version_2017__poverty_line_215__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells",
+      "n_charts": 0,
+      "description": "Percentage of population living in households with an income or consumption below $2.15 per day.",
+      "popularity": 0
+    }
+  ],
+  "query": "Poverty headcount ratio at $2.15 a day (2017 PPP)",
+  "total_results": 100
+}
