@@ -182,7 +182,11 @@ async function readChart(requested: ChartRef, call: OwidCall): Promise<ReadDatas
   if (!chart.isComplete) {
     return {
       heading,
-      notices: [...chart.notices.map(renderChartNotice), ...describeUnset(chart)],
+      notices: [
+        ...chart.notices.map(renderChartNotice),
+        ...describeUnset(chart),
+        describeOmittedChoices(chart),
+      ],
     };
   }
 
@@ -195,6 +199,7 @@ async function readChart(requested: ChartRef, call: OwidCall): Promise<ReadDatas
     heading,
     notices: [
       ...chart.notices.map(renderChartNotice),
+      describeOmittedChoices(chart),
       ...(chart.hasOriginalTimes
         ? [
             notice`One of these columns may be fixed at a single time, and nothing here says which. Its name in the data tools then has that time added, as in ${literal('name__in_2020')}, and coverage can be wider than the rows they return.`,
@@ -215,6 +220,12 @@ async function readIndicator(ref: IndicatorRef, call: OwidCall): Promise<ReadDat
 
 function addressOf(ref: DatasetRef): { readonly dataset: string; readonly url: string } {
   return { dataset: formatDatasetRef(ref), url: datasetUrl(ref) };
+}
+
+/** Tells callers when narrowing left out choices that passing the bare slug would list. */
+function describeOmittedChoices({ hasOmittedChoices, ref }: ChartDescription): Notice | undefined {
+  if (!hasOmittedChoices) return;
+  return notice`Some view choices are left out because they are not published with the parts already chosen. Pass ${literal(ref.slug)} alone to list all of them.`;
 }
 
 /** Shows how to finish an incomplete view. Dimensions that couldn't be listed have a notice already. */

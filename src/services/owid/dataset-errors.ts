@@ -58,7 +58,7 @@ export interface DimensionChoice {
   readonly value: string;
 }
 
-/** A dimension of a multi-view chart, with everything it can be set to. */
+/** A dimension of a multi-view chart, with its available choices. */
 export interface DimensionChoices {
   readonly choices: readonly DimensionChoice[];
   readonly dimension: string;

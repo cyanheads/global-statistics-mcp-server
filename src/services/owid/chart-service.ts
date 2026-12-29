@@ -141,14 +141,21 @@ type MetadataAnswer =
 /** Choice slugs of one published view, aligned by position with `dimensions[]`. */
 type PublishedView = readonly string[];
 
+/** Published views of a multi-view chart, with bare-slug choice counts per dimension. */
+interface PublishedViews {
+  /** Count of published choices per dimension on the bare slug, aligned with `dimensions`. */
+  readonly choiceCounts: readonly number[];
+  readonly views: readonly PublishedView[];
+}
+
 /** What is known of a slug's views, worth keeping. */
 type KnownViews =
   | {
       readonly dimensions: readonly DimensionChoices[];
       readonly kind: 'listed';
+      /** Published combinations and bare-slug choice counts, when the upstream lists them. */
+      readonly published?: PublishedViews;
       readonly title?: string | undefined;
-      /** Published combinations aligned with `dimensions`, when the upstream lists them. */
-      readonly views?: readonly PublishedView[];
     }
   | { readonly kind: 'single_view' }
   /** The chart has several views, and the lookup has no list of them. */
@@ -167,6 +174,7 @@ export interface Redirected {
 interface IncompleteView {
   readonly allCombinationsPublished: boolean;
   readonly dimensions: readonly DimensionChoices[];
+  readonly hasOmittedChoices?: true;
   readonly kind: 'incomplete';
   readonly ref: ChartRef;
   readonly title?: string | undefined;
@@ -175,6 +183,7 @@ interface IncompleteView {
 
 interface CompleteView {
   readonly dimensions: readonly DimensionChoices[];
+  readonly hasOmittedChoices?: true;
   /** False when the outcome rests on a check that failed, so it must not be kept. */
   readonly isChecked: boolean;
   readonly kind: 'complete';
@@ -191,8 +200,16 @@ export interface ChartHeading {
 }
 
 interface ChartDescriptionBase extends ChartHeading {
-  /** Every dimension of a multi-view chart with its choices. Empty for a single-view chart. */
+  /**
+   * Every dimension of a multi-view chart, with choices narrowed to those published with the other
+   * selected parts when the chart lists its views. Empty for a single-view chart.
+   */
   readonly dimensions: readonly DimensionChoices[];
+  /**
+   * Set when narrowing dropped at least one published choice from any dimension compared to the
+   * bare slug.
+   */
+  readonly hasOmittedChoices?: true;
   readonly notices: readonly string[];
   /** The `dataset` that was asked for, when it leads to another. */
   readonly redirectedFrom?: string;
@@ -268,6 +285,7 @@ export class ChartService {
     if (view.kind === 'incomplete') {
       return {
         ...redirectedFrom,
+        ...(view.hasOmittedChoices && { hasOmittedChoices: true }),
         allCombinationsPublished: view.allCombinationsPublished,
         dimensions: view.dimensions,
         isComplete: false,
@@ -282,6 +300,7 @@ export class ChartService {
     return {
       ...headingOf(metadata),
       ...redirectedFrom,
+      ...(view.hasOmittedChoices && { hasOmittedChoices: true }),
       columns,
       dimensions,
       // The entry shared by the original-time columns is the only kind that isn't documented.
@@ -400,8 +419,8 @@ export class ChartService {
       if (found.kind === 'listed' || found.kind === 'unlisted') {
         const view = formatViewQuery(ref.view);
         const closest =
-          found.kind === 'listed' && found.views
-            ? closestPublishedViews(ref, found.dimensions, found.views)
+          found.kind === 'listed' && found.published
+            ? closestPublishedViews(ref, found.dimensions, found.published.views)
             : [];
         throw unknownView(ref.slug, [
           { ...(closest.length > 0 && { closest }), kind: 'unpublished_combination', view },
@@ -423,12 +442,17 @@ export class ChartService {
     const isUncertain = views.kind === 'unlisted' || views.kind === 'unknown';
     const dimensions =
       found.kind === 'listed'
-        ? found.views
-          ? narrowDimensions(ref.view, found.dimensions, found.views)
+        ? found.published
+          ? narrowDimensions(ref.view, found.dimensions, found.published.views)
           : found.dimensions
         : [];
+    const omitted =
+      found.kind === 'listed' &&
+      found.published !== undefined &&
+      hasDroppedChoices(dimensions, found.published.choiceCounts);
     return {
       dimensions,
+      ...(omitted && { hasOmittedChoices: true }),
       isChecked: views.isChecked,
       kind: 'complete',
       metadata,
@@ -499,8 +523,18 @@ export class ChartService {
         const listed: KnownViews = {
           dimensions: parsedDimensions,
           kind: 'listed',
+          ...(parsedViews.length > 0 && {
+            published: {
+              choiceCounts: narrowDimensions(
+                new Map(),
+                parsedDimensions,
+                parsedViews,
+                parsedViews,
+              ).map(({ choices }) => choices.length),
+              views: parsedViews,
+            },
+          }),
           title: title?.title,
-          ...(parsedViews.length > 0 && { views: parsedViews }),
         };
         this.#views.set(slug, listed, approximateByteSize(listed));
         return listed;
@@ -639,18 +673,18 @@ function refused(answer: OwidAnswer<unknown>): McpError {
 function settleByDimensions(ref: ChartRef, found: Lookup | undefined): IncompleteView | undefined {
   if (found?.kind === 'unlisted' && ref.view.size === 0) return unlistedView(ref);
   if (found?.kind !== 'listed') return;
-  const { dimensions, title, views } = found;
+  const { dimensions, published, title } = found;
   const problems = findViewProblems(ref.view, dimensions);
   if (problems.length > 0) throw unknownView(ref.slug, problems);
-  if (!views) {
+  if (!published) {
     const unset = dimensions.filter(({ dimension }) => !ref.view.has(dimension));
     return unset.length > 0
       ? { allCombinationsPublished: false, dimensions, kind: 'incomplete', ref, title, unset }
       : undefined;
   }
-  const matching = matchingViews(ref.view, dimensions, views);
+  const matching = matchingViews(ref.view, dimensions, published.views);
   if (matching.length === 0) {
-    const closest = closestPublishedViews(ref, dimensions, views);
+    const closest = closestPublishedViews(ref, dimensions, published.views);
     throw unknownView(ref.slug, [
       {
         ...(closest.length > 0 && { closest }),
@@ -659,12 +693,13 @@ function settleByDimensions(ref: ChartRef, found: Lookup | undefined): Incomplet
       },
     ]);
   }
-  const narrowed = narrowDimensions(ref.view, dimensions, views, matching);
+  if (dimensions.every(({ dimension }) => ref.view.has(dimension))) return;
+  const narrowed = narrowDimensions(ref.view, dimensions, published.views, matching);
   const unset = narrowed.filter(({ dimension }) => !ref.view.has(dimension));
-  if (unset.length === 0) return;
   return {
     allCombinationsPublished: areAllCombinationsPublished(matching.length, unset),
     dimensions: narrowed,
+    ...(hasDroppedChoices(narrowed, published.choiceCounts) && { hasOmittedChoices: true }),
     kind: 'incomplete',
     ref,
     title,
@@ -742,6 +777,16 @@ function narrowDimensions(
       ...dim,
       choices: dim.choices.filter(({ value }) => allowed.has(value)),
     };
+  });
+}
+
+function hasDroppedChoices(
+  narrowed: readonly DimensionChoices[],
+  publishedChoiceCounts: readonly number[],
+): boolean {
+  return narrowed.some((dim, index) => {
+    const count = publishedChoiceCounts[index];
+    return count !== undefined && dim.choices.length < count;
   });
 }
 

@@ -57,9 +57,11 @@ const viewField = z
                     name: z.string().describe('The choice, spelled as dataset takes it.'),
                     title: z.string().optional().describe('What it is called on the chart.'),
                   })
-                  .describe('Something the dimension can be set to.'),
+                  .describe('A choice the dimension can be set to.'),
               )
-              .describe('Everything the dimension can be set to.'),
+              .describe(
+                'Choices published with the other selected parts, or all choices when no other part is selected. A notice says when choices are left out.',
+              ),
           })
           .describe('A part of the view that has to be chosen.'),
       )

@@ -470,6 +470,312 @@ describe('a multi-view chart', () => {
     expect(densePartial.isComplete).toBe(false);
     if (densePartial.isComplete) throw new Error('expected incomplete');
     expect(densePartial.allCombinationsPublished).toBe(true);
+
+    // Bare slug strips orphan choices that appear in no complete views[] entry
+    const bareSynthetic = await done(describeChart('synthetic'));
+    expect(bareSynthetic.isComplete).toBe(false);
+    expect(
+      bareSynthetic.dimensions.map(({ choices, dimension }) => [
+        dimension,
+        choices.map(({ value }) => value),
+      ]),
+    ).toEqual([
+      ['a', ['a1', 'a2', 'a3']],
+      ['b', ['b1', 'b2', 'b3']],
+      ['c', ['c1', 'c2', 'c3']],
+    ]);
+  });
+
+  it('narrows complete and partial views across sparse and dense charts while keeping hub views intact', async () => {
+    const netImportsView = 'frequency=annual&metric=net_imports&source=total';
+    const netImportsMeta = fixtureJson('electricity-mix.metadata.json');
+    netImportsMeta.activeFilters = { frequency: 'annual', metric: 'net_imports', source: 'total' };
+    upstream.on(metadataPath('electricity-mix'), (request) =>
+      request.url.searchParams.get('metric') === 'net_imports'
+        ? json(netImportsMeta)(request)
+        : notPublished(request),
+    );
+
+    const netImportsFull = await done(describeChart(`electricity-mix?${netImportsView}`));
+    expect(netImportsFull.isComplete).toBe(true);
+    expect(
+      netImportsFull.dimensions.map(({ choices, dimension }) => [dimension, choices.length]),
+    ).toEqual([
+      ['source', 1],
+      ['metric', 9],
+      ['frequency', 2],
+    ]);
+    expect(netImportsFull.dimensions[0]?.choices.map(({ value }) => value)).toEqual(['total']);
+
+    const netImportsPartial = await done(describeChart('electricity-mix?metric=net_imports'));
+    expect(netImportsPartial.isComplete).toBe(false);
+    if (netImportsPartial.isComplete) throw new Error('expected incomplete');
+    expect(netImportsPartial.allCombinationsPublished).toBe(true);
+    expect(
+      netImportsPartial.dimensions.map(({ choices, dimension }) => [dimension, choices.length]),
+    ).toEqual([
+      ['source', 1],
+      ['metric', 10],
+      ['frequency', 2],
+    ]);
+
+    const monthlyPartial = await done(describeChart('electricity-mix?frequency=monthly'));
+    expect(monthlyPartial.isComplete).toBe(false);
+    expect(
+      monthlyPartial.dimensions.map(({ choices, dimension }) => [dimension, choices.length]),
+    ).toEqual([
+      ['source', 14],
+      ['metric', 10],
+      ['frequency', 2],
+    ]);
+
+    const povertyHubMeta = fixtureJson('poverty.metadata.json');
+    const povertyRestrictedMeta = {
+      ...povertyHubMeta,
+      activeFilters: {
+        indicator: 'headcount_ratio',
+        poverty_line: '_100',
+        survey_comparability: 'spells',
+      },
+    };
+    upstream
+      .on(metadataPath('poverty'), (request) =>
+        request.url.searchParams.get('poverty_line') === '_100'
+          ? json(povertyRestrictedMeta)(request)
+          : json(povertyHubMeta)(request),
+      )
+      .on(configPath('poverty'), notPublished)
+      .on(lookupPath('poverty'), json(fixtureJson('poverty.dimensions.json')));
+
+    const povertyHub = await done(
+      describeChart(
+        'poverty?indicator=headcount_ratio&poverty_line=_300&survey_comparability=no_spells',
+      ),
+    );
+    expect(povertyHub.isComplete).toBe(true);
+    expect(
+      povertyHub.dimensions.map(({ choices, dimension }) => [dimension, choices.length]),
+    ).toEqual([
+      ['indicator', 2],
+      ['poverty_line', 10],
+      ['survey_comparability', 2],
+    ]);
+
+    const povertyRestricted = await done(
+      describeChart(
+        'poverty?indicator=headcount_ratio&poverty_line=_100&survey_comparability=spells',
+      ),
+    );
+    expect(povertyRestricted.isComplete).toBe(true);
+    expect(
+      povertyRestricted.dimensions.map(({ choices, dimension }) => [dimension, choices.length]),
+    ).toEqual([
+      ['indicator', 2],
+      ['poverty_line', 8],
+      ['survey_comparability', 2],
+    ]);
+
+    const leadersMeta = fixtureJson('women-political-leaders.metadata.json');
+    leadersMeta.activeFilters = {
+      aggregation: 'country',
+      leader: 'chief_executive',
+      period: 'by_year',
+    };
+    upstream.on(metadataPath('women-political-leaders'), json(leadersMeta));
+
+    const leadersFull = await done(
+      describeChart(
+        'women-political-leaders?aggregation=country&leader=chief_executive&period=by_year',
+      ),
+    );
+    expect(leadersFull.isComplete).toBe(true);
+    expect(
+      leadersFull.dimensions.map(({ choices, dimension }) => [dimension, choices.length]),
+    ).toEqual([
+      ['leader', 3],
+      ['period', 2],
+      ['aggregation', 2],
+    ]);
+  });
+
+  it('sets hasOmittedChoices iff narrowing drops at least one published choice compared to the bare slug', async () => {
+    const netImportsMeta = fixtureJson('electricity-mix.metadata.json');
+    netImportsMeta.activeFilters = { frequency: 'annual', metric: 'net_imports', source: 'total' };
+    upstream
+      .on(metadataPath('electricity-mix'), (request) =>
+        request.url.searchParams.get('metric') === 'net_imports'
+          ? json(netImportsMeta)(request)
+          : json(fixtureJson('electricity-mix.solar.metadata.json'))(request),
+      )
+      .on(metadataPath('old-mix'), movedTo(metadataPath('electricity-mix'), 'source=solar'))
+      .on(lookupPath('old-mix'), noDimensions);
+
+    const povertyHubMeta = fixtureJson('poverty.metadata.json');
+    const povertyRestrictedMeta = {
+      ...povertyHubMeta,
+      activeFilters: {
+        indicator: 'headcount_ratio',
+        poverty_line: '_100',
+        survey_comparability: 'spells',
+      },
+    };
+    upstream
+      .on(metadataPath('poverty'), (request) =>
+        request.url.searchParams.get('poverty_line') === '_100'
+          ? json(povertyRestrictedMeta)(request)
+          : json(povertyHubMeta)(request),
+      )
+      .on(configPath('poverty'), notPublished)
+      .on(lookupPath('poverty'), json(fixtureJson('poverty.dimensions.json')));
+
+    const leadersMeta = fixtureJson('women-political-leaders.metadata.json');
+    leadersMeta.activeFilters = {
+      aggregation: 'country',
+      leader: 'chief_executive',
+      period: 'by_year',
+    };
+    upstream.on(metadataPath('women-political-leaders'), json(leadersMeta));
+
+    // Complete views dropping >=1 published choice -> hasOmittedChoices: true
+    expect(
+      (
+        await done(
+          describeChart('electricity-mix?frequency=annual&metric=net_imports&source=total'),
+        )
+      ).hasOmittedChoices,
+    ).toBe(true);
+    expect((await done(describeChart(SOLAR))).hasOmittedChoices).toBe(true);
+    const lookupsBeforeRedirect = upstream.sent(lookupPath('electricity-mix')).length;
+    const redirected = await done(describeChart('share-electricity-solar'));
+    expect(redirected.hasOmittedChoices).toBe(true);
+    expect(redirected.ref.slug).toBe('electricity-mix');
+    expect(upstream.sent(lookupPath('electricity-mix'))).toHaveLength(lookupsBeforeRedirect);
+    expect(
+      (
+        await done(
+          describeChart(
+            'poverty?indicator=headcount_ratio&poverty_line=_100&survey_comparability=spells',
+          ),
+        )
+      ).hasOmittedChoices,
+    ).toBe(true);
+
+    // Partial views dropping >=1 published choice -> hasOmittedChoices: true
+    expect(
+      (await done(describeChart('electricity-mix?metric=net_imports'))).hasOmittedChoices,
+    ).toBe(true);
+    expect((await done(describeChart('electricity-mix?source=solar'))).hasOmittedChoices).toBe(
+      true,
+    );
+    expect(
+      (await done(describeChart('population-and-demography?indicator=births'))).hasOmittedChoices,
+    ).toBe(true);
+    const redirectedPartial = await done(describeChart('old-mix'));
+    expect(redirectedPartial.isComplete).toBe(false);
+    expect(redirectedPartial.ref.slug).toBe('electricity-mix');
+    expect(redirectedPartial.hasOmittedChoices).toBe(true);
+
+    // Bare slugs, non-omitting partials, hub/dense complete views, and single-view charts -> absent
+    for (const nonOmitting of [
+      'electricity-mix',
+      'population-and-demography',
+      'poverty',
+      'women-political-leaders',
+      'electricity-mix?frequency=monthly',
+      'poverty?poverty_line=_300',
+      'poverty?indicator=headcount_ratio&poverty_line=_300&survey_comparability=no_spells',
+      'women-political-leaders?aggregation=country&leader=chief_executive&period=by_year',
+      'life-expectancy',
+    ]) {
+      const described = await done(describeChart(nonOmitting));
+      expect(described, nonOmitting).not.toHaveProperty('hasOmittedChoices');
+    }
+  });
+
+  it('ignores orphan choices absent from complete views when deciding hasOmittedChoices', async () => {
+    const metadata = fixtureJson('electricity-mix.metadata.json');
+    upstream
+      .on(metadataPath('orphan-sparse'), (request) => {
+        const filters = Object.fromEntries(
+          [...request.url.searchParams].filter(([name]) => name === 'a' || name === 'b'),
+        );
+        return json({ ...metadata, activeFilters: filters })(request);
+      })
+      .on(configPath('orphan-sparse'), notPublished)
+      .on(
+        lookupPath('orphan-sparse'),
+        json({
+          dimensions: [
+            {
+              choices: [{ slug: 'a1' }, { slug: 'a2' }, { slug: 'a_unused' }],
+              slug: 'a',
+            },
+            {
+              choices: [{ slug: 'b1' }, { slug: 'b2' }, { slug: 'b_unused' }],
+              slug: 'b',
+            },
+          ],
+          title: { title: 'Orphan sparse' },
+          views: [
+            { dimensions: { a: 'a1', b: 'b1' } },
+            { dimensions: { a: 'a1', b: 'b2' } },
+            { dimensions: { a: 'a2', b: 'b1' } },
+            // Incomplete entry referencing orphan choices must not count toward published choices
+            { dimensions: { a: 'a_unused' } },
+          ],
+        }),
+      );
+
+    // Bare slug strips orphans and must NOT claim choices were omitted
+    const bare = await done(describeChart('orphan-sparse'));
+    expect(bare).not.toHaveProperty('hasOmittedChoices');
+    expect(bare.dimensions.map(({ choices }) => choices.map(({ value }) => value))).toEqual([
+      ['a1', 'a2'],
+      ['b1', 'b2'],
+    ]);
+
+    // Hub view (a1, b1) keeps all published choices (a1,a2 and b1,b2) -> NOT omitted
+    const hub = await done(describeChart('orphan-sparse?a=a1&b=b1'));
+    expect(hub.isComplete).toBe(true);
+    expect(hub).not.toHaveProperty('hasOmittedChoices');
+
+    // Partial view keeping all published choices (a=a1) -> NOT omitted
+    const fullPartial = await done(describeChart('orphan-sparse?a=a1'));
+    expect(fullPartial.isComplete).toBe(false);
+    expect(fullPartial).not.toHaveProperty('hasOmittedChoices');
+
+    // Restricted complete view (a2, b1) drops b2 -> omitted
+    const restricted = await done(describeChart('orphan-sparse?a=a2&b=b1'));
+    expect(restricted.isComplete).toBe(true);
+    expect(restricted.hasOmittedChoices).toBe(true);
+
+    // Restricted partial view (a=a2) drops b2 -> omitted
+    const restrictedPartial = await done(describeChart('orphan-sparse?a=a2'));
+    expect(restrictedPartial.isComplete).toBe(false);
+    expect(restrictedPartial.hasOmittedChoices).toBe(true);
+  });
+
+  it('never sets hasOmittedChoices when views is absent or empty, or lookup fails', async () => {
+    for (const views of [undefined, []]) {
+      const config = fixtureJson('electricity-mix.dimensions.json');
+      if (views === undefined) delete config.views;
+      else config.views = views;
+      upstream.on(lookupPath('no-views'), json(config));
+      const meta = fixtureJson('electricity-mix.solar.metadata.json');
+      upstream.on(metadataPath('no-views'), json(meta)).on(configPath('no-views'), notPublished);
+
+      const partial = await done(describeChart('no-views?source=solar'));
+      expect(partial).not.toHaveProperty('hasOmittedChoices');
+      const complete = await done(
+        describeChart('no-views?frequency=annual&metric=share_of_generation&source=solar'),
+      );
+      expect(complete).not.toHaveProperty('hasOmittedChoices');
+      // Clear cached views between iterations by creating a fresh ChartService
+      charts = new ChartService(new OwidClient({ version: '1.2.3' }));
+    }
+
+    upstream.on(lookupPath('electricity-mix'), () => new Response('down', { status: 503 }));
+    expect(await done(describeChart(SOLAR))).not.toHaveProperty('hasOmittedChoices');
   });
 });
 

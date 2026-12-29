@@ -27,6 +27,8 @@ import {
   fixtureText,
   lookupPath,
   metadataPath,
+  movedTo,
+  noDimensions,
   notFoundPage,
   notPublished,
   recordPath,
@@ -364,6 +366,252 @@ describe('notice code spans in content[]', () => {
       'indicator:1118466',
       'period__life_expectancy',
     ]);
+  });
+
+  it('describes view.dimensions[].choices as narrowed rather than claiming everything', () => {
+    const viewSchema = describeDatasetTool.output.shape.view.unwrap();
+    const choicesSchema = viewSchema.shape.dimensions.element.shape.choices;
+    expect(choicesSchema.description).not.toBe('Everything the dimension can be set to.');
+    expect(choicesSchema.description).toMatch(/published with the other selected parts/i);
+  });
+
+  it('emits an omission notice naming the canonical bare slug when a complete view drops choices', async () => {
+    const netImportsMeta = fixtureJson('electricity-mix.metadata.json');
+    netImportsMeta.activeFilters = { frequency: 'annual', metric: 'net_imports', source: 'total' };
+    upstream()
+      .on(metadataPath('electricity-mix'), json(netImportsMeta))
+      .on(recordPath(1295558), record(1295558, 'total_generation__twh'));
+
+    const summary = await answer<DocumentationResult>(describeDatasetTool, {
+      dataset: 'electricity-mix?frequency=annual&metric=net_imports&source=total',
+    });
+    expect(
+      summary.result.view?.dimensions.map(({ choices, name }) => [name, choices.length]),
+    ).toEqual([
+      ['source', 1],
+      ['metric', 9],
+      ['frequency', 2],
+    ]);
+    expectCodeSpannedNotice(summary.result, summary.text, ['electricity-mix']);
+    expect(summary.result.notice).toContain(
+      'Some view choices are left out because they are not published with the parts already chosen. Pass electricity-mix alone to list all of them.',
+    );
+    expect(summary.result.notice).toContain('Left out of this summary:');
+
+    const full = await answer<DocumentationResult>(describeDatasetTool, {
+      dataset: 'electricity-mix?frequency=annual&metric=net_imports&source=total',
+      detail: 'full',
+    });
+    expectCodeSpannedNotice(full.result, full.text, ['electricity-mix']);
+    expect(full.result.notice).toBe(
+      'Some view choices are left out because they are not published with the parts already chosen. Pass electricity-mix alone to list all of them.',
+    );
+  });
+
+  it('names the canonical bare slug on a redirected view with zero extra multi-dim requests', async () => {
+    // Prime /multi-dim/electricity-mix.json first to prove redirect adds zero lookup requests.
+    await readDocumentation({ dataset: 'electricity-mix' });
+    const lookupsBefore = upstream().sent(lookupPath('electricity-mix')).length;
+    expect(lookupsBefore).toBe(1);
+
+    const { result, text } = await answer<DocumentationResult>(describeDatasetTool, {
+      dataset: 'share-electricity-solar',
+      detail: 'full',
+    });
+    expect(result).toMatchObject({
+      dataset: SOLAR,
+      redirectedFrom: 'share-electricity-solar',
+    });
+    expectCodeSpannedNotice(result, text, ['electricity-mix']);
+    expect(result.notice).toContain('Pass electricity-mix alone to list all of them.');
+    expect(result.notice).not.toContain('share-electricity-solar');
+    expect(upstream().sent(lookupPath('electricity-mix'))).toHaveLength(lookupsBefore);
+  });
+
+  it('appends the omission notice after the unset-view notice on partial views that drop choices', async () => {
+    const netImports = await answer<DocumentationResult>(describeDatasetTool, {
+      dataset: 'electricity-mix?metric=net_imports',
+      include_entities: true,
+    });
+    expectCodeSpannedNotice(netImports.result, netImports.text, [
+      'electricity-mix?metric=net_imports&source=…&frequency=…',
+      'electricity-mix',
+    ]);
+    expect(netImports.result.notice).not.toContain('Not every combination is published.');
+    const unsetIdx = netImports.result.notice?.indexOf(
+      'electricity-mix?metric=net_imports&source=…&frequency=…',
+    );
+    const omitIdx = netImports.result.notice?.indexOf('Some view choices are left out');
+    const entIdx = netImports.result.notice?.indexOf(
+      'Entities can be listed once the view is complete.',
+    );
+    expect(unsetIdx).toBeGreaterThanOrEqual(0);
+    expect(omitIdx).toBeGreaterThan(unsetIdx ?? -1);
+    expect(entIdx).toBeGreaterThan(omitIdx ?? -1);
+
+    const births = await answer<DocumentationResult>(describeDatasetTool, {
+      dataset: 'population-and-demography?indicator=births',
+    });
+    expectCodeSpannedNotice(births.result, births.text, [
+      'population-and-demography?indicator=births&sex=…&age=…&variant=…',
+      'population-and-demography',
+    ]);
+    expect(births.result.notice?.indexOf('Some view choices are left out')).toBeGreaterThan(
+      births.result.notice?.indexOf('population-and-demography?indicator=births') ?? -1,
+    );
+
+    // Redirected partial view names the canonical slug, and an underscored slug stays unescaped in code spans
+    upstream()
+      .on(metadataPath('old-mix'), movedTo(metadataPath('electricity-mix'), 'source=solar'))
+      .on(lookupPath('old-mix'), noDimensions);
+    const redirectedPartial = await answer<DocumentationResult>(describeDatasetTool, {
+      dataset: 'old-mix',
+    });
+    expectCodeSpannedNotice(redirectedPartial.result, redirectedPartial.text, [
+      'electricity-mix?source=solar&metric=…&frequency=…',
+      'electricity-mix',
+    ]);
+    expect(redirectedPartial.result.notice).not.toContain('old-mix');
+
+    const energyMix = fixtureJson('electricity-mix.dimensions.json');
+    upstream()
+      .on(metadataPath('energy_mix'), notPublished)
+      .on(configPath('energy_mix'), notPublished)
+      .on(lookupPath('energy_mix'), json(energyMix));
+    const underscored = await answer<DocumentationResult>(describeDatasetTool, {
+      dataset: 'energy_mix?metric=net_imports',
+    });
+    expectCodeSpannedNotice(underscored.result, underscored.text, [
+      'energy_mix?metric=net_imports&source=…&frequency=…',
+      'energy_mix',
+    ]);
+  });
+
+  it('omits the omission notice on bare slugs, non-omitting partials, full-coverage complete views, orphan-only configs, and configs without views', async () => {
+    const povertyMeta = fixtureJson('poverty.metadata.json');
+    upstream()
+      .on(metadataPath('poverty'), json(povertyMeta))
+      .on(configPath('poverty'), notPublished)
+      .on(lookupPath('poverty'), json(fixtureJson('poverty.dimensions.json')))
+      .on(
+        recordPath(1317781),
+        record(1317781, Object.keys(povertyMeta.columns)[0] ?? 'headcount_ratio'),
+      );
+
+    const leadersMeta = fixtureJson('women-political-leaders.metadata.json');
+    leadersMeta.activeFilters = {
+      aggregation: 'country',
+      leader: 'chief_executive',
+      period: 'by_year',
+    };
+    upstream()
+      .on(metadataPath('women-political-leaders'), json(leadersMeta))
+      .on(recordPath(1210054), record(1210054, 'wom_hoe_vdem'));
+
+    // Bare slugs and non-omitting partials carry unset notice only
+    for (const dataset of [
+      'electricity-mix',
+      'electricity-mix?frequency=monthly',
+      'poverty',
+      'poverty?poverty_line=_300',
+    ]) {
+      const result = await readDocumentation({ dataset });
+      expect(result.notice, dataset).not.toContain('Some view choices are left out');
+    }
+
+    // Complete full-coverage views (sparse hub and dense) carry no omission notice at all
+    const povertyHub = await readDocumentation({
+      dataset: 'poverty?indicator=headcount_ratio&poverty_line=_300&survey_comparability=no_spells',
+      detail: 'full',
+    });
+    expect(povertyHub.notice).toBeUndefined();
+
+    const denseComplete = await readDocumentation({
+      dataset: 'women-political-leaders?aggregation=country&leader=chief_executive&period=by_year',
+      detail: 'full',
+    });
+    expect(denseComplete.notice).toBeUndefined();
+
+    // Synthetic config with orphan choices absent from views[] emits no omission notice on bare or full-coverage complete view
+    const orphanMeta = fixtureJson('electricity-mix.metadata.json');
+    orphanMeta.activeFilters = { a: 'a1', b: 'b1' };
+    upstream()
+      .on(metadataPath('orphan_chart'), json(orphanMeta))
+      .on(configPath('orphan_chart'), notPublished)
+      .on(recordPath(1295558), record(1295558, 'total_generation__twh'))
+      .on(
+        lookupPath('orphan_chart'),
+        json({
+          dimensions: [
+            { choices: [{ slug: 'a1' }, { slug: 'a2' }, { slug: 'a_unused' }], slug: 'a' },
+            { choices: [{ slug: 'b1' }, { slug: 'b2' }, { slug: 'b_unused' }], slug: 'b' },
+          ],
+          title: { title: 'Orphan chart' },
+          views: [
+            { dimensions: { a: 'a1', b: 'b1' } },
+            { dimensions: { a: 'a1', b: 'b2' } },
+            { dimensions: { a: 'a2', b: 'b1' } },
+            { dimensions: { a: 'a2', b: 'b2' } },
+          ],
+        }),
+      );
+    expect((await readDocumentation({ dataset: 'orphan_chart' })).notice).not.toContain(
+      'Some view choices are left out',
+    );
+    expect(
+      (await readDocumentation({ dataset: 'orphan_chart?a=a1&b=b1', detail: 'full' })).notice,
+    ).toBeUndefined();
+
+    // Config without views (absent or empty) emits no omission notice on partial or complete view
+    for (const [slug, views] of [
+      ['no-views-absent', undefined],
+      ['no-views-empty', []],
+    ] as const) {
+      const noViews = fixtureJson('electricity-mix.dimensions.json');
+      if (views === undefined) delete noViews.views;
+      else noViews.views = views;
+      upstream()
+        .on(metadataPath(slug), json(fixtureJson('electricity-mix.solar.metadata.json')))
+        .on(configPath(slug), notPublished)
+        .on(lookupPath(slug), json(noViews));
+      const partialNoViews = await readDocumentation({ dataset: `${slug}?source=solar` });
+      expect(partialNoViews.notice, slug).not.toContain('Some view choices are left out');
+      const completeNoViews = await readDocumentation({
+        dataset: `${slug}?frequency=annual&metric=share_of_generation&source=solar`,
+        detail: 'full',
+      });
+      expect(completeNoViews.notice, slug).toBeUndefined();
+    }
+  });
+
+  it('combines the omission notice cleanly with conversion, original-times, and summary notices', async () => {
+    const metadata = fixtureJson('electricity-mix.solar.metadata.json');
+    metadata.columns.solar_share_of_electricity__pct.conversionFactor = 100;
+    metadata.columns.solar_share_of_electricity__pct__original_year = {
+      titleShort: 'Original year',
+      type: 'Year',
+    };
+    upstream().on(metadataPath('electricity-mix'), json(metadata));
+
+    const { result, text } = await answer<DocumentationResult>(describeDatasetTool, {
+      dataset: SOLAR,
+      detail: 'summary',
+    });
+    expectCodeSpannedNotice(result, text, [
+      'solar_share_of_electricity__pct',
+      'indicator:1295553',
+      'electricity-mix',
+      'name__in_2020',
+    ]);
+    const plain = result.notice ?? '';
+    const convIdx = plain.indexOf('multiplied by 100');
+    const omitIdx = plain.indexOf('Some view choices are left out');
+    const origIdx = plain.indexOf('One of these columns may be fixed at a single time');
+    const leftIdx = plain.indexOf('Left out of this summary:');
+    expect(convIdx).toBeGreaterThanOrEqual(0);
+    expect(omitIdx).toBeGreaterThan(convIdx);
+    expect(origIdx).toBeGreaterThan(omitIdx);
+    expect(leftIdx).toBeGreaterThan(origIdx);
   });
 });
 
